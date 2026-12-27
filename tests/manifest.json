@@ -15,7 +15,7 @@
         "current/core-loss-coherent.test.mjs",
         "current/actor-contact.test.mjs",
         "current/articulated-slot-stability.test.mjs",
-        "current/attachment-lifecycle.test.mjs",
+        "current/attachment-lifecycle-tube.test.mjs",
         "current/camera-depth.test.mjs",
         "current/mature-biped-graph.test.mjs",
         "current/mine-aperture.test.mjs",
@@ -35,6 +35,7 @@
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
         "current/bare-core-clearance.test.mjs",
+        "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs"
     ],
@@ -73,6 +74,7 @@
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
         "current/bare-core-clearance.test.mjs",
+        "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs"
     ],
@@ -170,6 +172,7 @@
                     "current/snake-spring.test.mjs",
                     "current/quad-retreat-recovery.test.mjs",
                     "current/bare-core-clearance.test.mjs",
+                    "current/bare-core-tube-clearance.test.mjs",
                     "current/behavior-dry-motion.test.mjs"
                 ]
             },
@@ -178,7 +181,7 @@
                 "owner": "Rock authority / attachment",
                 "applicability": "Current typed authority, support identity and actual paid / retained transitions",
                 "files": [
-                    "current/attachment-lifecycle.test.mjs",
+                    "current/attachment-lifecycle-tube.test.mjs",
                     "current/retained-layer.test.mjs",
                     "current/rock-ownership-columns.test.mjs",
                     "current/rock-role-columns.test.mjs",
@@ -218,9 +221,10 @@
         "historicalApplicability": {
             "historical": "Pinned revision / provenance witnesses; some also appear in current as intentionally retained contracts. Original files immutable; not necessarily runnable against current APIs/assets.",
             "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points.",
-            "legacyMotionWitnesses": "Original three exact current-era motion files archived in place and executed separately, preserving all assertions and known nonpasses. No xfail or suppression."
+            "legacyMotionWitnesses": "Original three exact current-era motion files archived in place and executed separately, preserving all assertions and known nonpasses. No xfail or suppression.",
+            "legacyAttachmentWitnesses": "Original attachment lifecycle route preserved byte-for-byte. Forms 2/3 use pre-boundary-correction invalid heading; two explicit original leap/land nonpasses are historical; run unchanged and report separately."
         },
-        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle, as before. Full npm test includes all current acceptance, including physical floor/support and aimed-coverage nonpasses.",
+        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle-tube, as before. Full npm test includes all current acceptance, including physical floor/support and aimed-coverage nonpasses.",
         "historicalMotionBaseline": {
             "revision": "v396-coherent-prerepo",
             "suite": "legacyMotionWitnesses (historical v396 full current baseline counts; old file subset separately replayed)",
@@ -278,10 +282,10 @@
             ]
         },
         "knownBaseline": {
-            "revision": "v404 behavior-current controlled, retained in current v0.235.0 source",
+            "revision": "8361621 + bare-core tube boundary/current controlled",
             "suite": "current",
-            "tests": 101,
-            "pass": 98,
+            "tests": 104,
+            "pass": 101,
             "fail": 3,
             "skipped": 0,
             "evidence": [
@@ -325,5 +329,6 @@
         "current/time-rate-physical.test.mjs",
         "current/quad-support-motion.test.mjs",
         "current/spider-strafe.test.mjs"
-    ]
+    ],
+    "legacyAttachmentWitnesses": ["current/attachment-lifecycle.test.mjs"]
 }

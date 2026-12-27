@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { verifyReviewedTubeDebt } from './preview-tube-lint-debt.mjs';
 
 const base = process.env.BASE_SHA;
 if (!/^[0-9a-f]{40}$/.test(base ?? '')) throw Error('BASE_SHA must be an actual commit SHA');
@@ -24,8 +25,11 @@ if (pretty.length)
         [resolve('node_modules/prettier/bin/prettier.cjs'), '--check', '--ignore-unknown', ...pretty],
         { stdio: 'inherit' },
     );
-if (lint.length)
-    execFileSync(process.execPath, ['tools/lint.mjs', ...lint], {
+const strictLint = process.argv.includes('--preview-existing-tube-debt')
+    ? await verifyReviewedTubeDebt(base, lint)
+    : lint;
+if (strictLint.length)
+    execFileSync(process.execPath, ['tools/lint.mjs', ...strictLint], {
         stdio: 'inherit',
     });
 console.log('Changed managed files:', managed.length);

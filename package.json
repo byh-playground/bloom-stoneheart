@@ -20,7 +20,8 @@
         "format:all": "prettier --check .",
         "audit:simulation": "node tools/audit-simulation.mjs",
         "test:taxonomy": "node tools/test-taxonomy.mjs",
-        "test:legacy-motion-witnesses": "node tools/test.mjs legacyMotionWitnesses"
+        "test:legacy-motion-witnesses": "node tools/test.mjs legacyMotionWitnesses",
+        "test:legacy-attachment-witnesses": "node tools/test.mjs legacyAttachmentWitnesses"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",
