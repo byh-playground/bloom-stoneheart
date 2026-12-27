@@ -1,6 +1,6 @@
 # Current test taxonomy and handoff
 
-Initial v405 public baseline: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. The following render-coordinate change adds four current contracts; the release gate requires 86/90 with the same four named failures. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
+Initial v405 public baseline: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. The render-coordinate change adds four current contracts and the rock-offset lifecycle adds one; the release gate requires 87/91 with the same four named failures. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
 
 ## Gates and applicability
 
@@ -15,6 +15,10 @@ Initial v405 public baseline: 82/86, exact four inherited failures and three new
 World projection, camera composition, terrain tile culling, and input/UI use CSS pixels. The render target is backing pixels, with dimensions rounded independently on resize. StoneHeart composes the actual backing/CSS scale through GameKit CameraFeel, then derives particle/shadow clip coordinates from that very same display transform. Camera shake remains presentation-only and does not affect input or authority. No terrain streaming or atlas changes.
 
 Public before-witness at CSS390×844, DPR2: backing488×1055 due existing 1.25 cap; actual core appears at about 210px in 780px screenshot instead of expected about 274px from the CSS projection. The old unscaled scene also allows a preloaded tile skipped at CSS x>391 to fall inside physical viewport x<488 during motion. The new four contracts cover rounded DPR edges, a moving-camera tile boundary, shared effect transforms under resize, and DPR1 equivalence. These are not a sustained performance benchmark or a claim all possible camera edge/terrain art gaps have been reproduced.
+
+## Rock optional-offset authority
+
+Optional offset lanes and native identity/presence conversion live in `src/rock-offset-columns.js`; `rock-motion-columns.js` retains the dense storage allocator, shared reset, and the existing public re-exports. No new numeric mirror or object facade. Existing absent/null/vector/own-undefined, signed zero and non-finite numeric behavior are unchanged. The exact same 2,440-tick/197-input recorded legal route matches all published bytes/events, 1,843,169 rock records and 88,472,112 typed lane values. This is controlled same-runtime correctness, not a native performance improvement claim.
 
 ## Four preserved red assertions
 
