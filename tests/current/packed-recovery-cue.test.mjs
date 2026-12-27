@@ -83,7 +83,6 @@ function frames(rocks, opts = {}) {
     return { plain, packed, packedA };
 }
 const count = (f) => packedRockTable(f).rows.filter(Boolean).length;
-let denseStats = null;
 const compare = (rocks, options = {}, prev = null) => {
     const { plain, packed, packedA } = frames(rocks, options);
     const expected = A.recoveryCue(plain, plain.actors[0], prev);
@@ -99,7 +98,7 @@ let rocks = Array.from({ length: 1100 }, (_, i) => rock(i, { x: 930 + i * 0.4, y
 let d = compare(rocks);
 assert.ok(d.expected);
 assert.equal(d.materialized, 1);
-denseStats = { rows: 1100, new: d.materialized, materializedFieldsNew: d.materialized * RK.length };
+const denseStats = { rows: 1100, new: d.materialized, materializedFieldsNew: d.materialized * RK.length };
 compare(rocks, {}, rocks[6]); // retained within hysteresis
 compare(rocks, {}, { ...rocks[6], generation: 2 }); // stale generation
 compare(rocks, {}, { ...rocks[6], serial: 7878 }); // stale serial

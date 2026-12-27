@@ -1,6 +1,15 @@
 # 초기 공개 작업 인계
 
-현재 기준은 v405 bare-core-clearance와 기존 제품 0.235.0이다. 공개할 소스의 실제 커밋 SHA는 최초 Git 반영·빌드에서 확정하고 그 SHA를 `release/browser/build.json`으로 기록한다. 예전 v361b/v369 인계 내용은 역사적 기록이다.
+현재 공개 제품은 0.235.0이며, 초기 v405 이후 DPR 보정과 구조 정리 PR을 반영했다. 실제 커밋 SHA는 매 빌드의 `release/browser/build.json`으로 기록한다. 예전 v361b/v369 인계 내용은 역사적 기록이다.
+
+## Worker 런타임 경계
+
+- `runtime.js`: GameKit deadline scheduler와 실행 진입점.
+- `runtime-session.js`: 실제 FIFO 입력 처리, 세션 pause/resume/restart/form/skip, 같은 사건 순서와 상태 전이.
+- `runtime-frame.js`: 이전/현재 packed buffer와 frame boundary, 전송 실패 포함 일관된 flush.
+- `runtime-qa.js`: 명시적 diagnostics일 때만 batch/hash/telemetry. 일반 실행에서 QA 객체·스캔·메시지를 만들지 않는다.
+
+동일 런타임 실제 기록 2,440틱/197개 입력, 2,299 accepted frame pair/2,442 attempts(143 drops), 1,311 events/QA messages, 전체 채널 순서 3,754개, clock reads13,082 정확히 동일. 이 수치는 실제 지연/성능 개선을 주장하지 않는 deterministic transport correctness이다. 새 역할은 scheduler-only이며 simulation authority import closure에 들어오지 않는다.
 
 ## 이어서 작업하는 순서
 
