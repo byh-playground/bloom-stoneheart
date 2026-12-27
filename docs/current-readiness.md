@@ -26,3 +26,5 @@ HUD presentation / initial display-tail evidence: [hud-performance.md](hud-perfo
 0.237.2: [Actor face readout](actor-face-readout.md). Current preview 122/124; the same two physical floor/support failures remain. This is presentation-only, not a native FPS claim.
 
 0.237.3: [Local hit display clock](local-hit-display-clock.md). Preview 125/127; same two physical failures remain. Actual authored contact timing repaired, not a visual quality or performance claim.
+
+0.237.4: [Exact solid ordinal broadphase](solid-ordinal-broadphase.md). Preview 128/130, same two actual physical debts; scoped native typical Worker budget improvement, worst tail remains.

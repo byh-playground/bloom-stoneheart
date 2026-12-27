@@ -89,8 +89,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 43 ||
-    new Set(manifest.current).size !== 43 ||
+    manifest.current.length !== 44 ||
+    new Set(manifest.current).size !== 44 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -214,8 +214,8 @@ if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 127 ||
-    final.passed !== 125 ||
+    final.tests !== 130 ||
+    final.passed !== 128 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
