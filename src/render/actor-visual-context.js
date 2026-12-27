@@ -1,7 +1,6 @@
 import { scale, plateSize, articulatedPartNominal } from '../world-display-shared.js';
 import { braceVisual } from '../brace-feedback.js';
-import { headSurfaceHosts } from '../head-look.js';
-import { canonicalFaceHost } from '../sculpted-face-look.js';
+import { ActorFaceReadout } from './actor-face-readout.js';
 export function createActorVisualContext(f, pieces, zoom, dt, sceneMs, braceBlend) {
     const formPart = (a, r) => {
         const j = r.slot % 14;
@@ -30,10 +29,7 @@ export function createActorVisualContext(f, pieces, zoom, dt, sceneMs, braceBlen
     }
     // Actual per-frame head hosts are selected from real owned physical rows.
     // The visible eye recess travels with its actual rock and obeys depth.
-    const headHosts = new Map(f.actors.map((a) => [a.id, headSurfaceHosts(a, pieces[a.id] ?? [])]));
-    const sculptedMain = new Map(
-        f.actors.map((a) => [a.id, canonicalFaceHost(a, pieces[a.id] ?? [], headHosts.get(a.id))]),
-    );
+    const { headHosts, sculptedMain } = new ActorFaceReadout(f.actors, pieces);
 
     return { formPart, pieceSpan, visualArtScale, contactCues, headHosts, sculptedMain };
 }

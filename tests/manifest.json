@@ -40,7 +40,8 @@
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs",
         "current/hud-dom.test.mjs",
-        "current/mineral-lock-cue.test.mjs"
+        "current/mineral-lock-cue.test.mjs",
+        "current/actor-face-readout.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -82,7 +83,8 @@
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs",
         "current/hud-dom.test.mjs",
-        "current/mineral-lock-cue.test.mjs"
+        "current/mineral-lock-cue.test.mjs",
+        "current/actor-face-readout.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -208,7 +210,8 @@
                     "current/quarry-region.test.mjs",
                     "current/visual-floor-dpr.test.mjs",
                     "current/hud-dom.test.mjs",
-                    "current/mineral-lock-cue.test.mjs"
+                    "current/mineral-lock-cue.test.mjs",
+                    "current/actor-face-readout.test.mjs"
                 ]
             },
             {
