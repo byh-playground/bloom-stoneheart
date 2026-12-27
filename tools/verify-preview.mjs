@@ -11,11 +11,24 @@ const historicalHashes = {
     'current/quad-support-motion.test.mjs': '3362cc1d4011b9f67717d7e3947ce4a5cf1f002f631ed11c48c50599c90bacac',
     'current/spider-strafe.test.mjs': 'e3b444dc0e0c96673fcf056394b880746e1736e68e3137ff442b960ac454443f',
 };
+const historicalAttachmentHashes = {
+    'current/attachment-lifecycle.test.mjs': '8dd5d91df6242af977b0b50e475a150fcbb4562cc9e581122182d20b2728be79',
+};
+const attachmentFixtureHash = 'b670e0a8e334136627b3cc4d2b6e816acbecfc54f6d9cd446fbe9205621da7aa';
 const baselineHashes = {
+    'current/bare-core-tube-clearance.test.mjs': 'fb16b6e209bd080743857118efeca94050fa23e85dc4e07a8cd5e3dc8b708211',
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
     'current/behavior-dry-motion.test.mjs': 'a32c2573e33fee2f93f428a322a640edcb88f40b16b58a163cc4b93f1fa4832b',
     'current/behavior-spider-strafe.test.mjs': '4c6834259f6018cf798ae219d4ee1ccc4145152ed2f08c6e452c61fe7a7d1283',
 };
+const currentAttachmentFile = 'current/attachment-lifecycle-tube.test.mjs';
+const currentAttachmentHash = 'db3d6250449de403fa6379cfa4d041334780c6f83a63fc88090e3600cab3f62f';
+const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
+const tubeCriticalNames = new Set([
+    'native tunnel chord checks finite mouth, width kink and real world walls',
+    'all four actual bare forms recover inherited tunnel-wall overlap without making live circle overlap worse',
+    'actual airborne boundary fallback accepts only prior legal real vertical chord, no arbitrary correction',
+]);
 const critical = 'current/bare-core-clearance.test.mjs';
 const criticalNames = new Set([
     'existing active-circle predicate and monotone tangent reject wrong direction, new penetration and larger travel',
@@ -76,8 +89,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 37 ||
-    new Set(manifest.current).size !== 37 ||
+    manifest.current.length !== 38 ||
+    new Set(manifest.current).size !== 38 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -87,6 +100,25 @@ for (const [file, hash] of Object.entries(historicalHashes)) {
 }
 if (manifest.legacyMotionWitnesses.length !== Object.keys(historicalHashes).length)
     fail('Original motion witness inventory changed');
+for (const [file, hash] of Object.entries(historicalAttachmentHashes)) {
+    if (
+        !manifest.legacyAttachmentWitnesses.includes(file) ||
+        manifest.current.includes(file) ||
+        sha(entry(file)) !== hash
+    )
+        fail('Immutable original attachment witness changed or removed: ' + file);
+}
+if (
+    manifest.legacyAttachmentWitnesses.length !== Object.keys(historicalAttachmentHashes).length ||
+    sha(entry('current/attachment-input-fixture.json')) !== attachmentFixtureHash
+)
+    fail('Original attachment witness or input fixture changed');
+if (
+    !manifest.current.includes(currentAttachmentFile) ||
+    manifest.contracts.includes(currentAttachmentFile) ||
+    sha(entry(currentAttachmentFile)) !== currentAttachmentHash
+)
+    fail('Current attachment contract inventory changed');
 for (const [file, hash] of Object.entries(baselineHashes)) {
     if (!manifest.current.includes(file) || !manifest.contracts.includes(file) || sha(entry(file)) !== hash)
         fail('Preview witness source changed or removed: ' + file);
@@ -94,6 +126,8 @@ for (const [file, hash] of Object.entries(baselineHashes)) {
 
 const matching = new Set(),
     passedCritical = new Set(),
+    passedTube = new Set(),
+    passedAttachment = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -108,6 +142,8 @@ for await (const event of stream) {
     if (event.type === 'test:pass') {
         if (d.skip || d.todo) unexpected.push('Unexpected skip/todo: ' + d.name);
         if (rel(d.file) === critical) passedCritical.add(d.name);
+        if (rel(d.file) === tubeCritical) passedTube.add(d.name);
+        if (rel(d.file) === currentAttachmentFile) passedAttachment.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -150,10 +186,13 @@ if (matching.size !== known.length || failures.length !== known.length)
     unexpected.push('Current known failure set changed; review the explicit preview exception');
 if ([...criticalNames].some((name) => !passedCritical.has(name)))
     unexpected.push('Missing passing actual bare-core regression');
+if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
+    unexpected.push('Missing passing actual finite tube boundary regression');
+if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
 if (
     !final ||
-    final.tests !== 101 ||
-    final.passed !== 98 ||
+    final.tests !== 104 ||
+    final.passed !== 101 ||
     final.failed !== 3 ||
     final.cancelled ||
     final.skipped ||
@@ -168,6 +207,11 @@ const summary = {
         originalFileHashesVerified: true,
         separateStrictRun: 'npm run test:legacy-motion-witnesses',
         files: manifest.legacyMotionWitnesses,
+    },
+    legacyAttachmentWitnesses: {
+        originalFileHashesVerified: true,
+        separateStrictRun: 'npm run test:legacy-attachment-witnesses',
+        files: manifest.legacyAttachmentWitnesses,
     },
     failures,
     unexpected,

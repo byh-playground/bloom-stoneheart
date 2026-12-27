@@ -168,6 +168,7 @@ function sweepRootContacts(a, out, rollClearance) {
     if (!rotating && !a.unifiedLocal) this.constrainWalkingVeins(a, a.prevX, priorY, priorZ, mx, my);
     if (!a.unifiedLocal) this.faultRecheck(a, a.prevX, priorY);
     verifyBareRecoveryAfterProjection.call(this, a, out);
+    this.guardBareFlightBoundary(a, out);
 
     if (!a.unifiedLocal && a.faultMotion && a.grounded && !oldGrounded && !landed && priorZ - a.z > 0.05)
         this.event('faultLand', a.x, a.y, a.id, a.groundId);

@@ -6,9 +6,12 @@ import { finalizeOwnedPose } from './owned-pose-commit.js';
 import { resolveActorIntent } from './actor-intent.js';
 import { advanceActorRootMotion } from './actor-root-motion.js';
 import {
-    bareCoreCirclesClear,
+    staticLeapTrajectory as traceStaticLeap,
+    invalidLeapForecast,
+    guardBareFlightBoundary,
+    tunnelWidth,
     prepareBareCoreRecovery,
-    bareCoreRecoveryLegal,
+    bareCoreRecoveryPath,
     chooseBareCoreRecovery,
 } from './bare-core-clearance.js';
 import { prepareLooseTick } from './loose-tick-proposal.js';
@@ -50,19 +53,7 @@ import { barrierPartSweep } from './biped-barrier-contact.js';
 import { articulatedPartNominal, bipedPartDiameter } from './world-display-shared.js';
 import { SNAKE_SPRING_FRAMES, snakeSpringPhase } from './snake-spring.js';
 import { createActorContactScene, sweepActorPart, attachmentActorContact } from './actor-contact.js';
-import {
-    W,
-    H,
-    CORE,
-    MAT,
-    MINERAL,
-    clamp,
-    scale,
-    plateSize,
-    relicSize,
-    coreScale,
-    coreRadius,
-} from './world-display-shared.js';
+import { W, H, MINERAL, clamp, scale, plateSize, relicSize, coreRadius } from './world-display-shared.js';
 export {
     W,
     H,
@@ -81,7 +72,6 @@ import {
     REF_TICK,
     referenceTick,
     tickDeadline,
-    crossedReferenceTick,
     advanceReference,
     timeRetain,
     timeBlend,
@@ -99,7 +89,7 @@ import {
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep } from './authored-flat-transaction.js';
 import { preflightInitialSnake, commitInitialSnake } from './initial-snake-pose.js';
 import { actualVeinSpawnOccupied } from './vein-spawn-occupancy.js';
-import { usesGalleryShellJoint, validJointShellArrival } from './snake-shell-joint.js';
+import { validJointShellArrival } from './snake-shell-joint.js';
 import {
     preserveRetainedLimb,
     retainedDryArticulation,
@@ -112,24 +102,17 @@ import {
     planGalleryAttachment,
     validGalleryAttachmentPlan,
 } from './gallery-articulation.js';
-import { tiltPoint, terrainTilt } from './gallery-articulated-contact.js';
+import { tiltPoint } from './gallery-articulated-contact.js';
 import {
     usesDryPrimaryAppend,
-    usesLocalInsertion,
     validateInsertion,
     planDryPrimaryAppend,
     validDryAppendPlan,
 } from './snake-insertion.js';
 import { MATERIAL_MASS } from './mineral-material.js';
 import { appendGalleryShore, isGalleryShore } from './gallery-shore.js';
-import { bodyWaterState, fluidVelocity, waterAt, supportedByWater } from './water-physics.js';
-import {
-    rampRockAcceleration,
-    appendSlopeSeam,
-    isAuthoredSlopeSource,
-    isSlopeShoulder,
-    sampleSlopeShoulder,
-} from './slope-mineral.js';
+import { bodyWaterState, waterAt, supportedByWater } from './water-physics.js';
+import { appendSlopeSeam, isAuthoredSlopeSource, isSlopeShoulder, sampleSlopeShoulder } from './slope-mineral.js';
 import { IRON_SADDLE, SHOVE_QUARRY } from './route-site.js';
 import { appendFaultScree, isAuthoredScreeSource } from './fault-scree.js';
 import {
@@ -141,11 +124,7 @@ import {
     canAttractWorld,
     appendGallerySupports,
     FAULT_CONTACT_SKIN,
-    LEGACY_FAULT_SITE,
     appendFaultSupports,
-    inFault,
-    groundSupportAt,
-    canAttractAcrossFault,
     reservedFault,
     stepFaultBody,
     resolveFaultLower,
@@ -314,33 +293,9 @@ export function stepBodyMotion(a, w = null, fluid = undefined, articulatedRamp =
 }
 // Static-world forecast uses the same ballistic integrator, grown core radius and map
 // constraint solver. A value-only proxy has no body inventory and cannot break terrain.
+const STATIC_LEAP_API = Object.freeze({ leapSpeed, leapRise, stepBodyMotion });
 function staticLeapTrajectory(w, a, power) {
-    const model = { corePower: power, ids: [], mass: 0 },
-        speed = leapSpeed(model),
-        q = {
-            x: a.x,
-            y: a.y,
-            z: a.z,
-            vx: a.fx * speed,
-            vy: a.fy * speed,
-            vz: leapRise(model),
-            air: 1,
-            corePower: power,
-            ids: [],
-            mass: 0,
-        };
-    let ticks = 0;
-    while (q.air && referenceTick(ticks) < 180) {
-        stepBodyMotion(q, w);
-        w.constrain(q, coreRadius(model));
-        w.faultRecheck(q, q.prevX, q.prevY);
-        ticks++;
-        if (w.phase === 1 && !bareCoreCirclesClear(w, q, coreRadius(model))) return { q, model, ticks, valid: false };
-    }
-    return { q, model, ticks, valid: w.phase !== 1 || !q.air };
-}
-function invalidLeapForecast(a) {
-    return { x: a.x, y: a.y, z: a.z, supportId: a.groundId ?? -1, ore: 0, build: 0, ticks: 0, valid: false };
+    return traceStaticLeap(w, a, power, STATIC_LEAP_API);
 }
 export function forecastLeap(w, a) {
     if (!canLeap(a)) return invalidLeapForecast(a);
@@ -402,9 +357,7 @@ const dRock = (w, r, p) => Math.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y);
 const dRocks = (w, r, q) => Math.hypot(rockX(w, r) - rockX(w, q), rockY(w, r) - rockY(w, q));
 const TAU = Math.PI * 2,
     rnd = (w) => w.rng.nextUint32() / 4294967296;
-export function tunnelWidth(x) {
-    return 100 + Math.max(0, x - 800) * 0.45;
-}
+export { tunnelWidth };
 const shape = [
     [-11, 0, 5],
     [11, 0, 5],
@@ -2960,15 +2913,10 @@ export class Valley {
         if (c.type === 'leap') this.leap(this.p);
     }
     bareCoreRecoveryPath(a, recovery, p, bodyContact) {
-        if (!bareCoreRecoveryLegal(this, recovery, p)) return false;
-        const r = recovery.r,
-            start = heartPose({ ...a, ...recovery.from }),
-            end = heartPose(p);
-        return (
-            !barrierPartSweep(start, end, r, r, this.barriers) &&
-            !this.veinPartSweep(start, end, r, true) &&
-            !sweepActorPart(bodyContact, -1, start, end, r)
-        );
+        return bareCoreRecoveryPath(this, a, recovery, p, bodyContact, heartPose);
+    }
+    guardBareFlightBoundary(a, out) {
+        return guardBareFlightBoundary(this, a, out, heartPose);
     }
     constrain(q, r, skipVeins = false, rockMotion = null, rootMotion = null) {
         const pos = rockMotion ? rockPoint(this, q) : q;
@@ -3510,7 +3458,7 @@ export class Valley {
                     p.x > W - 32 - r0 ||
                     p.y < 24 + r0 ||
                     p.y > H - 24 - r0 ||
-                    (p.x < 1060 && Math.abs(p.y - 1200) > tunnelWidth(p.x) - r0) ||
+                    (!recoveringBare && p.x < 1060 && Math.abs(p.y - 1200) > tunnelWidth(p.x) - r0) ||
                     (!recoveringBare &&
                         (this.barriers.some(
                             (o) => !o.broken && p.z <= o.r * (o.kind ? 0.52 : 0.68) + 5 && d(p, o) < r0 + o.r - 1e-5,
