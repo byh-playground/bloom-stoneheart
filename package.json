@@ -19,7 +19,8 @@
         "prebuild:formlab": "npm run verify:vendor",
         "format:all": "prettier --check .",
         "audit:simulation": "node tools/audit-simulation.mjs",
-        "test:taxonomy": "node tools/test-taxonomy.mjs"
+        "test:taxonomy": "node tools/test-taxonomy.mjs",
+        "test:legacy-motion-witnesses": "node tools/test.mjs legacyMotionWitnesses"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",

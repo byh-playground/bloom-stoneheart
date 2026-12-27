@@ -23,16 +23,22 @@ assert.equal(
     taxonomy.knownBaseline.pass + taxonomy.knownBaseline.fail + taxonomy.knownBaseline.skipped,
 );
 assert.equal(taxonomy.knownBaseline.failures.length, taxonomy.knownBaseline.fail);
-const distinct = new Set();
-for (const failure of taxonomy.knownBaseline.failures) {
-    assert.ok(manifest.current.includes(failure.file));
-    const source = readFileSync(resolve(root, 'tests', failure.file), 'utf8');
-    assert.ok(source.includes(failure.test), 'Recorded witness missing: ' + failure.test);
-    assert.ok(source.includes(failure.assertion), 'Recorded assertion missing: ' + failure.assertion);
-    const key = failure.file + '\n' + failure.test;
-    assert.ok(!distinct.has(key));
-    distinct.add(key);
+function verifyFailureWitnesses(failures, group) {
+    const distinct = new Set();
+    for (const failure of failures) {
+        assert.ok(group.includes(failure.file));
+        const source = readFileSync(resolve(root, 'tests', failure.file), 'utf8');
+        assert.ok(source.includes(failure.test), 'Recorded witness missing: ' + failure.test);
+        assert.ok(source.includes(failure.assertion), 'Recorded assertion missing: ' + failure.assertion);
+        const key = failure.file + '\n' + failure.test;
+        assert.ok(!distinct.has(key));
+        distinct.add(key);
+    }
 }
+verifyFailureWitnesses(taxonomy.knownBaseline.failures, manifest.current);
+assert.equal(taxonomy.historicalMotionBaseline.failures.length, taxonomy.historicalMotionBaseline.fail);
+verifyFailureWitnesses(taxonomy.historicalMotionBaseline.failures, manifest.legacyMotionWitnesses);
+assert.ok(manifest.legacyMotionWitnesses.every((file) => !manifest.current.includes(file)));
 console.log('StoneHeart test taxonomy (metadata, not test results)');
 console.log(taxonomy.policy);
 console.log(taxonomy.contractGroupApplicability);
@@ -54,7 +60,12 @@ console.log(
         baseline.fail +
         ' fail; run npm test for actual result.',
 );
-for (const failure of baseline.failures)
+for (const failure of baseline.failures) printWitness(failure);
+console.log(
+    '\nOriginal exact motion witness group (immutable, executed separately; historical counts refer to old full baseline):',
+);
+for (const failure of taxonomy.historicalMotionBaseline.failures) printWitness(failure);
+function printWitness(failure) {
     console.log(
         '\n' +
             failure.category +
@@ -71,3 +82,4 @@ for (const failure of baseline.failures)
             '\n  Next: ' +
             failure.next,
     );
+}

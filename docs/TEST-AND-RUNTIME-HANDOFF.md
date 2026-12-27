@@ -1,13 +1,14 @@
 # Current test taxonomy and handoff
 
-Initial v405 public baseline: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. The render-coordinate change adds four current contracts and the rock-offset lifecycle adds one; the release gate requires 87/91 with the same four named failures. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
+Initial v405 public baseline: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. The render-coordinate and rock-offset releases reached 87/91 with the same four named failures. The current-motion group now requires 98/101, with three physical/coverage nonpasses; the original three exact motion files remain immutable and run separately. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
 
 ## Gates and applicability
 
-- `npm test` is the complete current portable gate. It still executes **36 current files (34 original + bare-core-clearance + visual-floor-dpr)**, including the same four failing assertions. The Node test runner's nonzero exit is authoritative. No expected-failure adapter, skip, red filtering, retry, lower threshold, or test body change.
-- `npm run test:contracts` retains the 35-file ordered subset (33 original + bare-core-clearance + visual-floor-dpr) (attachment lifecycle was already absent). It is not a substitute for the complete current gate.
+- `npm test` is the complete current portable gate. It still executes **37 current files**, including three explicit current physical/coverage failing assertions. The Node test runner's nonzero exit is authoritative. No expected-failure adapter, skip, red filtering, retry, or weaker physical threshold. Original three motion files unchanged; separate current behavior variants exercise current acceptance.
+- `npm run test:contracts` retains the 36-file ordered subset (attachment lifecycle was already absent). It is not a substitute for the complete current gate.
 - `npm run test:historical` runs the original pinned historical provenance inventory. Some version-named tests are also applicable current contracts; a filename alone does not classify a test. Historical exact-version scripts may require their original environment, source or asset path.
-- `npm run test:taxonomy` validates manifest coverage and the four known witness/assertion identities. It **reports metadata**, not a fresh test result, and cannot turn a failure into a pass. See `tests/manifest.json` for current category/file assignment, code-domain ownership, objective evidence and next work. Owners are code domains, not personal assignees.
+- `npm run test:taxonomy` validates manifest coverage, three current and four historical witness/assertion identities. It **reports metadata**, not a fresh test result, and cannot turn a failure into a pass. See `tests/manifest.json` for current category/file assignment, code-domain ownership, objective evidence and next work. Owners are code domains, not personal assignees.
+- `npm run test:legacy-motion-witnesses` separately executes the three original motion files unchanged, preserving the old four failures and file SHA-256. CI reports actual historical result without relabeling current motion.
 - Controlled Node fixtures exercise actual solver/ownership code with explicitly arranged states; these are not personal-PC native gameplay, motion-quality review, or a performance benchmark.
 
 ## Render coordinate contract
@@ -20,7 +21,7 @@ Public before-witness at CSS390×844, DPR2: backing488×1055 due existing 1.25 c
 
 Optional offset lanes and native identity/presence conversion live in `src/rock-offset-columns.js`; `rock-motion-columns.js` retains the dense storage allocator, shared reset, and the existing public re-exports. No new numeric mirror or object facade. Existing absent/null/vector/own-undefined, signed zero and non-finite numeric behavior are unchanged. The exact same 2,440-tick/197-input recorded legal route matches all published bytes/events, 1,843,169 rock records and 88,472,112 typed lane values. This is controlled same-runtime correctness, not a native performance improvement claim.
 
-## Four preserved red assertions
+## Four preserved historical red assertions
 
 Recorded v396 complete portable result: 78/82 pass, 4 fail, no skips. Evidence: `qa-v396-reference/current-suite.log`, `exact-four-red-detail.log`, `PRE-REPO-BLOCKERS.md`. Names and exact assertion expressions are in the manifest taxonomy.
 
@@ -31,7 +32,7 @@ Recorded v396 complete portable result: 78/82 pass, 4 fail, no skips. Evidence: 
 | Legacy exact event witness mismatch           | spider t98 serial453 absent; another actual t88 serial455 nominal touchdown                         | Historical identity/timing no longer matches; current true floor contact is still architecture debt.                                                      |
 | Legacy absolute endpoint witness mismatch     | quad x1387.1744 vs <1350, y586.9447, n7 alive, foreign penetration0, link residual2.629e−13         | Changed mixed combat trajectory; independent relative retreat fixtures pass, not equivalent to old endpoint.                                              |
 
-The mixed tests retain current actual assertions alongside legacy witnesses; classifying an exact witness as stale does not waive any threshold. New release promotion requires the red gate addressed through an explicitly approved and physically validated architecture or explicit product decision, not taxonomy alone.
+The original files retain all assertions under the historical motion group. The current variants keep actual finite socket/ownership/relative direction, shot/impact and retreat checks but replace historical absolute travel/ordinal/endpoint as acceptance. True floor and support mismatch, plus absent aimed reversal coverage, remain three visible current failures. This approved taxonomy does not imply physical problems have been solved.
 
 ## Current independent physical invariants and open requirement
 
