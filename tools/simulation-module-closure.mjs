@@ -57,6 +57,8 @@ const PRESENTATION = new Set([
     'src/render/prologue-painter.js',
     'src/render/scene-event-painter.js',
     'src/render/scene-material-painters.js',
+    'src/render/mineral-lock-cue.js',
+    'src/render/mineral-sprite-layout.js',
     'src/render/scene-visibility.js',
     'src/render/scene-world-cues.js',
     'src/render/terrain-entity-painter.js',
