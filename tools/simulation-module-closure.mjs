@@ -36,8 +36,6 @@ const PRESENTATION = new Set([
     'src/sacrifice-vfx.js',
     'src/sculpted-face-look.js',
     'src/stone-input.js',
-    'src/stone-presentation-lean-atomic.js',
-    'src/stone-presentation-lean.js',
     'src/stone-presentation.js',
     'src/story-goal.js',
     'src/vein-occlusion.js',
