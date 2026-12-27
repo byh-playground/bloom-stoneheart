@@ -1,3 +1,5 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
+export { SIMULATION_VERSION } from './simulation-contract.js';
 import { advanceActorRepair } from './actor-repair.js';
 import { countSupportIds } from './owner-id-table.js';
 import { advanceActorTimers, advanceActorCombat } from './actor-action.js';
@@ -259,7 +261,7 @@ function shortRampProposal(w, a, tetherDrive) {
     for (const id of a.ids) {
         const r = w.rocks[id],
             q = rockPoint(w, r);
-        if (rockOwner(w, r) !== a.id || Math.abs(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) - spacing) > 0.18)
+        if (rockOwner(w, r) !== a.id || Math.abs(DetMath.hypot(q.x - p.x, q.y - p.y, q.z - p.z) - spacing) > 0.18)
             return false;
         p = q;
     }
@@ -322,7 +324,7 @@ export function forecastLeap(w, a) {
             continue;
         if (
             (wetLanding
-                ? Math.hypot(rockX(w, r) - q.x, rockY(w, r) - q.y, rockZ(w, r) - (q.z + coreRadius(model)))
+                ? DetMath.hypot(rockX(w, r) - q.x, rockY(w, r) - q.y, rockZ(w, r) - (q.z + coreRadius(model)))
                 : dRock(w, r, q)) <= reach
         )
             ore++;
@@ -352,9 +354,9 @@ export function canRepair(a) {
 }
 export const MASS = MATERIAL_MASS;
 const BIPED_FIT_PASS = Symbol('immutable biped loose proposal pass');
-export const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const dRock = (w, r, p) => Math.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y);
-const dRocks = (w, r, q) => Math.hypot(rockX(w, r) - rockX(w, q), rockY(w, r) - rockY(w, q));
+export const d = (a, b) => DetMath.hypot(a.x - b.x, a.y - b.y);
+const dRock = (w, r, p) => DetMath.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y);
+const dRocks = (w, r, q) => DetMath.hypot(rockX(w, r) - rockX(w, q), rockY(w, r) - rockY(w, q));
 const TAU = Math.PI * 2,
     rnd = (w) => w.rng.nextUint32() / 4294967296;
 export { tunnelWidth };
@@ -433,7 +435,7 @@ export function canLeap(a) {
 // Right-side center coordinate where a circular rolling body first clears the entrance walls.
 function rollMouthStop(y, r) {
     const gap = tunnelWidth(1060) - Math.abs(y - 1200);
-    return gap >= r ? 1060 : 1060 + Math.sqrt(Math.max(0, r * r - Math.max(0, gap) ** 2));
+    return gap >= r ? 1060 : 1060 + Math.sqrt(Math.max(0, r * r - DetMath.pow(Math.max(0, gap), 2)));
 }
 export function canRoll(a, w = null) {
     if (
@@ -500,13 +502,13 @@ function baseSocket(a, i, special = false) {
         base = [0, 0, -2, -2, 0, 0, 5, 5, 5, 5, 0, 0, 10, 10][j];
     const swing =
             a.gaitFoot >= 0 && !a.wind && [6, 7, 12, 13].includes(j)
-                ? (j % 2 === a.gaitFoot ? -1 : 1) * Math.sin(Math.PI * a.gaitPhase) * 5
+                ? (j % 2 === a.gaitFoot ? -1 : 1) * DetMath.sin(Math.PI * a.gaitPhase) * 5
                 : 0,
         depth = base + swing;
     const basePose = local(
         a,
-        (q[0] + shell * Math.cos(ang)) * k,
-        (depth + shell * Math.sin(ang)) * k,
+        (q[0] + shell * DetMath.cos(ang)) * k,
+        (depth + shell * DetMath.sin(ang)) * k,
         (j < 2 && !special ? Math.max(6.5, q[2] + l * 0.32) : q[2] + l * 0.32) * k,
         !special && [0, 1, 2, 3, 10, 11].includes(j),
     );
@@ -565,44 +567,44 @@ function uprightSocket(a, i, special = false) {
     return q;
 }
 function turnAngle(old, want, max = 0.25) {
-    const diff = Math.atan2(Math.sin(want - old), Math.cos(want - old));
+    const diff = DetMath.atan2(DetMath.sin(want - old), DetMath.cos(want - old));
     return old + clamp(diff, -timeTravel(max), timeTravel(max));
 }
 function updateFacing(a, dx, dy, tx, ty, mx, my, spiderStance = null) {
     if (a.roll || a.rollAngle || a.air || (a.form === 2 && a.evade)) return;
-    const moving = Math.hypot(dx, dy) > timeTravel(0.18),
-        aim = Math.hypot(tx, ty) > 0.01,
-        intent = Math.hypot(mx, my) > 0.12;
+    const moving = DetMath.hypot(dx, dy) > timeTravel(0.18),
+        aim = DetMath.hypot(tx, ty) > 0.01,
+        intent = DetMath.hypot(mx, my) > 0.12;
     // Anticipate an intentional turn during braking, before the old velocity crosses zero.
     // A planted sole still belongs to the old world point until its ordinary swing.
-    if (a.form === 2 && spiderStance && Math.hypot(spiderStance.x, spiderStance.y) > 0.01) {
+    if (a.form === 2 && spiderStance && DetMath.hypot(spiderStance.x, spiderStance.y) > 0.01) {
         // An actual engaged arthropod can walk sideways/backwards relative to
         // its prey. Keep the real body orientation aimed at the already-valid
         // target, independently of the player's unchanged translation input.
         // Native turn-angle bounds and full actual leg/terrain/body sweep
         // still validate every physical orientation/step.
-        const want = Math.atan2(spiderStance.y, spiderStance.x);
+        const want = DetMath.atan2(spiderStance.y, spiderStance.x);
         a.bodyYaw = turnAngle(a.bodyYaw, want, 0.18);
-        a.bodyX = Math.cos(a.bodyYaw);
-        a.bodyY = Math.sin(a.bodyYaw);
+        a.bodyX = DetMath.cos(a.bodyYaw);
+        a.bodyY = DetMath.sin(a.bodyYaw);
     } else if (intent || moving) {
-        const want = intent ? Math.atan2(my, mx) : Math.atan2(dy, dx);
+        const want = intent ? DetMath.atan2(my, mx) : DetMath.atan2(dy, dx);
         a.bodyYaw = turnAngle(a.bodyYaw, want);
-        a.bodyX = Math.cos(a.bodyYaw);
-        a.bodyY = Math.sin(a.bodyYaw);
+        a.bodyX = DetMath.cos(a.bodyYaw);
+        a.bodyY = DetMath.sin(a.bodyYaw);
     } else if (aim) {
-        a.bodyYaw = turnAngle(a.bodyYaw, Math.atan2(ty, tx), 0.13);
-        a.bodyX = Math.cos(a.bodyYaw);
-        a.bodyY = Math.sin(a.bodyYaw);
+        a.bodyYaw = turnAngle(a.bodyYaw, DetMath.atan2(ty, tx), 0.13);
+        a.bodyX = DetMath.cos(a.bodyYaw);
+        a.bodyY = DetMath.sin(a.bodyYaw);
     }
-    let want = aim ? Math.atan2(ty, tx) : a.bodyYaw;
+    let want = aim ? DetMath.atan2(ty, tx) : a.bodyYaw;
     if ((moving || intent) && aim) {
-        const arc = Math.atan2(Math.sin(want - a.bodyYaw), Math.cos(want - a.bodyYaw));
+        const arc = DetMath.atan2(DetMath.sin(want - a.bodyYaw), DetMath.cos(want - a.bodyYaw));
         want = a.bodyYaw + clamp(arc, -Math.PI * 0.67, Math.PI * 0.67);
     }
     a.yaw = turnAngle(a.yaw, want, 0.28);
-    a.faceX = Math.cos(a.yaw);
-    a.faceY = Math.sin(a.yaw);
+    a.faceX = DetMath.cos(a.yaw);
+    a.faceY = DetMath.sin(a.yaw);
 }
 function updateGait(a, dx, dy, w = null) {
     const local = !!w?.fault && faultAt(w, a.x, a.y, 55);
@@ -623,7 +625,7 @@ function updateGait(a, dx, dy, w = null) {
     }
     let g = (a.gait ??= { feet: [null, null], next: 0, swing: null }),
         k = scale(a.ids.length),
-        distance = Math.hypot(dx, dy),
+        distance = DetMath.hypot(dx, dy),
         ux = distance > 0.05 ? dx / distance : 0,
         uy = distance > 0.05 ? dy / distance : 0;
     const base = [baseSocket(a, 0), baseSocket(a, 1)];
@@ -680,7 +682,7 @@ function updateGait(a, dx, dy, w = null) {
                     (v) =>
                         v.state &&
                         v.height >= 72 &&
-                        Math.hypot(Math.max(0, d(q, v) - v.size), Math.max(0, -q.z, q.z - v.height) / 0.95) <
+                        DetMath.hypot(Math.max(0, d(q, v) - v.size), Math.max(0, -q.z, q.z - v.height) / 0.95) <
                             rad - 1e-5,
                 )
             )
@@ -747,7 +749,7 @@ function updateGait(a, dx, dy, w = null) {
             next = {
                 x: lerp(sw.start.x, sw.end.x, f),
                 y: lerp(sw.start.y, sw.end.y, f),
-                z: (local ? lerp(sw.start.z, sw.end.z, f) : b.z) + Math.sin(Math.PI * t) * 6 * k,
+                z: (local ? lerp(sw.start.z, sw.end.z, f) : b.z) + DetMath.sin(Math.PI * t) * 6 * k,
             };
         // Keep the same physical movement budget as the final retained-stone
         // commit. Quantized swing timing never authorizes a different sole
@@ -757,7 +759,7 @@ function updateGait(a, dx, dy, w = null) {
             footBudget = Math.max(timeTravel(16), distance + timeTravel(9));
         let swingLimited = false;
         if (a.poseReady && priorFoot) {
-            const L = Math.hypot(next.x - priorFoot.x, next.y - priorFoot.y, next.z - priorFoot.z);
+            const L = DetMath.hypot(next.x - priorFoot.x, next.y - priorFoot.y, next.z - priorFoot.z);
             if (L > footBudget + 1e-7) {
                 const u = footBudget / L;
                 next.x = priorFoot.x + (next.x - priorFoot.x) * u;
@@ -832,8 +834,8 @@ function rawRoll(a, q) {
     const fx = a.rollFX ?? a.fx,
         fy = a.rollFY ?? a.fy,
         theta = a.rollAngle || 0,
-        cs = Math.cos(theta),
-        sn = Math.sin(theta),
+        cs = DetMath.cos(theta),
+        sn = DetMath.sin(theta),
         h = a.z + 21 * scale(a.ids.length),
         side = (q.x - a.x) * fx + (q.y - a.y) * fy,
         rz = q.z - h,
@@ -937,11 +939,11 @@ export function rollClearance(a) {
         return Math.max(base, a.clearance, a.rollEnvelope || 0);
     const h = a.z + 21 * scale(a.ids.length),
         head = uprightHeartPose(a);
-    let r = Math.max(base, Math.hypot(head.x - a.x, head.y - a.y, head.z - h) + coreRadius(a));
+    let r = Math.max(base, DetMath.hypot(head.x - a.x, head.y - a.y, head.z - h) + coreRadius(a));
     for (let i = 0; i < a.ids.length; i++) {
         const special = a.relicSlot === i,
             q = uprightSocket(a, i, special);
-        r = Math.max(r, Math.hypot(q.x - a.x, q.y - a.y, q.z - h) + partSize(a, a.ids[i], i) * 0.48);
+        r = Math.max(r, DetMath.hypot(q.x - a.x, q.y - a.y, q.z - h) + partSize(a, a.ids[i], i) * 0.48);
     }
     a.clearCount = a.ids.length;
     a.clearRelic = a.relicSlot;
@@ -990,16 +992,16 @@ export class Valley {
         this.rock(220, 1205, 0);
         this.rock(205, 1192, 0);
         for (let i = 0; i < 6; i++) {
-            const r = this.rock(363 + Math.cos(i * 2.4) * 13, 1200 + Math.sin(i * 2.4) * 10, 0);
+            const r = this.rock(363 + DetMath.cos(i * 2.4) * 13, 1200 + DetMath.sin(i * 2.4) * 10, 0);
             this.rockMotion.z[r.id] = 4;
         }
-        for (let i = 0; i < 9; i++) this.rock(804 + Math.cos(i * 2.4) * 11, 1200 + Math.sin(i * 2.4) * 13, 0);
+        for (let i = 0; i < 9; i++) this.rock(804 + DetMath.cos(i * 2.4) * 11, 1200 + DetMath.sin(i * 2.4) * 13, 0);
         this.rock(362, 1206, 1);
         this.rock(372, 1202, 1);
         for (let i = 0; i < 19; i++) this.rock(228 + i * 35, 1200 + ((i % 3) - 1) * 34, i % 5 === 0 ? 2 : 0);
         for (let i = 0; i < 16; i++)
             this.rock(475 + (i % 8) * 22, 1275 + (i >> 3) * 9, i % 5 === 0 ? 2 : i % 3 === 0 ? 1 : 0);
-        for (let i = 0; i < 18; i++) this.rock(855 + i * 17, 1200 + Math.sin(i) * 55, i % 4 === 0 ? 1 : 0);
+        for (let i = 0; i < 18; i++) this.rock(855 + i * 17, 1200 + DetMath.sin(i) * 55, i % 4 === 0 ? 1 : 0);
         const clusters = [
             [1160, 1410, 34, 4],
             [1395, 1470, 24, 0],
@@ -1021,7 +1023,7 @@ export class Valley {
             for (let i = 0; i < Math.ceil(n / 16); i++) {
                 const phi = rnd(this) * TAU,
                     rad = Math.sqrt(rnd(this)) * 105;
-                this.vein(x + Math.cos(phi) * rad, y + Math.sin(phi) * rad, k, 16);
+                this.vein(x + DetMath.cos(phi) * rad, y + DetMath.sin(phi) * rad, k, 16);
             }
         const saddleHome = IRON_SADDLE.guardHomes[Math.abs(seed) % IRON_SADDLE.guardHomes.length];
         for (const [x, y, n, k] of [
@@ -1129,7 +1131,11 @@ export class Valley {
                 (v.x !== SHOVE_QUARRY.repairSeam[0] || v.y !== SHOVE_QUARRY.repairSeam[1])
             )
                 for (let i = 0; i < 3; i++)
-                    this.rock(v.x + Math.cos(i * 2.1) * (v.size + 29), v.y + Math.sin(i * 2.1) * (v.size + 29), 0);
+                    this.rock(
+                        v.x + DetMath.cos(i * 2.1) * (v.size + 29),
+                        v.y + DetMath.sin(i * 2.1) * (v.size + 29),
+                        0,
+                    );
         }
         const seam = this.veins.find((v) => v.x === IRON_SADDLE.seam.x && v.y === IRON_SADDLE.seam.y);
         if (seam)
@@ -1142,7 +1148,7 @@ export class Valley {
         for (const v of this.veins.filter((v) => v.k === 1 && v.x > 760 && v.x < 970))
             for (let i = 0; i < 5; i++) {
                 const phi = 0.35 + i * 0.54;
-                this.rock(v.x + Math.cos(phi) * (v.size + 27), v.y + Math.sin(phi) * (v.size + 27), 1);
+                this.rock(v.x + DetMath.cos(phi) * (v.size + 27), v.y + DetMath.sin(phi) * (v.size + 27), 1);
                 v.hp--;
             }
         const repairSeam = this.veins.find(
@@ -1219,7 +1225,7 @@ export class Valley {
     }
     quadSupportLoadTarget(a, anchors) {
         const heart = heartPose(a),
-            hm = (coreRadius(a) / 8) ** 3 * 0.55;
+            hm = DetMath.pow(coreRadius(a) / 8, 3) * 0.55;
         let mass = hm,
             x = heart.x * hm,
             y = heart.y * hm;
@@ -1397,7 +1403,8 @@ export class Valley {
                     this.rockMotion.owner[r.id] < 0 &&
                     !this.rockMotion.shot[r.id] &&
                     referenceTick(this.t - (rockSpentAt(this, r) ?? this.t)) > 600 &&
-                    Math.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id], this.rockMotion.vz[r.id]) < 0.15 &&
+                    DetMath.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id], this.rockMotion.vz[r.id]) <
+                        0.15 &&
                     this.actors.every((a) => !a.life || dRock(this, r, a) > 400),
             );
             if (!old) return null;
@@ -1472,10 +1479,10 @@ export class Valley {
         )
             return false;
         return (
-            !this.barriers.some((b) => !b.broken && Math.hypot(x - b.x, y - b.y) < b.r + size + 12) &&
-            !this.veins.some((v) => v !== self && v.state && Math.hypot(x - v.x, y - v.y) < v.size + size + 22) &&
+            !this.barriers.some((b) => !b.broken && DetMath.hypot(x - b.x, y - b.y) < b.r + size + 12) &&
+            !this.veins.some((v) => v !== self && v.state && DetMath.hypot(x - v.x, y - v.y) < v.size + size + 22) &&
             (!avoidActors ||
-                (this.actors.every((a) => !a.life || Math.hypot(x - a.x, y - a.y) > radius(a) + size + 180) &&
+                (this.actors.every((a) => !a.life || DetMath.hypot(x - a.x, y - a.y) > radius(a) + size + 180) &&
                     (!self || !actualVeinSpawnOccupied(this, x, y, size, self, heartPose, coreRadius, scale))))
         );
     }
@@ -1537,7 +1544,7 @@ export class Valley {
                 return false;
             return mineralParts.some(
                 ({ r, rad }) =>
-                    Math.hypot(
+                    DetMath.hypot(
                         Math.max(0, dRock(this, r, v) - v.size),
                         Math.max(0, -this.rockMotion.z[r.id], this.rockMotion.z[r.id] - v.height) / 0.95,
                     ) <=
@@ -1552,7 +1559,7 @@ export class Valley {
             // pausing on a bridge does not silently eat the route under the player.
             // AI shares the same intent/contact test. Ordinary auto-mining unchanged.
             if (v.support) {
-                const intent = Math.hypot(mx, my),
+                const intent = DetMath.hypot(mx, my),
                     toward = ((v.x - a.x) * mx + (v.y - a.y) * my) / (Math.max(0.001, dd) * Math.max(0.001, intent));
                 if (
                     a.z > v.height - 8 ||
@@ -1560,7 +1567,7 @@ export class Valley {
                     !a.grounded ||
                     intent < 0.16 ||
                     toward < 0.68 ||
-                    Math.hypot(a.vx, a.vy) > 40 ||
+                    DetMath.hypot(a.vx, a.vy) > 40 ||
                     dd > radius(a) + v.size + 8
                 )
                     continue;
@@ -1610,7 +1617,7 @@ export class Valley {
         const n = Math.min(v.hp, Math.max(0, Math.floor(requested))),
             ids = [],
             serials = [];
-        const len = Math.hypot(dx, dy);
+        const len = DetMath.hypot(dx, dy);
         if (len < 0.001) {
             dx = 1;
             dy = 0;
@@ -1619,15 +1626,15 @@ export class Valley {
             dy /= len;
         }
         for (let i = 0; i < n; i++) {
-            const phi = (i - (n - 1) / 2) * 0.46 + (this.phase === 1 ? Math.sin((v.maxHp - v.hp) * 1.21) * 0.37 : 0),
-                ux = dx * Math.cos(phi) - dy * Math.sin(phi),
-                uy = dy * Math.cos(phi) + dx * Math.sin(phi),
+            const phi = (i - (n - 1) / 2) * 0.46 + (this.phase === 1 ? DetMath.sin((v.maxHp - v.hp) * 1.21) * 0.37 : 0),
+                ux = dx * DetMath.cos(phi) - dy * DetMath.sin(phi),
+                uy = dy * DetMath.cos(phi) + dx * DetMath.sin(phi),
                 r = this.rock(v.x + ux * v.size, v.y + uy * v.size, v.k);
             if (!r) break;
             this.rockMotion.z[r.id] = v.support
                 ? Math.max(v.base + 8, Math.min(8, hitZ))
                 : Math.min(v.height, Math.max(14, hitZ - 4) + (i % 2) * 4);
-            const impulse = 55 + (this.phase === 1 ? 13 * Math.sin((v.maxHp - v.hp + i) * 2.39996) : 0);
+            const impulse = 55 + (this.phase === 1 ? 13 * DetMath.sin((v.maxHp - v.hp + i) * 2.39996) : 0);
             this.rockMotion.vx[r.id] = ux * impulse;
             this.rockMotion.vy[r.id] = uy * impulse;
             this.rockMotion.vz[r.id] = 76 + i * 7;
@@ -1673,7 +1680,7 @@ export class Valley {
                                     this.rockMotion.y[r.id],
                                     this.rockMotion.z[r.id],
                                 ).id !== v.id &&
-                                Math.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) <= v.size
+                                DetMath.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) <= v.size
                             ) {
                                 const q = this.groundSupportAt(
                                     this.rockMotion.x[r.id],
@@ -1739,7 +1746,11 @@ export class Valley {
                 const ids = [];
                 for (let i = 0; i < 4 && v.hp > 1; i++) {
                     const phi = (i * TAU) / 4,
-                        r = this.rock(v.x + Math.cos(phi) * (v.size + 20), v.y + Math.sin(phi) * (v.size + 20), 0);
+                        r = this.rock(
+                            v.x + DetMath.cos(phi) * (v.size + 20),
+                            v.y + DetMath.sin(phi) * (v.size + 20),
+                            0,
+                        );
                     if (!r) break;
                     v.hp--;
                     ids.push(r.id);
@@ -1931,7 +1942,8 @@ export class Valley {
         const free = (p, rad) =>
             solids.every(
                 (v) =>
-                    Math.hypot(Math.max(0, d(p, v) - v.size), Math.max(0, -p.z, p.z - v.height) / 0.95) >= rad - 1e-5,
+                    DetMath.hypot(Math.max(0, d(p, v) - v.size), Math.max(0, -p.z, p.z - v.height) / 0.95) >=
+                    rad - 1e-5,
             );
         if (cache?.retained !== true) {
             if (!free(heartPose(proxy), coreRadius(proxy))) {
@@ -2212,7 +2224,7 @@ export class Valley {
                     posed = galleryPlan.coords.get(q.id);
                 assignRockPose(this, q, posed);
                 const offset = galleryPlan.offsets.get(q.id);
-                setRockOffset(this, q, offset && Math.hypot(offset.x, offset.y, offset.z) > 0.0001 ? offset : null);
+                setRockOffset(this, q, offset && DetMath.hypot(offset.x, offset.y, offset.z) > 0.0001 ? offset : null);
                 this.rockMotion.slot[q.id] = j;
                 this.rockMotion.region[q.id] = stoneRegion(a, j, !!this.rockMotion.special[q.id]);
                 this.rockMotion.pieceSize[q.id] = partSize(a, q.id, j);
@@ -2456,9 +2468,9 @@ export class Valley {
     scatter(a, dx, dy, all = false, count = 1, hitId = -1) {
         const hit = this.rocks[hitId],
             dist = (r) =>
-                (this.rockMotion.x[r.id] - this.rockMotion.x[hit.id]) ** 2 +
-                (this.rockMotion.y[r.id] - this.rockMotion.y[hit.id]) ** 2 +
-                (this.rockMotion.z[r.id] - this.rockMotion.z[hit.id]) ** 2;
+                DetMath.pow(this.rockMotion.x[r.id] - this.rockMotion.x[hit.id], 2) +
+                DetMath.pow(this.rockMotion.y[r.id] - this.rockMotion.y[hit.id], 2) +
+                DetMath.pow(this.rockMotion.z[r.id] - this.rockMotion.z[hit.id], 2);
         let ids = idSlice(a.ids).sort((u, v) => {
             const p = this.rocks[u],
                 q = this.rocks[v];
@@ -2537,8 +2549,8 @@ export class Valley {
             const r = this.detach(a, id),
                 g = rnd(this) * TAU,
                 s = 34 + 80 * rnd(this);
-            this.rockMotion.vx[r.id] = a.vx * 0.35 + dx * 65 + Math.cos(g) * s;
-            this.rockMotion.vy[r.id] = a.vy * 0.35 + dy * 65 + Math.sin(g) * s;
+            this.rockMotion.vx[r.id] = a.vx * 0.35 + dx * 65 + DetMath.cos(g) * s;
+            this.rockMotion.vy[r.id] = a.vy * 0.35 + dy * 65 + DetMath.sin(g) * s;
             this.rockMotion.vz[r.id] = 60 + 90 * rnd(this);
             this.rockMotion.grace[r.id] = 14;
             this.rockMotion.shot[r.id] = 0;
@@ -2609,7 +2621,7 @@ export class Valley {
             a.roll ||
             a.rollAngle ||
             referenceTick(this.t - shove.tick) > 20 ||
-            Math.hypot(shove.x, shove.y) < 48
+            DetMath.hypot(shove.x, shove.y) < 48
         ) {
             a.shoveImpact = null;
             return;
@@ -2628,11 +2640,11 @@ export class Valley {
                 if (this.rockMotion.owner[r.id] !== a.id) continue;
                 const dx = this.rockMotion.x[r.id] - v.x,
                     dy = this.rockMotion.y[r.id] - v.y,
-                    len = Math.hypot(dx, dy);
+                    len = DetMath.hypot(dx, dy);
                 if (len < 1e-6) continue;
                 const h = len - v.size,
                     z = Math.max(-this.rockMotion.z[r.id], this.rockMotion.z[r.id] - v.height) / 0.95;
-                const gap = Math.hypot(Math.max(0, h), Math.max(0, z)) + Math.min(Math.max(h, z), 0) - rad;
+                const gap = DetMath.hypot(Math.max(0, h), Math.max(0, z)) + Math.min(Math.max(h, z), 0) - rad;
                 if (gap < -0.03 || gap > 0.08) continue;
                 const nx = dx / len,
                     ny = dy / len;
@@ -2646,13 +2658,13 @@ export class Valley {
             // A barrier or another constraint can absorb momentum without an
             // eligible shell witness. Do not carry that spent momentum into
             // later voluntary motion and credit it as a second collision.
-            const len = Math.hypot(shove.x, shove.y),
+            const len = DetMath.hypot(shove.x, shove.y),
                 travel = Math.max(0, (travelX * shove.x + travelY * shove.y) / len / DT),
                 speed = Math.max(0, (a.vx * shove.x + a.vy * shove.y) / len),
                 retained = Math.min(1, travel / len, speed / len);
             shove.x *= retained;
             shove.y *= retained;
-            if (Math.hypot(shove.x, shove.y) < 48) a.shoveImpact = null;
+            if (DetMath.hypot(shove.x, shove.y) < 48) a.shoveImpact = null;
             return;
         }
         a.shoveImpact = null;
@@ -2758,7 +2770,7 @@ export class Valley {
             this.rockMotion.grace[r.id] = 14;
             const dx = this.rockMotion.x[r.id] - a.x,
                 dy = this.rockMotion.y[r.id] - a.y,
-                len = Math.max(1, Math.hypot(dx, dy));
+                len = Math.max(1, DetMath.hypot(dx, dy));
             this.rockMotion.vx[r.id] = a.vx * 0.08 + (dx / len) * 12;
             this.rockMotion.vy[r.id] = a.vy * 0.08 + (dy / len) * 12;
             const impulse = release?.get(id);
@@ -2836,7 +2848,7 @@ export class Valley {
             a.evade = a.form === 1 ? 20 : a.form === 2 ? 12 : SNAKE_SPRING_FRAMES;
             const x = a.fx,
                 y = a.fy,
-                m = Math.hypot(x, y) || 1;
+                m = DetMath.hypot(x, y) || 1;
             // Input direction remains the escape intent. Spider body orientation stays
             // fixed during its lateral planted-foot push; it does not spin.
             a.evadeX = x / m;
@@ -2904,7 +2916,7 @@ export class Valley {
         if (c.type === 'move') {
             this.input = { x: clamp(c.x, -1, 1), y: clamp(c.y, -1, 1) };
             if ((c.x || c.y) && !this.p.roll && !this.p.rollAngle) {
-                const l = Math.hypot(c.x, c.y);
+                const l = DetMath.hypot(c.x, c.y);
                 this.p.fx = c.x / l;
                 this.p.fy = c.y / l;
             }
@@ -2967,21 +2979,25 @@ export class Valley {
                 if (o.broken || pos.z > o.r * (o.kind ? 0.52 : 0.68) + 5) continue;
                 let dx = pos.x - o.x,
                     dy = pos.y - o.y,
-                    m = Math.hypot(dx, dy) || 0.01;
+                    m = DetMath.hypot(dx, dy) || 0.01;
                 if (m < r + o.r) {
                     if (
                         o.kind &&
                         this.rocks.length < 4090 &&
                         q.ids &&
                         q.mass >= o.need &&
-                        Math.hypot(motion.vx, motion.vy) > 48
+                        DetMath.hypot(motion.vx, motion.vy) > 48
                     ) {
                         o.broken = 1;
                         this.event('break', o.x, o.y, q.id, o.id);
                         for (let i = 0; i < 6; i++) {
-                            const s = this.rock(o.x + Math.cos(i) * o.r * 0.55, o.y + Math.sin(i) * o.r * 0.55, 1);
-                            this.rockMotion.vx[s.id] = Math.cos(i) * 75;
-                            this.rockMotion.vy[s.id] = Math.sin(i) * 75;
+                            const s = this.rock(
+                                o.x + DetMath.cos(i) * o.r * 0.55,
+                                o.y + DetMath.sin(i) * o.r * 0.55,
+                                1,
+                            );
+                            this.rockMotion.vx[s.id] = DetMath.cos(i) * 75;
+                            this.rockMotion.vy[s.id] = DetMath.sin(i) * 75;
                             this.rockMotion.vz[s.id] = 92;
                             this.rockMotion.grace[s.id] = 5;
                         }
@@ -3001,7 +3017,7 @@ export class Valley {
                     if (!v.state || pos.z >= v.height) continue;
                     let dx = pos.x - v.x,
                         dy = pos.y - v.y,
-                        m = Math.hypot(dx, dy);
+                        m = DetMath.hypot(dx, dy);
                     if (m >= v.size + r) continue;
                     if (m < 0.001) {
                         dx = 1;
@@ -3057,7 +3073,7 @@ export class Valley {
                         // Single-circle closest point is sometimes also legal.
                         const dx = ox - a.x,
                             dy = oy - a.y,
-                            m = Math.hypot(dx, dy);
+                            m = DetMath.hypot(dx, dy);
                         if (m > 1e-9) options.push({ x: a.x + (dx * ra) / m, y: a.y + (dy * ra) / m });
                         for (let j = i + 1; j < nearby.length; j++) {
                             const b = nearby[j],
@@ -3085,7 +3101,7 @@ export class Valley {
                             if (d(pos, v) <= v.size + r + 0.01) {
                                 const dx = pos.x - v.x,
                                     dy = pos.y - v.y,
-                                    m = Math.hypot(dx, dy) || 1,
+                                    m = DetMath.hypot(dx, dy) || 1,
                                     inward = (motion.vx * dx + motion.vy * dy) / m;
                                 if (inward < 0) {
                                     motion.vx -= (inward * dx) / m;
@@ -3123,7 +3139,7 @@ export class Valley {
         return partSize(a, id, i) * 0.48;
     }
     veinPartSweep(from, to, rad, recovering = false, solids = this.veins) {
-        const travel = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+        const travel = DetMath.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
         const mix = (t) => ({
             x: from.x + (to.x - from.x) * t,
             y: from.y + (to.y - from.y) * t,
@@ -3140,7 +3156,7 @@ export class Valley {
             const gap = (p) => {
                 const h = d(p, v) - v.size,
                     z = Math.max(-p.z, p.z - v.height) / 0.95;
-                return Math.hypot(Math.max(0, h), Math.max(0, z)) + Math.min(Math.max(h, z), 0) - rad;
+                return DetMath.hypot(Math.max(0, h), Math.max(0, z)) + Math.min(Math.max(h, z), 0) - rad;
             };
             // Existing overlap from a growing/reflowing pose must be able to
             // escape. Do not reject a retreat simply because its start was invalid.
@@ -3170,7 +3186,7 @@ export class Valley {
                 const p = mix(lo),
                     dx = p.x - v.x,
                     dy = p.y - v.y,
-                    length = Math.hypot(dx, dy) || 1;
+                    length = DetMath.hypot(dx, dy) || 1;
                 best = { t: lo, v, p, nx: dx / length, ny: dy / length };
             }
         }
@@ -3200,13 +3216,13 @@ export class Valley {
             a.roll ||
             a.rollAngle ||
             !a.poseReady ||
-            Math.hypot(a.poseCenterX - x0, a.poseCenterY - y0) > 12
+            DetMath.hypot(a.poseCenterX - x0, a.poseCenterY - y0) > 12
         )
             return;
         const dx = a.x - x0,
             dy = a.y - y0,
             dz = a.z - z0;
-        if (Math.hypot(dx, dy) < 1e-6) return;
+        if (DetMath.hypot(dx, dy) < 1e-6) return;
         const span = Math.max(radius(a) * 3, a.rigSpan || 0) + 24;
         if (!this.veins.some((v) => v.state && v.height >= 72 && d(a, v) < v.size + span)) return;
         const parts = [
@@ -3248,7 +3264,7 @@ export class Valley {
             tx -= dot * hit.nx;
             ty -= dot * hit.ny;
         }
-        if (Math.hypot(tx, ty) > 1e-5) {
+        if (DetMath.hypot(tx, ty) > 1e-5) {
             let t = 1;
             const center = { id: -1, p: { x: x0, y: y0, z: z0 }, rad: radius(a) };
             for (const { p, rad } of [...parts, center]) {
@@ -3286,8 +3302,8 @@ export class Valley {
         // turn. The forward core sweeps a large arc while turning; making the
         // first tiny legal rotation can trap the next retreat step between two
         // pillars. Preserve the real orientation until the turning arc is clear.
-        const oldX = Math.cos(yaw0),
-            oldY = Math.sin(yaw0),
+        const oldX = DetMath.cos(yaw0),
+            oldY = DetMath.sin(yaw0),
             fore = d(a, heartPose(a));
         if (
             mx * oldX + my * oldY < -0.25 &&
@@ -3301,12 +3317,12 @@ export class Valley {
             return;
         }
         const target = a.bodyYaw,
-            delta = Math.atan2(Math.sin(target - yaw0), Math.cos(target - yaw0));
+            delta = DetMath.atan2(DetMath.sin(target - yaw0), DetMath.cos(target - yaw0));
         if (Math.abs(delta) < 1e-7) return;
         const apply = (t) => {
             a.bodyYaw = yaw0 + delta * t;
-            a.bodyX = Math.cos(a.bodyYaw);
-            a.bodyY = Math.sin(a.bodyYaw);
+            a.bodyX = DetMath.cos(a.bodyYaw);
+            a.bodyY = DetMath.sin(a.bodyYaw);
         };
         const rad = coreRadius(a),
             hit = this.veinPartSweep(oldHeart, heartPose(a), rad);
@@ -3378,14 +3394,14 @@ export class Valley {
             !primaries.some((id) => hasRockOffset(this, this.rocks[id]))
         )
             return null;
-        const rootTravel = Math.hypot(a.x - priorRoot.x, a.y - priorRoot.y);
+        const rootTravel = DetMath.hypot(a.x - priorRoot.x, a.y - priorRoot.y);
         const limit = Math.max(timeTravel(7), rootTravel + timeTravel(5));
         const delta = {
             x: a.x - priorRoot.x,
             y: a.y - priorRoot.y,
             z: a.z - priorRoot.z,
         };
-        const dl = Math.hypot(delta.x, delta.y, delta.z);
+        const dl = DetMath.hypot(delta.x, delta.y, delta.z);
         if (dl > limit * 0.65) {
             const f = (limit * 0.65) / dl;
             delta.x *= f;
@@ -3414,7 +3430,7 @@ export class Valley {
             rows.every((row) => {
                 const p = position(row, f);
                 return (
-                    Math.hypot(
+                    DetMath.hypot(
                         p.x - this.rockMotion.x[row.r.id],
                         p.y - this.rockMotion.y[row.r.id],
                         p.z - this.rockMotion.z[row.r.id],
@@ -3438,14 +3454,14 @@ export class Valley {
     coherentWalkingPose(a, old, mx, my, requestedStep, bodyContact = null, bareRecovery = null) {
         if (!old || a.air || a.roll || a.rollAngle) return false;
         const oldHeart = heartPose({ ...a, ...old });
-        const budget = Math.max(timeTravel(6), Math.hypot(requestedStep.x, requestedStep.y) + 0.005);
+        const budget = Math.max(timeTravel(6), DetMath.hypot(requestedStep.x, requestedStep.y) + 0.005);
         const evaluate = (p, rigid = null, initial = false, staticContact = false) => {
             if (p.rig?.kitReachRejected) return { hit: null, id: p.rig.kitReachRejected.id };
             if (p.bipedReachRejected || !bipedGaitReach(p, old.gait) || !bipedGaitReach(p))
                 return { hit: null, id: -1 };
             const bodyOnly = initial && old.bodyContactOnly,
                 r0 = radius(p),
-                travel0 = Math.hypot(p.x - old.x, p.y - old.y);
+                travel0 = DetMath.hypot(p.x - old.x, p.y - old.y);
             // The trial cannot bypass the ordinary body occupancy, walls or
             // kinematic per-step speed. An invalid center is a rejected pose.
             const recoveringBare = !p.ids.length && this.bareCoreRecoveryPath(a, bareRecovery, p, bodyContact);
@@ -3479,12 +3495,12 @@ export class Valley {
                 if (v) {
                     const dx = p.x - v.x,
                         dy = p.y - v.y,
-                        l = Math.hypot(dx, dy) || 1;
+                        l = DetMath.hypot(dx, dy) || 1;
                     hit = { t: 0, v, p: heart, nx: dx / l, ny: dy / l };
                 } else return { hit: null, id: -1 };
             }
             if (hit) return { hit, id: -1 };
-            const travel = Math.hypot(p.x - old.x, p.y - old.y);
+            const travel = DetMath.hypot(p.x - old.x, p.y - old.y);
             const flatPhysical = p.physicalFlat ? p.rig?.flatPhysicalPose : null;
             const reflow = !rigid && !flatPhysical ? this.snakePrimaryReflow(p, old) : null;
             for (let j = 0; j < p.ids.length; j++) {
@@ -3505,7 +3521,7 @@ export class Valley {
                     !((p.form === 1 || p.form === 2) && p.footIds?.includes(r.id))
                 )
                     addRockOffset(this, r, q);
-                const len = Math.hypot(
+                const len = DetMath.hypot(
                         q.x - this.rockMotion.x[r.id],
                         q.y - this.rockMotion.y[r.id],
                         q.z - this.rockMotion.z[r.id],
@@ -3570,7 +3586,7 @@ export class Valley {
                     )
                         return false;
                     return (
-                        Math.hypot(
+                        DetMath.hypot(
                             Math.max(0, dRock(this, rock, v) - v.size),
                             Math.max(0, -this.rockMotion.z[rock.id], this.rockMotion.z[rock.id] - v.height) / 0.95,
                         ) <
@@ -3602,7 +3618,7 @@ export class Valley {
                 !old.rig?.segments?.length ||
                 old.count !== a.ids.length ||
                 (a.faultMotion && Math.abs(a.z - old.z) > 0.015) ||
-                Math.hypot(requestedStep.x, requestedStep.y) < 0.02
+                DetMath.hypot(requestedStep.x, requestedStep.y) < 0.02
             )
                 return false;
             const { x, y } = requestedStep;
@@ -3636,7 +3652,7 @@ export class Valley {
                     if (j < n) {
                         const par = j ? rockPoint(this, this.rocks[a.ids[j - 1]]) : root;
                         if (
-                            Math.abs(Math.hypot(p.x - par.x, p.y - par.y, p.z - par.z) - old.rig.spacing) > 0.03 ||
+                            Math.abs(DetMath.hypot(p.x - par.x, p.y - par.y, p.z - par.z) - old.rig.spacing) > 0.03 ||
                             !flatLinkSweep(
                                 par,
                                 p,
@@ -3702,8 +3718,12 @@ export class Valley {
                     y: p.y + dy,
                 }));
                 q.rig.trail = [{ x: q.x, y: q.y }, ...q.rig.segments.map((p) => ({ x: p.x, y: p.y }))];
-                q.rig.phase = (q.rig.phase || 0) + Math.hypot(dx, dy);
-                if (Math.hypot(dx, dy) < 1e-5 || !flatLegal(dx, dy) || (!flatRecovery && evaluate(q, { x: dx, y: dy })))
+                q.rig.phase = (q.rig.phase || 0) + DetMath.hypot(dx, dy);
+                if (
+                    DetMath.hypot(dx, dy) < 1e-5 ||
+                    !flatLegal(dx, dy) ||
+                    (!flatRecovery && evaluate(q, { x: dx, y: dy }))
+                )
                     continue;
                 if (flatRecovery) {
                     // Rigid translation keeps every actual bond and radius; synchronize
@@ -3762,15 +3782,18 @@ export class Valley {
         const rejectedReach = a.rig?.kitReachRejected || a.bipedReachRejected;
         const first = evaluate(a, null, true);
         if (!first) {
-            if ((!old.bodyContactOnly || (a.physicalFlat && bodyContact)) && Math.hypot(a.x - old.x, a.y - old.y) < 0.2)
+            if (
+                (!old.bodyContactOnly || (a.physicalFlat && bodyContact)) &&
+                DetMath.hypot(a.x - old.x, a.y - old.y) < 0.2
+            )
                 tryChainStep();
             return false;
         }
         if (tryChainStep()) return false;
         const dx = a.x - old.x,
             dy = a.y - old.y,
-            delta = Math.atan2(Math.sin(a.bodyYaw - old.bodyYaw), Math.cos(a.bodyYaw - old.bodyYaw)),
-            fdelta = Math.atan2(Math.sin(a.yaw - old.yaw), Math.cos(a.yaw - old.yaw));
+            delta = DetMath.atan2(DetMath.sin(a.bodyYaw - old.bodyYaw), DetMath.cos(a.bodyYaw - old.bodyYaw)),
+            fdelta = DetMath.atan2(DetMath.sin(a.yaw - old.yaw), DetMath.cos(a.yaw - old.yaw));
         const make = (t, turn, reset = false, stepX = dx, stepY = dy, holdFeet = false, yawOverride = null) => {
             const p = {
                 ...a,
@@ -3782,11 +3805,11 @@ export class Valley {
                 rig: old.rig ? structuredClone(old.rig) : null,
             };
             p.bodyYaw = old.bodyYaw + (yawOverride == null ? delta * turn : clamp(yawOverride, -0.25, 0.25));
-            p.bodyX = Math.cos(p.bodyYaw);
-            p.bodyY = Math.sin(p.bodyYaw);
+            p.bodyX = DetMath.cos(p.bodyYaw);
+            p.bodyY = DetMath.sin(p.bodyYaw);
             p.yaw = old.yaw + fdelta * turn;
-            p.faceX = Math.cos(p.yaw);
-            p.faceY = Math.sin(p.yaw);
+            p.faceX = DetMath.cos(p.yaw);
+            p.faceY = DetMath.sin(p.yaw);
             if (reset && p.gait?.swing) {
                 p.gait.next = 1 - p.gait.swing.i;
                 p.gait.swing = null;
@@ -3852,10 +3875,10 @@ export class Valley {
                 k = requestedStep.x * h.nx + requestedStep.y * h.ny,
                 tx = requestedStep.x - Math.min(0, k) * h.nx,
                 ty = requestedStep.y - Math.min(0, k) * h.ny;
-            if (Math.hypot(tx, ty) > 1e-5)
+            if (DetMath.hypot(tx, ty) > 1e-5)
                 variants.unshift([1, 0, false, tx, ty], [0.5, 0, false, tx, ty], [1, 0, true, tx, ty, true]);
         }
-        if (a.form === 2 && first.hit && Math.hypot(requestedStep.x, requestedStep.y) > 0.05) {
+        if (a.form === 2 && first.hit && DetMath.hypot(requestedStep.x, requestedStep.y) > 0.05) {
             // A broad spider may have a legal backwards root step but a
             // shoulder/leg plate rotates into the contact. Test a bounded
             // torso rotation with the current real feet held, then require
@@ -3876,15 +3899,15 @@ export class Valley {
             // input-positive displacement around that contact. The unchanged
             // complete physical pose and relative sphere sweep decide legality.
             // This is ordinary movement only, not an added dodge or force.
-            if (h.kind === 'body' && !a.evade && !a.hit && !a.grit && Math.hypot(mx, my) > 0.12) {
-                const l = Math.hypot(requestedStep.x, requestedStep.y),
-                    base = Math.atan2(requestedStep.y, requestedStep.x),
+            if (h.kind === 'body' && !a.evade && !a.hit && !a.grit && DetMath.hypot(mx, my) > 0.12) {
+                const l = DetMath.hypot(requestedStep.x, requestedStep.y),
+                    base = DetMath.atan2(requestedStep.y, requestedStep.x),
                     toward = requestedStep.x * h.ny - requestedStep.y * h.nx >= 0 ? 1 : -1,
                     slides = [];
                 for (const da of [Math.PI / 8, Math.PI / 4, (3 * Math.PI) / 8]) {
                     for (const sign of [toward, -toward]) {
-                        const x = Math.cos(base + sign * da) * l,
-                            y = Math.sin(base + sign * da) * l;
+                        const x = DetMath.cos(base + sign * da) * l,
+                            y = DetMath.sin(base + sign * da) * l;
                         if (x * mx + y * my <= 0) continue;
                         slides.push([1, 0, false, x, y, true]);
                     }
@@ -3941,7 +3964,9 @@ export class Valley {
             if (failedTrials) failedTrials.push({ key, blocked, evaluatedFail: !blocked });
         }
         const hit = first.hit,
-            lost = chosen ? 1 - Math.hypot(chosen.x - old.x, chosen.y - old.y) / Math.max(1e-5, Math.hypot(dx, dy)) : 1;
+            lost = chosen
+                ? 1 - DetMath.hypot(chosen.x - old.x, chosen.y - old.y) / Math.max(1e-5, DetMath.hypot(dx, dy))
+                : 1;
         if (hit) {
             if (hit.kind !== 'body' && hit.kind !== 'barrier') this.braceAt(a, hit, first.id, mx, my, lost);
             else if (hit.kind === 'body' && this.qaActorContact)
@@ -3956,7 +3981,7 @@ export class Valley {
                     endDepth: hit.endDepth,
                     requested: requestedStep,
                     accepted: !!chosen,
-                    progress: chosen ? Math.hypot(chosen.x - old.x, chosen.y - old.y) : 0,
+                    progress: chosen ? DetMath.hypot(chosen.x - old.x, chosen.y - old.y) : 0,
                 });
             const inward = a.vx * hit.nx + a.vy * hit.ny;
             if (inward < 0) {
@@ -4013,7 +4038,7 @@ export class Valley {
                   : rest * timeBlend(0.35),
             envelope = rollClearance(a);
         const candidates = this.veins.filter(
-            (v) => v.state && d(v, a) <= v.size + envelope + Math.hypot(x1 - x0, y1 - y0),
+            (v) => v.state && d(v, a) <= v.size + envelope + DetMath.hypot(x1 - x0, y1 - y0),
         );
         if (!candidates.length) return false;
         const witness = (t) => {
@@ -4037,9 +4062,9 @@ export class Valley {
                 for (const { id, p, r } of parts) {
                     const dx = p.x - v.x,
                         dy = p.y - v.y,
-                        dist = Math.hypot(dx, dy),
+                        dist = DetMath.hypot(dx, dy),
                         dz = Math.max(0, -p.z, p.z - v.height) / 0.95,
-                        overlap = r - Math.hypot(Math.max(0, dist - v.size), dz);
+                        overlap = r - DetMath.hypot(Math.max(0, dist - v.size), dz);
                     if (overlap >= 0 && (!deepest || overlap > deepest.overlap))
                         deepest = { v, id, p, dx, dy, dist, overlap };
                 }
@@ -4048,7 +4073,7 @@ export class Valley {
         };
         // Small angular and translational substeps prevent a limb from sweeping
         // through a deposit between two clear endpoint poses.
-        const steps = Math.max(1, Math.ceil((Math.hypot(x1 - x0, y1 - y0) + Math.abs(turn) * envelope) / 2));
+        const steps = Math.max(1, Math.ceil((DetMath.hypot(x1 - x0, y1 - y0) + Math.abs(turn) * envelope) / 2));
         let hit = null,
             lo = 0,
             hi = 0;
@@ -4114,7 +4139,7 @@ export class Valley {
             a.roll &&
             nx * fx + ny * fy < -0.95 &&
             a.vx * fx + a.vy * fy < 24 &&
-            ((inward < 0 && Math.hypot(a.vx, a.vy) < 35) || Math.hypot(a.x - x0, a.y - y0) < 0.5)
+            ((inward < 0 && DetMath.hypot(a.vx, a.vy) < 35) || DetMath.hypot(a.x - x0, a.y - y0) < 0.5)
         );
     }
     attackLeg(a, b) {
@@ -4235,18 +4260,20 @@ export class Valley {
                 const t = j / steps,
                     x = this.rockMotion.x[r.id] + (aim.x - this.rockMotion.x[r.id]) * t,
                     y = this.rockMotion.y[r.id] + (aim.y - this.rockMotion.y[r.id]) * t,
-                    z = this.rockMotion.z[r.id] + vz * flight * t - 90 * (flight * t) ** 2;
+                    z = this.rockMotion.z[r.id] + vz * flight * t - 90 * DetMath.pow(flight * t, 2);
                 if (x < 1060 && Math.abs(y - 1200) > tunnelWidth(x) - 4) return null;
                 if (
                     !a.wind &&
                     !locked &&
-                    this.veins.some((v) => v.state && Math.hypot(x - v.x, y - v.y) < v.size + 5 && z < v.height + 4)
+                    this.veins.some((v) => v.state && DetMath.hypot(x - v.x, y - v.y) < v.size + 5 && z < v.height + 4)
                 )
                     return null;
                 if (
                     this.barriers.some(
                         (o) =>
-                            !o.broken && o.r + 5 > Math.hypot(x - o.x, y - o.y) && z < o.r * (o.kind ? 0.52 : 0.68) + 4,
+                            !o.broken &&
+                            o.r + 5 > DetMath.hypot(x - o.x, y - o.y) &&
+                            z < o.r * (o.kind ? 0.52 : 0.68) + 4,
                     )
                 )
                     return null;
@@ -4264,7 +4291,7 @@ export class Valley {
             return false;
         const intersects = (o, r) => {
             const t = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy) / len2, 0, 1);
-            return Math.hypot(a.x + t * dx - o.x, a.y + t * dy - o.y) < r + rr;
+            return DetMath.hypot(a.x + t * dx - o.x, a.y + t * dy - o.y) < r + rr;
         };
         return (
             !this.barriers.some((o) => !o.broken && (!o.kind || a.mass < o.need) && intersects(o, o.r)) &&
@@ -4312,7 +4339,7 @@ export class Valley {
         const limb = a.attackLimb ?? -1;
         if (a.form && this.phase === 1) {
             const r = plan.r,
-                v = Math.hypot(this.rockMotion.poseVX[r.id] || 0, this.rockMotion.poseVY[r.id] || 0),
+                v = DetMath.hypot(this.rockMotion.poseVX[r.id] || 0, this.rockMotion.poseVY[r.id] || 0),
                 dx = plan.aim.x - this.rockMotion.x[r.id],
                 dy = plan.aim.y - this.rockMotion.y[r.id];
             if (v < 8 || this.rockMotion.poseVX[r.id] * dx + this.rockMotion.poseVY[r.id] * dy <= 0) {
@@ -4325,7 +4352,7 @@ export class Valley {
             if (
                 !f ||
                 f.planted ||
-                Math.hypot(this.rockMotion.x[plan.r.id] - f.p.x, this.rockMotion.y[plan.r.id] - f.p.y) >
+                DetMath.hypot(this.rockMotion.x[plan.r.id] - f.p.x, this.rockMotion.y[plan.r.id] - f.p.y) >
                     14 * scale(a.ids.length)
             ) {
                 a.cool = 8;
@@ -4343,7 +4370,7 @@ export class Valley {
         this.rockMotion.vy[r.id] = (dy / dist) * speed;
         this.rockMotion.vz[r.id] = vz;
         if (a.form) {
-            const mph = Math.hypot(this.rockMotion.poseVX[r.id] || 0, this.rockMotion.poseVY[r.id] || 0),
+            const mph = DetMath.hypot(this.rockMotion.poseVX[r.id] || 0, this.rockMotion.poseVY[r.id] || 0),
                 dot =
                     ((this.rockMotion.poseVX[r.id] || 0) * this.rockMotion.vx[r.id] +
                         (this.rockMotion.poseVY[r.id] || 0) * this.rockMotion.vy[r.id]) /
@@ -4526,7 +4553,7 @@ export class Valley {
             // is continuous and never enters this branch. Reinitialize actual
             // owned sockets around the authoritative new center instead of
             // letting stale planted anchors pull it back toward the old map.
-            if (this.phase === 1 && a.poseReady && Math.hypot(a.x - a.poseCenterX, a.y - a.poseCenterY) > 80) {
+            if (this.phase === 1 && a.poseReady && DetMath.hypot(a.x - a.poseCenterX, a.y - a.poseCenterY) > 80) {
                 a.rig = null;
                 a.gait = null;
                 a.gaitFoot = -1;
@@ -4579,9 +4606,9 @@ export class Valley {
                     phase = 1 - a.evade / max;
                 const boost =
                     a.form === 1
-                        ? 1 + 2.0 * Math.sin(Math.PI * phase)
+                        ? 1 + 2.0 * DetMath.sin(Math.PI * phase)
                         : a.form === 2
-                          ? 1 + 2.4 * Math.sin(Math.PI * phase)
+                          ? 1 + 2.4 * DetMath.sin(Math.PI * phase)
                           : snakeSpringPhase(a.evade).boost;
                 mx = a.evadeX;
                 my = a.evadeY;
@@ -4589,7 +4616,7 @@ export class Valley {
                     force = (a.form === 1 ? 950 : 1150) * DT * drive;
                 const tx = mx * desired - a.vx,
                     ty = my * desired - a.vy,
-                    l = Math.hypot(tx, ty) || 1,
+                    l = DetMath.hypot(tx, ty) || 1,
                     u = Math.min(1, force / l);
                 a.vx += tx * u;
                 a.vy += ty * u;
@@ -4597,7 +4624,7 @@ export class Valley {
                 const k = (a.wind && (a.form === 1 || a.form === 2) ? Math.max(acc, 1050) : acc) * DT,
                     dx = mx * run * routeSpeed - a.vx,
                     dy = my * run * routeSpeed - a.vy,
-                    mag = Math.hypot(dx, dy) || 1,
+                    mag = DetMath.hypot(dx, dy) || 1,
                     m = Math.min(1, k / mag);
                 a.vx += dx * m;
                 a.vy += dy * m;
@@ -4744,7 +4771,7 @@ export class Valley {
                 if (
                     a.form === FORM.SNAKE &&
                     a.rig &&
-                    Math.hypot(a.x - committed.x, a.y - committed.y, a.z - committed.z) > 0.001
+                    DetMath.hypot(a.x - committed.x, a.y - committed.y, a.z - committed.z) > 0.001
                 ) {
                     updateRig(this, a, a.x - committed.x, a.y - committed.y);
                     const f = this.groundSupportAt(a.x, a.y, a.z);
@@ -4766,7 +4793,7 @@ export class Valley {
                 const retained = retainedDryArticulation(dryContact, a),
                     continuous =
                         (!a.poseReady && a.snakeReflow) ||
-                        (a.poseReady && Math.hypot(a.prevX - a.poseCenterX, priorY - a.poseCenterY) < 80);
+                        (a.poseReady && DetMath.hypot(a.prevX - a.poseCenterX, priorY - a.poseCenterY) < 80);
                 dryFailure = dryLegacyContact(
                     this,
                     a,

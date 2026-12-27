@@ -1,10 +1,11 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 // Pure steering: requested poses/footwork only. The simulation still owns traction,
 // collision, resources, release sockets, damage and contact resolution.
 export function combatIntent(a, b, clear, reach) {
     if (!b || a.air || a.recover || a.evade || a.roll || a.repair < 2 || a.ids.length < 4) return null;
     const dx = b.x - a.x,
         dy = b.y - a.y,
-        dist = Math.hypot(dx, dy);
+        dist = DetMath.hypot(dx, dy);
     if (dist < 1 || dist >= 260 || !clear(b.x, b.y)) return null;
     const nx = dx / dist,
         ny = dy / dist,
@@ -63,26 +64,26 @@ export function ironOreLane(a, b, veins, clear, reach, targetRadius) {
         return null;
     const dx = a.x - b.x,
         dy = a.y - b.y,
-        dist = Math.hypot(dx, dy);
+        dist = DetMath.hypot(dx, dy);
     if (dist < 65 || dist >= 260) return null;
-    const angle = Math.atan2(dy, dx),
+    const angle = DetMath.atan2(dy, dx),
         targetDist = Math.max(100, Math.min(reach * 0.66, dist));
     let best = null;
     for (const v of veins) {
         if (!v.state || v.height < 72) continue;
         const vx = b.x - v.x,
             vy = b.y - v.y,
-            wallDist = Math.hypot(vx, vy),
+            wallDist = DetMath.hypot(vx, vy),
             gap = wallDist - v.size - targetRadius;
         if (wallDist < 1 || gap < -8 || gap > 65) continue;
-        const desired = Math.atan2(vy, vx),
-            delta = Math.atan2(Math.sin(desired - angle), Math.cos(desired - angle));
+        const desired = DetMath.atan2(vy, vx),
+            delta = DetMath.atan2(DetMath.sin(desired - angle), DetMath.cos(desired - angle));
         // Already backed by ore: do not orbit endlessly or override normal range.
         if (Math.abs(delta) < 0.22) continue;
         const turn = Math.sign(delta) * Math.min(Math.abs(delta), 0.48),
             theta = angle + turn,
-            x = b.x + Math.cos(theta) * targetDist,
-            y = b.y + Math.sin(theta) * targetDist;
+            x = b.x + DetMath.cos(theta) * targetDist,
+            y = b.y + DetMath.sin(theta) * targetDist;
         if (!clear(x, y)) continue;
         const cost = Math.abs(delta) + Math.max(0, gap) * 0.007;
         if (!best || cost < best.cost || (cost === best.cost && v.id < best.vein)) best = { x, y, cost, vein: v.id };

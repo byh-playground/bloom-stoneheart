@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { SIMULATION_VERSION } from '../../src/simulation-contract.js';
 import { SIZE, AK, RK, BK, VK } from '../../src/frame-layout.js';
 const controls = JSON.parse(
     fs.readFileSync(new URL('./attachment-input-fixture.json', import.meta.url), 'utf8'),
@@ -66,7 +67,7 @@ export function runRuntime(runtime, init, tagCommands) {
                 return true;
             },
         },
-        init,
+        { ...init, simulationVersion: SIMULATION_VERSION },
     );
     const step = () => {
         assert.ok(timer);

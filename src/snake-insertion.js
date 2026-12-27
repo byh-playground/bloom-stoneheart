@@ -1,9 +1,10 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockOwner, rockSpent } from './rock-motion-columns.js';
 import { idSlice, idFilter } from './owner-id-table.js';
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep } from './authored-flat-transaction.js';
 import { cylinder, floorSlope } from './snake-contact-solver.js';
 import { makeShellEnvironment, bankCorrections } from './snake-shell-contact.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     dist = (p, q) => H(p.x - q.x, p.y - q.y, p.z - q.z),
     add = (p, q, s = 1) => ({ x: p.x + q.x * s, y: p.y + q.y * s, z: p.z + q.z * s }),
     sub = (p, q) => add(p, q, -1),
@@ -13,7 +14,7 @@ const H = Math.hypot,
 // Exact ring constants: every authored sample uses the same numeric angle.
 const ringAngles = Array.from({ length: 12 }, (_, j) => {
     const t = (j * Math.PI) / 6;
-    return { c: Math.cos(t), s: Math.sin(t) };
+    return { c: DetMath.cos(t), s: DetMath.sin(t) };
 });
 export function usesDryPrimaryAppend(w, a) {
     return !!(
@@ -117,10 +118,12 @@ export function createInsertionGeometry(w, a) {
             u = norm(cross(axis, Math.abs(axis.z) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 })),
             v = cross(axis, u),
             center = right ? mul(add(left, right), 0.5) : left,
-            rad = right ? Math.sqrt(Math.max(0, s.spacing * s.spacing - dist(left, right) ** 2 / 4)) : s.spacing;
+            rad = right
+                ? Math.sqrt(Math.max(0, s.spacing * s.spacing - DetMath.pow(dist(left, right), 2) / 4))
+                : s.spacing;
         for (const tilt of right ? [0] : [0, 0.45, 0.9]) {
-            const ring = right ? rad : rad * Math.sin(tilt),
-                offset = right ? 0 : rad * Math.cos(tilt);
+            const ring = right ? rad : rad * DetMath.sin(tilt),
+                offset = right ? 0 : rad * DetMath.cos(tilt);
             for (let j = 0; j < (ring < 0.01 ? 1 : 12); j++) {
                 const { c, s: sin } = ringAngles[j],
                     rc = ring * c,
@@ -214,8 +217,8 @@ function createDryAppendGeometry(w, a) {
         v = cross(axis, u),
         points = [];
     for (const tilt of [0, 0.45, 0.9]) {
-        const ring = s.L * Math.sin(tilt),
-            offset = s.L * Math.cos(tilt);
+        const ring = s.L * DetMath.sin(tilt),
+            offset = s.L * DetMath.cos(tilt);
         for (let j = 0; j < (ring < 0.01 ? 1 : 12); j++) {
             const { c, s: sin } = ringAngles[j],
                 rc = ring * c,

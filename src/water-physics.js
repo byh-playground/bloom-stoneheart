@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { nativeRock, rockOwner, rockKind, rockSpent, rockSpentSize, rockShedSize } from './rock-motion-columns.js';
 import { mineralMaterial } from './mineral-material.js';
 import { inFault, faultAt, terrainSites } from './fault-site.js';
@@ -20,7 +21,7 @@ export function submergedFraction(z, r, surface) {
     const h = clamp(surface - z + r, 0, 2 * r);
     return (h * h * (3 * r - h)) / (4 * r * r * r);
 }
-export const sphereVolumeUnits = (r, reference = 8) => (Math.max(0, r) / reference) ** 3;
+export const sphereVolumeUnits = (r, reference = 8) => DetMath.pow(Math.max(0, r) / reference, 3);
 // The physical envelope determines the *fraction* submerged; the conserved
 // solid volume determines the displaced mass. Empty stylized envelope space
 // and overlaps between enlarged plates do not create more mineral material.
@@ -96,8 +97,8 @@ export function fluidVelocity(v, fluid, dt, gravity = 590, gravityAlreadyApplied
     if (!fluid?.immersion) return;
     // Linear medium drag plus Archimedes' force. The same force acts on player,
     // NPC, limb and loose mineral; dry integration retains its original path.
-    const zDrag = Math.exp(-fluid.immersion * 4.2 * dt),
-        xyDrag = Math.exp(-fluid.immersion * 2.3 * dt);
+    const zDrag = DetMath.exp(-fluid.immersion * 4.2 * dt),
+        xyDrag = DetMath.exp(-fluid.immersion * 2.3 * dt);
     if (motion) {
         const id = v.id;
         motion.vx[id] *= xyDrag;

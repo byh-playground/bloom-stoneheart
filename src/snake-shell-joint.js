@@ -1,9 +1,10 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockOwner, rockKind, rockSpecial } from './rock-motion-columns.js';
 import { authoredFlatSolids, flatSphereSweep } from './authored-flat-transaction.js';
 import { faultAt } from './fault-site.js';
 import { MATERIAL_MASS } from './mineral-material.js';
 import { bankContacts, galleryBankSite } from './terrain-bank-contact.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     dist = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z),
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z });
 export function usesGalleryShellJoint(w, a) {

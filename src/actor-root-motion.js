@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint } from './rock-motion-columns.js';
 import { scale, coreRadius } from './world-display-shared.js';
 import { FORM, updateRig, constrainRigSupport, snakeContactScale } from './rig.js';
@@ -52,7 +53,7 @@ function connectedSnakeRoot(w, a, physicalN, shortPhysical, priorY, priorZ) {
             const r = w.rocks[a.ids[j]];
             if (
                 Math.abs(
-                    Math.hypot(w.rockMotion.x[r.id] - p.x, w.rockMotion.y[r.id] - p.y, w.rockMotion.z[r.id] - p.z) -
+                    DetMath.hypot(w.rockMotion.x[r.id] - p.x, w.rockMotion.y[r.id] - p.y, w.rockMotion.z[r.id] - p.z) -
                         spacing,
                 ) > 0.18
             ) {
@@ -134,7 +135,7 @@ function constrainPlantedBiped(a, baseSocket) {
             const q = baseSocket(a, j, false),
                 dx = f.pos.x - q.x,
                 dy = f.pos.y - q.y,
-                len = Math.hypot(dx, dy),
+                len = DetMath.hypot(dx, dy),
                 limit = 18 * k;
             if (len > limit) {
                 a.x += (dx * (len - limit)) / len;

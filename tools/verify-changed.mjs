@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { verifyReviewedTubeDebt } from './preview-tube-lint-debt.mjs';
+import { verifyReviewedGameKit082Debt } from './preview-gamekit-082-lint-debt.mjs';
 
 const base = process.env.BASE_SHA;
 if (!/^[0-9a-f]{40}$/.test(base ?? '')) throw Error('BASE_SHA must be an actual commit SHA');
@@ -25,9 +26,11 @@ if (pretty.length)
         [resolve('node_modules/prettier/bin/prettier.cjs'), '--check', '--ignore-unknown', ...pretty],
         { stdio: 'inherit' },
     );
-const strictLint = process.argv.includes('--preview-existing-tube-debt')
+let strictLint = process.argv.includes('--preview-existing-tube-debt')
     ? await verifyReviewedTubeDebt(base, lint)
     : lint;
+if (process.argv.includes('--preview-reviewed-gamekit-082'))
+    strictLint = await verifyReviewedGameKit082Debt(base, strictLint);
 if (strictLint.length)
     execFileSync(process.execPath, ['tools/lint.mjs', ...strictLint], {
         stdio: 'inherit',

@@ -1,6 +1,7 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 /* Authoritative committed hip/knee/foot collision links. Both gallery pose
  * validation and vein spawn occupancy use this exact existing contract. */
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dist = (a, b) => DetMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export function actualLegContactLinks(r, bodyScale, motion = null) {
     const p = { x: motion ? motion.x[r.id] : r.x, y: motion ? motion.y[r.id] : r.y, z: motion ? motion.z[r.id] : r.z },
         h = {

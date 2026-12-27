@@ -1,3 +1,4 @@
+import { SIMULATION_VERSION } from './simulation-contract.js';
 import { createDeathReveal } from './death-reveal.js';
 import { createStonePresentation } from './stone-presentation.js';
 import { createStoneInput } from './stone-input.js';
@@ -65,6 +66,7 @@ export async function startGame() {
         mode: 'auto',
         init: {
             seed: 79,
+            simulationVersion: SIMULATION_VERSION,
             diagnostic,
             gallery: globalThis.STONE_WATER_GALLERY === true,
             reef: globalThis.STONE_WATER_REEF === true,
@@ -599,6 +601,7 @@ export async function startGame() {
                     inputEffects,
                     input: input.axes,
                     version: gameVersion,
+                    simulationVersion: SIMULATION_VERSION,
                     recoveryTarget: rebuild
                         ? {
                               id: rebuild.id,

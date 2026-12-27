@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { fluidVelocity } from './water-physics.js';
 export const LEGACY_FAULT_SITE = Object.freeze({
     x0: 1790,
@@ -191,7 +192,7 @@ export function groundSupportAt(
                 const dx = x - v.x,
                     dy = y - v.y;
                 if (Math.abs(dx) > v.size || Math.abs(dy) > v.size) continue;
-                const d = Math.hypot(dx, dy);
+                const d = DetMath.hypot(dx, dy);
                 if (d <= v.size && (!best || v.height > best.height || (v.height === best.height && d < near))) {
                     best = v;
                     near = d;
@@ -330,7 +331,7 @@ export function resolveFaultLower(w, a, r) {
         y0 = q.y0 + Math.max(0, -h / q.depth) * (q.northRampY - q.y0),
         y1 = q.y1 - Math.max(0, -h / q.depth) * (q.y1 - q.rampY);
     const clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
-        dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+        dist = (a, b) => DetMath.hypot(a.x - b.x, a.y - b.y);
     const solids = w.veins.filter((v) => v.support && v.state && a.z < v.height && dist(want, v) < v.size + r + 90);
     const bound = (p) => {
         const y = clamp(p.y, y0, y1),
@@ -347,7 +348,7 @@ export function resolveFaultLower(w, a, r) {
         const R = v.size + r,
             dx = want.x - v.x,
             dy = want.y - v.y,
-            L = Math.hypot(dx, dy) || 1;
+            L = DetMath.hypot(dx, dy) || 1;
         candidates.push({ x: v.x + (dx / L) * R, y: v.y + (dy / L) * R });
         for (const x of [x0, x1]) {
             const d = x - v.x;
@@ -411,7 +412,7 @@ export function resolveFaultLower(w, a, r) {
         // Search tangent alternatives within the requested motion distance.
         for (let i = 0; i < 24; i++) {
             const ang = (i * Math.PI) / 12;
-            candidates.push({ x: start.x + Math.cos(ang) * budget, y: start.y + Math.sin(ang) * budget });
+            candidates.push({ x: start.x + DetMath.cos(ang) * budget, y: start.y + DetMath.sin(ang) * budget });
         }
     }
     const valid = candidates

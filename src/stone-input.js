@@ -1,41 +1,121 @@
-import {ActionState,createDOMInput} from "./gamekit/input.js";
-const keys={KeyW:"up",ArrowUp:"up",KeyA:"left",ArrowLeft:"left",KeyS:"down",ArrowDown:"down",KeyD:"right",ArrowRight:"right",Space:"skipOrLeap",KeyK:"leap",KeyJ:"roll",ShiftLeft:"roll",Escape:"pause"};
-const directions=new Set(["up","left","down","right"]);
-export function createStoneInput({canvas,stick,nub,canMove,onMove,onAction}){
- const state=new ActionState(),sample={};
- let pointer=null,x=0,y=0,clearing=false,lastX=0,lastY=0;
- const held=k=>state.sampleInto(k,sample).held;
- function submitMove(force=false){
-  const xx=x+Number(held("right"))-Number(held("left")),yy=y+Number(held("down"))-Number(held("up")),n=Math.max(1,Math.hypot(xx,yy));
-  const a=xx/n,b=yy/n;if(!force&&a===lastX&&b===lastY)return;
-  lastX=a;lastY=b;onMove(a,b);
- }
- const unsubscribe=state.subscribe(({action,kind})=>{
-  if(clearing)return;
-  if(directions.has(action)){if(canMove())submitMove();}
-  else if(kind==="pressed"||kind==="pulse")onAction(action);
-  // host submission is immediate and ordered; the worker, not rAF, owns
-  // actual edge consumption and fixed simulation application.
-  state.consume();
- });
- const device=createDOMInput({target:canvas,state,keys,keyboardTarget:window,excludeTarget:false,touchAction:"none"});
- function drawNub(){nub.style.transform=x||y?"translate(calc(-50% + "+x*24+"px),calc(-50% + "+y*24+"px))":"translate(-50%,-50%)";}
- function readStick(e){
-  if(pointer!==e.pointerId)return;
-  const b=stick.getBoundingClientRect(),r=b.width*.38,dx=(e.clientX-b.left-b.width*.5)/r,dy=(e.clientY-b.top-b.height*.5)/r,n=Math.max(1,Math.hypot(dx,dy));
-  x=dx/n;y=dy/n;drawNub();if(canMove())submitMove();
- }
- function releasePointer(e){
-  if(pointer!==e.pointerId)return;
-  pointer=null;x=y=0;drawNub();if(!clearing&&canMove())submitMove();
- }
- function down(e){if(pointer!==null||!canMove())return;e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);readStick(e);}
- const listeners=[["pointerdown",down],["pointermove",readStick],["lostpointercapture",releasePointer],["pointerup",releasePointer],["pointercancel",releasePointer]];
- for(const [k,fn] of listeners)stick.addEventListener(k,fn);
- function clear(){
-  clearing=true;device.releaseAll();state.releaseAll();state.consume();
-  const p=pointer;pointer=null;if(p!==null&&stick.hasPointerCapture(p))stick.releasePointerCapture(p);
-  x=y=0;drawNub();clearing=false;submitMove(true);
- }
- return{clear,pulse:action=>state.pulse(action),get axes(){return{x,y}},dispose(){clear();unsubscribe();device.dispose();for(const [k,fn] of listeners)stick.removeEventListener(k,fn);}};
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
+import { ActionState, createDOMInput } from './gamekit/input.js';
+const keys = {
+    KeyW: 'up',
+    ArrowUp: 'up',
+    KeyA: 'left',
+    ArrowLeft: 'left',
+    KeyS: 'down',
+    ArrowDown: 'down',
+    KeyD: 'right',
+    ArrowRight: 'right',
+    Space: 'skipOrLeap',
+    KeyK: 'leap',
+    KeyJ: 'roll',
+    ShiftLeft: 'roll',
+    Escape: 'pause',
+};
+const directions = new Set(['up', 'left', 'down', 'right']);
+export function createStoneInput({ canvas, stick, nub, canMove, onMove, onAction }) {
+    const state = new ActionState(),
+        sample = {};
+    let pointer = null,
+        x = 0,
+        y = 0,
+        clearing = false,
+        lastX = 0,
+        lastY = 0;
+    const held = (k) => state.sampleInto(k, sample).held;
+    function submitMove(force = false) {
+        const xx = x + Number(held('right')) - Number(held('left')),
+            yy = y + Number(held('down')) - Number(held('up')),
+            n = Math.max(1, DetMath.hypot(xx, yy));
+        const a = xx / n,
+            b = yy / n;
+        if (!force && a === lastX && b === lastY) return;
+        lastX = a;
+        lastY = b;
+        onMove(a, b);
+    }
+    const unsubscribe = state.subscribe(({ action, kind }) => {
+        if (clearing) return;
+        if (directions.has(action)) {
+            if (canMove()) submitMove();
+        } else if (kind === 'pressed' || kind === 'pulse') onAction(action);
+        // host submission is immediate and ordered; the worker, not rAF, owns
+        // actual edge consumption and fixed simulation application.
+        state.consume();
+    });
+    const device = createDOMInput({
+        target: canvas,
+        state,
+        keys,
+        keyboardTarget: window,
+        excludeTarget: false,
+        touchAction: 'none',
+    });
+    function drawNub() {
+        nub.style.transform =
+            x || y ? 'translate(calc(-50% + ' + x * 24 + 'px),calc(-50% + ' + y * 24 + 'px))' : 'translate(-50%,-50%)';
+    }
+    function readStick(e) {
+        if (pointer !== e.pointerId) return;
+        const b = stick.getBoundingClientRect(),
+            r = b.width * 0.38,
+            dx = (e.clientX - b.left - b.width * 0.5) / r,
+            dy = (e.clientY - b.top - b.height * 0.5) / r,
+            n = Math.max(1, DetMath.hypot(dx, dy));
+        x = dx / n;
+        y = dy / n;
+        drawNub();
+        if (canMove()) submitMove();
+    }
+    function releasePointer(e) {
+        if (pointer !== e.pointerId) return;
+        pointer = null;
+        x = y = 0;
+        drawNub();
+        if (!clearing && canMove()) submitMove();
+    }
+    function down(e) {
+        if (pointer !== null || !canMove()) return;
+        e.preventDefault();
+        pointer = e.pointerId;
+        stick.setPointerCapture(pointer);
+        readStick(e);
+    }
+    const listeners = [
+        ['pointerdown', down],
+        ['pointermove', readStick],
+        ['lostpointercapture', releasePointer],
+        ['pointerup', releasePointer],
+        ['pointercancel', releasePointer],
+    ];
+    for (const [k, fn] of listeners) stick.addEventListener(k, fn);
+    function clear() {
+        clearing = true;
+        device.releaseAll();
+        state.releaseAll();
+        state.consume();
+        const p = pointer;
+        pointer = null;
+        if (p !== null && stick.hasPointerCapture(p)) stick.releasePointerCapture(p);
+        x = y = 0;
+        drawNub();
+        clearing = false;
+        submitMove(true);
+    }
+    return {
+        clear,
+        pulse: (action) => state.pulse(action),
+        get axes() {
+            return { x, y };
+        },
+        dispose() {
+            clear();
+            unsubscribe();
+            device.dispose();
+            for (const [k, fn] of listeners) stick.removeEventListener(k, fn);
+        },
+    };
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulationRuntime } from '../../src/runtime.js';
+import { SIMULATION_VERSION } from '../../src/simulation-contract.js';
 import { SIZE, read } from '../../src/frame-read.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 test('actual scheduler consumes command FIFO independent of rAF; pause/restart boundaries', async () => {
@@ -21,7 +22,13 @@ test('actual scheduler consumes command FIFO independent of rAF; pause/restart b
             boundary.push(e);
         },
     };
-    const runtime = createSimulationRuntime(io, { seed: 79, diagnostic: true });
+    assert.throws(() => createSimulationRuntime(io, { seed: 79 }), /Incompatible StoneHeart simulation version/);
+    assert.throws(
+        () => createSimulationRuntime(io, { seed: 79, simulationVersion: 'stoneheart-legacy' }),
+        /Incompatible StoneHeart simulation version/,
+    );
+    assert.deepEqual([frames, events, boundary], [[], [], []], 'incompatible init must not publish or emit');
+    const runtime = createSimulationRuntime(io, { seed: 79, diagnostic: true, simulationVersion: SIMULATION_VERSION });
     try {
         assert.equal(frames.at(-1), 0);
         runtime.command({ type: 'resume' });

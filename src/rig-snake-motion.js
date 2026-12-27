@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { idSlice } from './owner-id-table.js';
 import { poseX, poseY, poseZ, rockX, rockY, rockPoint } from './rock-motion-columns.js';
 import { snakeSpringPhase } from './snake-spring.js';
@@ -13,7 +14,7 @@ import {
 import { updateCoupledSnakeContact } from './rig-snake-coupled.js';
 import { BoundsIndex } from './gamekit/geometry.js';
 
-const hypot = Math.hypot,
+const hypot = DetMath.hypot,
     clamp = (x, l, h) => Math.max(l, Math.min(h, x));
 // Non-authoritative failed flat-trial memo, world and actor weak-scoped.
 const failedFlatTrials = new WeakMap();
@@ -111,7 +112,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
             (a.unifiedLocal || a.physicalFlat) &&
             a.ids.every((id) => {
                 const r = w.rocks[id];
-                return Math.hypot(poseX(w, r) ?? 0, poseY(w, r) ?? 0, poseZ(w, r) ?? 0) < 0.01;
+                return DetMath.hypot(poseX(w, r) ?? 0, poseY(w, r) ?? 0, poseZ(w, r) ?? 0) < 0.01;
             }) &&
             distance < 1e-7 &&
             Math.abs(a.z - previousBodyZ) < 1e-7 &&
@@ -150,8 +151,8 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
             rigSocket,
             snakeWrapRole,
         );
-    const desiredHeading = Math.atan2(-a.bodyY, -a.bodyX),
-        oldHeading = old[0] ? Math.atan2(old[0].y - baseY, old[0].x - baseX) : desiredHeading;
+    const desiredHeading = DetMath.atan2(-a.bodyY, -a.bodyX),
+        oldHeading = old[0] ? DetMath.atan2(old[0].y - baseY, old[0].x - baseX) : desiredHeading;
     // The two fixed dir±0.78 candidates recur throughout the same actor
     // search. Cache their exact floating inputs (never quantize angles).
     // Other angles keep the original trig operations and candidate scores.
@@ -166,7 +167,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
     const bend = (v) => {
         if (v === 0) return v; // preserves signed zero as atan2(sin, cos) does
         if (fixedBends.has(v)) return fixedBends.get(v);
-        const r = Math.atan2(Math.sin(v), Math.cos(v));
+        const r = DetMath.atan2(DetMath.sin(v), DetMath.cos(v));
         if (fixedBends.size < 1024 || (memoOpenArmored && fixedBends.size < 16384)) {
             fixedBends.set(v, r);
             if (memoOpenArmored && fixedBends.size === 1024) flatTrig = new Map();
@@ -182,7 +183,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
         // exact angle. The original flatPoint arithmetic is identical.
         let pair = Object.is(angle, -0) ? null : flatTrig.get(angle);
         if (!pair) {
-            pair = [Math.cos(angle), Math.sin(angle)];
+            pair = [DetMath.cos(angle), DetMath.sin(angle)];
             if (!Object.is(angle, -0) && flatTrig.size < 16384) flatTrig.set(angle, pair);
         }
         return { x: parent.x + pair[0] * h, y: parent.y + pair[1] * h, z };
@@ -350,17 +351,17 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
             }
             const p = trail.at(-1) || { x, y };
             return {
-                x: p.x + Math.cos(heading) * s,
-                y: p.y + Math.sin(heading) * s,
+                x: p.x + DetMath.cos(heading) * s,
+                y: p.y + DetMath.sin(heading) * s,
             };
         }
         const parts = [],
             head = { x, y, z: a.z + 9 * (physicalFlat ? contactScale : k) },
             travelLimit = Math.max(
                 timeTravel(2.2),
-                (local ? Math.hypot(step, a.z - previousBodyZ) : step) * 2.1 + timeTravel(2),
+                (local ? DetMath.hypot(step, a.z - previousBodyZ) : step) * 2.1 + timeTravel(2),
             ),
-            firstHeading = old[0] ? Math.atan2(old[0].y - y, old[0].x - x) : heading;
+            firstHeading = old[0] ? DetMath.atan2(old[0].y - y, old[0].x - x) : heading;
         const localObstacles = flatObstacles();
         let budget = 160;
         // Only exact primary contacts can guide the inner chain search.
@@ -387,7 +388,11 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
                           ? tall.filter(
                                 (v) =>
                                     hypot(v.x - rockX(w, r), v.y - rockY(w, r)) <
-                                    v.size + rad + travelLimit + Math.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y) + 3,
+                                    v.size +
+                                        rad +
+                                        travelLimit +
+                                        DetMath.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y) +
+                                        3,
                             )
                           : [];
                   })
@@ -423,7 +428,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
             const spring = snakeSpringPhase(a.evade),
                 springing = a.evadeKind === 3 && spring.compression > 0 && !whipping;
             const weight = (i - Math.max(0, n - 3) + 1) / Math.min(3, n),
-                curl = a.wind > 6 ? Math.sin((((12 - a.wind) / 6) * Math.PI) / 2) : (a.wind - 1) / 5,
+                curl = a.wind > 6 ? DetMath.sin((((12 - a.wind) / 6) * Math.PI) / 2) : (a.wind - 1) / 5,
                 tailGoal = {
                     x:
                         (a.attackTailX ?? a.attackX) -
@@ -442,7 +447,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
                 // collision and per-part travel all remain the acceptance rules.
                 u = (i + 1) / n,
                 coil = spring.compression / 0.1,
-                side = spacing * 1.5 * coil * Math.sin(2 * Math.PI * u),
+                side = spacing * 1.5 * coil * DetMath.sin(2 * Math.PI * u),
                 pull = spacing * 0.6 * coil * u,
                 guide = springing
                     ? {
@@ -450,16 +455,16 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
                           y: trailGuide.y + (a.evadeX || 0) * side + (a.evadeY || 0) * pull,
                       }
                     : trailGuide,
-                wave = Math.sin(phase / (18 * k) - i * 0.58) * 0.2;
+                wave = DetMath.sin(phase / (18 * k) - i * 0.58) * 0.2;
             return (depthGuide[i] = { whipping, springing, guide, wave });
         }
         function solve(i, parent, dir) {
             if (i === n) return true;
             if (--budget <= 0) return false;
             const { whipping, springing, guide, wave } = guideAt(i),
-                raw = Math.atan2(guide.y - parent.y, guide.x - parent.x),
+                raw = DetMath.atan2(guide.y - parent.y, guide.x - parent.x),
                 want = dir + clamp(bend(raw - dir) + wave, -0.75, 0.75),
-                prior = old[i] ? Math.atan2(old[i].y - parent.y, old[i].x - parent.x) : want;
+                prior = old[i] ? DetMath.atan2(old[i].y - parent.y, old[i].x - parent.x) : want;
             const opts = [
                     prior,
                     want,
@@ -749,7 +754,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
     if (!result && local && old.length === n) {
         const rootZ = a.z,
             deltaZ = rootZ - previousBodyZ,
-            limit = Math.max(timeTravel(6), Math.min(timeTravel(16), Math.hypot(dx, dy, deltaZ) + timeTravel(5)));
+            limit = Math.max(timeTravel(6), Math.min(timeTravel(16), DetMath.hypot(dx, dy, deltaZ) + timeTravel(5)));
         // The local distance projection must solve solid contacts in-loop;
         // rejecting only at the end cannot resolve a chain caught against a pillar.
         // The same solid geometry used by free() must participate in the

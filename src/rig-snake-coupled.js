@@ -1,8 +1,9 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockOwner, rockPoint, rockGeometry } from './rock-motion-columns.js';
 import { shellJointRows } from './snake-shell-joint.js';
 import { solveSnakeContact, physicalSnakeContact } from './snake-contact-solver.js';
 
-const hypot = Math.hypot,
+const hypot = DetMath.hypot,
     clamp = (x, l, h) => Math.max(l, Math.min(h, x));
 
 // Sole coupled-contact admission and atomic commit/rollback. Uses the real

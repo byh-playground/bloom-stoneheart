@@ -29,7 +29,7 @@ const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
 const currentAimName =
     'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
 const currentAttachmentFile = 'current/attachment-lifecycle-tube.test.mjs';
-const currentAttachmentHash = 'db3d6250449de403fa6379cfa4d041334780c6f83a63fc88090e3600cab3f62f';
+const currentAttachmentHash = '9fc9739708c6af8663083ed37affaadef6c7594164702ebcb3c70f952238d02b';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
 const tubeCriticalNames = new Set([
     'native tunnel chord checks finite mouth, width kink and real world walls',

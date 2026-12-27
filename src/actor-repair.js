@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { DT } from './time.js';
 import { waterAt } from './water-physics.js';
 import { canAttractWorld } from './fault-site.js';
@@ -17,7 +18,7 @@ export function advanceActorRepair(a, priorFlags, startedForced, mx, my, run, pr
         !priorFlags.hit &&
         (mx || my)
     ) {
-        const len = Math.max(0.00001, Math.hypot(mx, my)),
+        const len = Math.max(0.00001, DetMath.hypot(mx, my)),
             ux = mx / len,
             uy = my / len,
             travel = Math.max(
@@ -41,7 +42,7 @@ export function advanceActorRepair(a, priorFlags, startedForced, mx, my, run, pr
 function hasRepairNeighbor(a, deferredWetRepair, { REPAIR, dRock, heartPose, canAbsorbMaterial }) {
     const repairHeart = deferredWetRepair ? heartPose(a) : null,
         actorWet = deferredWetRepair && waterAt(this, a.x, a.y, a.z),
-        broadReach = REPAIR.near + (repairHeart ? Math.hypot(repairHeart.x - a.x, repairHeart.y - a.y) : 0);
+        broadReach = REPAIR.near + (repairHeart ? DetMath.hypot(repairHeart.x - a.x, repairHeart.y - a.y) : 0);
     const near = !deferredWetRepair
         ? this.rocks.some(
               (r) =>
@@ -70,7 +71,7 @@ function hasRepairNeighbor(a, deferredWetRepair, { REPAIR, dRock, heartPose, can
                   // reachable floor-layer. A deep distant mineral cannot double
                   // the travel recharge merely because its XY projection is near.
                   return (
-                      Math.hypot(
+                      DetMath.hypot(
                           this.rockMotion.x[r.id] - repairHeart.x,
                           this.rockMotion.y[r.id] - repairHeart.y,
                           this.rockMotion.z[r.id] - repairHeart.z,

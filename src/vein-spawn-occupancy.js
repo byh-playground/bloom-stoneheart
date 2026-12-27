@@ -1,10 +1,11 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockOwner } from './rock-motion-columns.js';
 import { FORM, snakeSegmentFor, articulatedGeometryScale } from './rig.js';
 import { actualLegContactLinks } from './articulated-link-geometry.js';
 /* Spawn occupancy uses the exact current finite cylinder and actual owned
  * body centers. Ordinary root proximity remains a separate ecology rule.
  * No actor is moved, and no randomness is consumed by this check. */
-const H = Math.hypot;
+const H = DetMath.hypot;
 export function pointCylinderDistance(p, v) {
     const h = H(p.x - v.x, p.y - v.y) - v.size,
         z = Math.max(v.base - p.z, p.z - v.top);

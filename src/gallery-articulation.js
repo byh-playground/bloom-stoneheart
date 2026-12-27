@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { countSupportIds } from './owner-id-table.js';
 import { idSlice, idFilter } from './owner-id-table.js';
 import {
@@ -53,7 +54,7 @@ import {
     stoneRegion,
     syncArticulatedSlots,
 } from './rig.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     dist = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z),
@@ -356,7 +357,12 @@ function captureActualGeometry(w, a, heartPose, coreRadius, scale) {
     for (let j = 0; j < a.ids.length; j++) {
         const r = w.rocks[a.ids[j]],
             p = rockPoint(w, r);
-        rows.set(r.id, { id: r.id, p, r: w.ownedPartRadius(a, r.id, j), offset: hasRockOffset(w, r) ? { ...rockOffset(w, r) } : null });
+        rows.set(r.id, {
+            id: r.id,
+            p,
+            r: w.ownedPartRadius(a, r.id, j),
+            offset: hasRockOffset(w, r) ? { ...rockOffset(w, r) } : null,
+        });
         for (const link of actualLegContactLinks(r, articulatedGeometryScale(a), w.rockMotion))
             links.set(link.id, link);
     }
@@ -515,15 +521,15 @@ function kneeChoices(hip, foot, L, preferred, previous, desired) {
     y /= l;
     z /= l;
     const b = { x: u.y * z - u.z * y, y: u.z * x - u.x * z, z: u.x * y - u.y * x },
-        angle = Math.atan2(
+        angle = DetMath.atan2(
             (desired.x - mid.x) * b.x + (desired.y - mid.y) * b.y + (desired.z - mid.z) * b.z,
             (desired.x - mid.x) * x + (desired.y - mid.y) * y + (desired.z - mid.z) * z,
         );
     const goal = clamp(angle, -0.45, 0.45),
         point = (t) => ({
-            x: mid.x + R * (x * Math.cos(t) + b.x * Math.sin(t)),
-            y: mid.y + R * (y * Math.cos(t) + b.y * Math.sin(t)),
-            z: mid.z + R * (z * Math.cos(t) + b.z * Math.sin(t)),
+            x: mid.x + R * (x * DetMath.cos(t) + b.x * DetMath.sin(t)),
+            y: mid.y + R * (y * DetMath.cos(t) + b.y * DetMath.sin(t)),
+            z: mid.z + R * (z * DetMath.cos(t) + b.z * DetMath.sin(t)),
         });
     return [goal, 0, clamp(goal + 0.225, -0.45, 0.45), clamp(goal - 0.225, -0.45, 0.45), 0.45, -0.45].map(point);
 }
@@ -1151,7 +1157,7 @@ export function solveGalleryArticulation(w, a, old, requested, api) {
         if (witness) reasons.last = witness;
         return null;
     };
-    const yaw = Math.atan2(Math.sin(a.bodyYaw - previous.bodyYaw), Math.cos(a.bodyYaw - previous.bodyYaw));
+    const yaw = DetMath.atan2(DetMath.sin(a.bodyYaw - previous.bodyYaw), DetMath.cos(a.bodyYaw - previous.bodyYaw));
     const dx = a.x - previous.x,
         dy = a.y - previous.y,
         dz = a.z - previous.z,
@@ -1184,12 +1190,12 @@ export function solveGalleryArticulation(w, a, old, requested, api) {
             (p.x < 1060 && Math.abs(p.y - 1200) + radius(p) > w.tunnel(p.x))
         )
             return null;
-        p.bodyX = Math.cos(p.bodyYaw);
-        p.bodyY = Math.sin(p.bodyYaw);
-        const yawCorrection = Math.atan2(Math.sin(p.bodyYaw - a.bodyYaw), Math.cos(p.bodyYaw - a.bodyYaw));
+        p.bodyX = DetMath.cos(p.bodyYaw);
+        p.bodyY = DetMath.sin(p.bodyYaw);
+        const yawCorrection = DetMath.atan2(DetMath.sin(p.bodyYaw - a.bodyYaw), DetMath.cos(p.bodyYaw - a.bodyYaw));
         p.yaw = a.yaw + yawCorrection;
-        p.faceX = Math.cos(p.yaw);
-        p.faceY = Math.sin(p.yaw);
+        p.faceX = DetMath.cos(p.yaw);
+        p.faceY = DetMath.sin(p.yaw);
         const f = w.groundSupportAt(p.x, p.y, p.z + 0.03);
         if ((previous.grounded || a.grounded) && f.kind === 'ramp' && Math.abs(f.z - previous.z) <= 7.2) p.z = f.z;
         if (p.z < f.z - 0.015) return null;
@@ -1455,8 +1461,8 @@ export function solveGalleryArticulation(w, a, old, requested, api) {
                     bodyYaw: previous.bodyYaw + yaw * turn,
                     galleryPitch: (previous.galleryPitch || 0) + pd * tilt,
                 };
-                q.bodyX = Math.cos(q.bodyYaw);
-                q.bodyY = Math.sin(q.bodyYaw);
+                q.bodyX = DetMath.cos(q.bodyYaw);
+                q.bodyY = DetMath.sin(q.bodyYaw);
                 const c = heartPose(q),
                     mx = c.x - oldCore.x,
                     my = c.y - oldCore.y,
@@ -1521,8 +1527,8 @@ export function solveGalleryArticulation(w, a, old, requested, api) {
                         bodyYaw: previous.bodyYaw + yaw * rY,
                         galleryPitch: (previous.galleryPitch || 0) + pd * tilt,
                     };
-                    q.bodyX = Math.cos(q.bodyYaw);
-                    q.bodyY = Math.sin(q.bodyYaw);
+                    q.bodyX = DetMath.cos(q.bodyYaw);
+                    q.bodyY = DetMath.sin(q.bodyYaw);
                     const f = w.groundSupportAt(q.x, q.y, q.z + 0.03);
                     if ((previous.grounded || a.grounded) && f.kind === 'ramp' && Math.abs(f.z - previous.z) <= 7.2)
                         q.z = f.z;

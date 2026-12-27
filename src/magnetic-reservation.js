@@ -1,6 +1,7 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 // One lease per actual next owned slot. The lease is identity-scoped and
 // expires only when physical arrival fails its own damping/clearance contract.
-const H = Math.hypot;
+const H = DetMath.hypot;
 // A supplied motion table explicitly identifies a live native row. Plain
 // fixtures/proposals omit it, so equal numeric IDs cannot alias native XYZ.
 const distance = (r, p, motion = null) =>
@@ -16,13 +17,13 @@ function envelopeTime(e, u, omega, capture, dt) {
     // is derived from the actual controller, not a gameplay TTL.
     if (!(Number.isFinite(e) && Number.isFinite(u) && omega > 0 && capture > 0 && dt > 0)) return dt;
     let t = dt;
-    while ((e + (omega * e + u) * t) * Math.exp(-omega * t) > capture) t *= 2;
+    while ((e + (omega * e + u) * t) * DetMath.exp(-omega * t) > capture) t *= 2;
     let lo = u / (omega * (omega * e + u) || 1),
         hi = t;
     if (hi <= lo) return Math.max(dt, hi + dt);
     for (let i = 0; i < 48; i++) {
         const q = (lo + hi) / 2;
-        if ((e + (omega * e + u) * q) * Math.exp(-omega * q) > capture) lo = q;
+        if ((e + (omega * e + u) * q) * DetMath.exp(-omega * q) > capture) lo = q;
         else hi = q;
     }
     return Math.max(dt, hi + dt);

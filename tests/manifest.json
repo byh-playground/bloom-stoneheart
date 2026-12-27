@@ -225,7 +225,7 @@
             "legacyAttachmentWitnesses": "Original attachment lifecycle route preserved byte-for-byte. Forms 2/3 use pre-boundary-correction invalid heading; two explicit original leap/land nonpasses are historical; run unchanged and report separately.",
             "legacyAimCoverageWitnesses": "Original exact current-behavior aimed reversal fixture is preserved, including its absent target interval and original coverage failure, executed separately. A new same-setting earlier real reverse exercises both directions without changing the game."
         },
-        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle-tube, as before. Full npm test includes all current acceptance, including physical floor/support and aimed-coverage nonpasses.",
+        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle-tube, as before. Full npm test includes all current acceptance, including physical floor/support nonpasses.",
         "historicalMotionBaseline": {
             "revision": "v396-coherent-prerepo",
             "suite": "legacyMotionWitnesses (historical v396 full current baseline counts; old file subset separately replayed)",
@@ -283,7 +283,7 @@
             ]
         },
         "knownBaseline": {
-            "revision": "1b8627e + actual aimed reversal coverage/current controlled",
+            "revision": "33c9944 + GameKit v0.82 deterministic authority / 0.236.0",
             "suite": "current",
             "tests": 104,
             "pass": 102,

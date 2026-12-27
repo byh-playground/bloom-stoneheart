@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockSlot, rockKind } from './rock-motion-columns.js';
 import { polyBankRows } from './terrain-bank-polyline.js';
 import { DT, timeTravel, timeBlend } from './time.js';
@@ -14,7 +15,7 @@ import {
 import { bankContacts, bankSweepContacts, galleryBankSite } from './terrain-bank-contact.js';
 import { mineralWaterState, fluidVelocity } from './water-physics.js';
 import { faultBoundsAtY, inFault, faultAt, FAULT_SITE, GALLERY_SITE, LEGACY_FAULT_SITE } from './fault-site.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
     SUB = Math.ceil(DT / (1 / 60)),
     ITER = 48;
@@ -86,7 +87,7 @@ function floorGap(w, p, f, rad, rowOf = finiteFloorRow) {
     const site = f.kind !== 'slab' ? galleryFloorSite(w, p, rad) : null,
         row = site ? rowOf(site, p) : null;
     if (row) return row.sd - rad;
-    return (p.z - f.z) / Math.hypot(1, floorSlope(w, f)) - rad;
+    return (p.z - f.z) / DetMath.hypot(1, floorSlope(w, f)) - rad;
 }
 export function physicalSnakeContact(w, a, r) {
     const p = w.rocks?.[r.id] === r ? rockPoint(w, r) : r,
@@ -619,7 +620,7 @@ function solveSnakeContactUncached(
                 return;
             }
             const slope = floorSlope(w, f),
-                norm = Math.hypot(1, slope),
+                norm = DetMath.hypot(1, slope),
                 gap = (p.z - f.z) / norm - off;
             if (gap < 0) {
                 p.y += (slope * gap) / norm;

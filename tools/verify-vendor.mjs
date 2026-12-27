@@ -15,18 +15,23 @@ export async function verifyVendor() {
             .filter((f) => f.endsWith('.js'))
             .map((f) => f.slice(0, -3))
             .sort();
-    if (
-        !/^\d+\.\d+\.\d+$/.test(lock.version) ||
-        lock.tag !== lock.version ||
-        JSON.stringify(names) !== JSON.stringify(actual)
-    )
+    const tagException = lock.tagConventionException;
+    const tagMatches =
+        lock.tag === lock.version ||
+        (lock.tag === 'v' + lock.version &&
+            !!tagException?.reason &&
+            !!tagException.scope &&
+            /^[0-9a-f]{40}$/.test(lock.distributionCommit) &&
+            lock.distributionCommit === tagException.releaseCommit &&
+            /^[0-9a-f]{40}$/.test(tagException.manifestGitBlob));
+    if (!/^\d+\.\d+\.\d+$/.test(lock.version) || !tagMatches || JSON.stringify(names) !== JSON.stringify(actual))
         throw Error('GameKit module inventory mismatch');
     let exact = 0,
         exceptions = 0;
     for (const name of names) {
         const bytes = await readFile(join(ROOT, 'src/gamekit', name + '.js')),
             h = sha(bytes),
-            url = 'https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@' + lock.version + '/' + name + '.js';
+            url = 'https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@' + lock.tag + '/' + name + '.js';
         if (lock.modules[name] !== url || h !== lock.vendoredSha256[name])
             throw Error('GameKit vendored hash/immutable URL mismatch ' + name);
         if (h === lock.sha256[name]) {

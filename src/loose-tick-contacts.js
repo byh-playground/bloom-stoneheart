@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, assignRockPose, setRockOffset, setRockOffsetXYZ } from './rock-motion-columns.js';
 import { ARTICULATED_RECEIVER_ARRIVAL, articulatedGrowthZone } from './gallery-articulation.js';
 import { coreRadius, clamp } from './world-display-shared.js';
@@ -94,7 +95,7 @@ export function resolveLooseTickContacts(
         heartPose,
         spent,
     };
-    for (let iteration = 0; iteration <= motions.length + this.actors.length ** 2; iteration++) {
+    for (let iteration = 0; iteration <= motions.length + DetMath.pow(this.actors.length, 2); iteration++) {
         const best = nextOrderedContact.call(this, lo, discovery);
         if (!best) break;
         lo = best.t;
@@ -177,7 +178,7 @@ function nextOrderedContact(
                 }
             }
             for (const o of this.barriers) {
-                if (o.broken || Math.hypot(end.x - o.x, end.y - o.y) > o.r + 7 + d(start, end)) continue;
+                if (o.broken || DetMath.hypot(end.x - o.x, end.y - o.y) > o.r + 7 + d(start, end)) continue;
                 const h = o.r * (o.kind ? 0.52 : 0.68);
                 const c = { x: o.x, y: o.y, z: h / 2 };
                 offer(-1, swept(start, end, c, c, o.r + 5, h / 2 + 4, lo), m, null, -1, o);
@@ -238,7 +239,7 @@ function nextOrderedContact(
     for (const ram of this.actors) {
         if (
             !ram.life ||
-            !(ram.roll || (ram.form === 1 && ram.evade && Math.hypot(ram.vx, ram.vy) > 200)) ||
+            !(ram.roll || (ram.form === 1 && ram.evade && DetMath.hypot(ram.vx, ram.vy) > 200)) ||
             !ram.rammed
         )
             continue;
@@ -317,7 +318,7 @@ function commitIronDebris(best, r, hit) {
         inward = -(this.rockMotion.vx[r.id] * nx + this.rockMotion.vy[r.id] * ny);
         // Signed finite cylinder sweep; a side touch is a real rock
         // collision, not an overlapping start or a top graze.
-        const sideGap = Math.hypot(hit.x - v.x, hit.y - v.y) - v.size - token.radius;
+        const sideGap = DetMath.hypot(hit.x - v.x, hit.y - v.y) - v.size - token.radius;
         if (
             mayFracture &&
             t > 1e-5 &&
@@ -362,7 +363,7 @@ function commitIronDebris(best, r, hit) {
         if (hit.z > v.height) this.rockMotion.vz[r.id] = Math.max(0, -this.rockMotion.vz[r.id] * 0.19);
     } else if (best.b) {
         const o = best.b,
-            len = Math.hypot(this.rockMotion.x[r.id] - o.x, this.rockMotion.y[r.id] - o.y) || 1;
+            len = DetMath.hypot(this.rockMotion.x[r.id] - o.x, this.rockMotion.y[r.id] - o.y) || 1;
         nx = (this.rockMotion.x[r.id] - o.x) / len;
         ny = (this.rockMotion.y[r.id] - o.y) / len;
         inward = -(this.rockMotion.vx[r.id] * nx + this.rockMotion.vy[r.id] * ny);
@@ -440,10 +441,13 @@ function commitPaidAttachment(
             for (let j = idx + 1; j < a.ids.length; j++) {
                 const q = this.rocks[a.ids[j]],
                     dest = socket(a, j, !!this.rockMotion.special[q.id]);
-                setRockOffsetXYZ(this, q,
+                setRockOffsetXYZ(
+                    this,
+                    q,
                     this.rockMotion.x[q.id] - dest.x,
                     this.rockMotion.y[q.id] - dest.y,
-                    this.rockMotion.z[q.id] - dest.z);
+                    this.rockMotion.z[q.id] - dest.z,
+                );
             }
         }
     }
@@ -488,7 +492,7 @@ function commitPaidAttachment(
 function commitProjectile(best, r, hit, { heartPose, spent }) {
     const { a, kind, part, t } = best;
 
-    const len = Math.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id]) || 1,
+    const len = DetMath.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id]) || 1,
         dx = this.rockMotion.vx[r.id] / len,
         dy = this.rockMotion.vy[r.id] / len;
     if (kind === -2) {
@@ -533,24 +537,24 @@ function commitProjectile(best, r, hit, { heartPose, spent }) {
                     const h = part < 0 ? heartPose(b) : rockPoint(this, this.rocks[part]),
                         ox = h.x - hit.x,
                         oy = h.y - hit.y,
-                        dist = Math.hypot(ox, oy),
+                        dist = DetMath.hypot(ox, oy),
                         dz = h.z - hit.z;
                     if (dist > 82 || Math.abs(dz) > 48) continue;
                     const blocked = this.barriers.some((o) => {
                         if (o.broken || !dist) return false;
                         const u = clamp(((o.x - hit.x) * ox + (o.y - hit.y) * oy) / (dist * dist), 0, 1);
                         return (
-                            Math.hypot(hit.x + ox * u - o.x, hit.y + oy * u - o.y) < o.r &&
+                            DetMath.hypot(hit.x + ox * u - o.x, hit.y + oy * u - o.y) < o.r &&
                             hit.z + dz * u < o.r * (o.kind ? 0.52 : 0.68)
                         );
                     });
-                    if (!blocked && (!chosen || Math.hypot(dist, dz) < chosen.score))
-                        chosen = { part, h, score: Math.hypot(dist, dz) };
+                    if (!blocked && (!chosen || DetMath.hypot(dist, dz) < chosen.score))
+                        chosen = { part, h, score: DetMath.hypot(dist, dz) };
                 }
                 if (chosen) {
                     const dx = b.x - hit.x,
                         dy = b.y - hit.y,
-                        len = Math.hypot(dx, dy) || 1;
+                        len = DetMath.hypot(dx, dy) || 1;
                     this.impact(r, b, chosen.part, chosen.h, dx / len, dy / len, t, true);
                 }
             }

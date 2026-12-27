@@ -1,3 +1,4 @@
+import { assertSimulationVersion } from './simulation-contract.js';
 import { STEP } from './time.js';
 import { createDeadlineScheduler } from './gamekit/simloop.js';
 import { createTickInput } from './tick-input.js';
@@ -8,8 +9,9 @@ export { drainEvents } from './runtime-frame.js';
 
 export function createSimulationRuntime(
     io,
-    { seed = 79, form = 0, gallery = false, reef = false, diagnostic = false } = {},
+    { seed = 79, form = 0, gallery = false, reef = false, diagnostic = false, simulationVersion } = {},
 ) {
+    assertSimulationVersion(simulationVersion);
     const session = new RuntimeSession(seed, form, gallery, reef),
         frames = new RuntimeFrames(io, session.w),
         qa = diagnostic === true ? new RuntimeDiagnostics(io, seed, form, gallery, reef) : null;

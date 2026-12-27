@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockX, rockY, rockOwner, rockKind, rockSpecial } from './rock-motion-columns.js';
 import { ironShoveImpulse } from './combat-intent.js';
 // Read-only projection of a currently available iron strike. This is a spatial
@@ -15,7 +16,7 @@ export function ironWallCue(w, a) {
     if (!plan) return null;
     const dx = plan.aim.x - rockX(w, rock),
         dy = plan.aim.y - rockY(w, rock),
-        len = Math.hypot(dx, dy);
+        len = DetMath.hypot(dx, dy);
     if (len < 1) return null;
     const ux = dx / len,
         uy = dy / len;
@@ -27,7 +28,7 @@ export function ironWallCue(w, a) {
         (v) =>
             v.state &&
             v.height >= 72 &&
-            Math.hypot(v.x - target.x, v.y - target.y) < v.size + Math.max(110, target.rigSpan || 0),
+            DetMath.hypot(v.x - target.x, v.y - target.y) < v.size + Math.max(110, target.rigSpan || 0),
     );
     if (!solids.length) return null;
     let best = null;
