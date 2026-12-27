@@ -1,0 +1,32 @@
+import test from "node:test";import assert from "node:assert/strict";import {createSacrificeVfx,spentFx,coreLaunchFx,coreLandFx} from "../src/sacrifice-vfx.js";import{createCombatVfx}from "../src/combat-vfx.js";
+const event={type:'spend',what:1,who:0,serial:71,generation:2,size:20,x:10,y:15,z:27,tick:1,region:3};
+const leap={type:'leap',who:0,tick:1,consumedIds:[1],consumedSerials:[71],gain:1,coreBefore:4,coreAfter:5};
+const actor={id:0,life:1,n:0,air:1,x:20,y:10,z:20,hz:27,coreScale:1.1};
+const part={id:1,serial:71,generation:2,owner:-1,spent:true,spentBy:0,spentSize:20,x:10,y:15,z:27,k:0};
+const floor=()=>0,frame=(rocks,a=actor,tick=1)=>({tick,phase:1,rocks:[null,rocks],actors:[a]});
+const callbacks=()=>{const rows=[];return {rows,poly:(...q)=>rows.push(['poly',...q]),stroke:(...q)=>rows.push(['stroke',...q]),ell:(...q)=>rows.push(['ell',...q]),vis:()=>true}};
+test('actual spent identity and observed descending support crossing, once only',()=>{const v=createSacrificeVfx(),r={...part};v.update(frame(r),[event,leap],51,floor);assert.equal(v.spent(r).ground,null);r.z=13;v.update(frame(r),[event,leap],100,floor);assert.equal(v.spent(r).ground,null);r.z=9.12;r.x=13;v.update(frame(r),[event,leap],150,floor);const g=v.spent(r).ground;assert.deepEqual(g,{x:13,y:15,z:0,at:150});r.x=15;v.update(frame(r),[event,leap],200,floor);assert.equal(v.spent(r).ground,g);const f=callbacks();spentFx(v.spent(r),r,200,(x,y,z)=>[x,y-z],1,f);assert.ok(f.rows.length>0);v.update(frame(r),[event,leap],1001,floor);assert.equal(v.spent(r),undefined);});
+test('wrong identity, wrong owner, pre-event, grounded already, backward time reset',()=>{const v=createSacrificeVfx(),r={...part,z:9.12};const e={...event,z:9.12};v.update(frame(r),[e],49,floor);assert.equal(v.spent(r),undefined);v.update(frame({...r,generation:3}),[e],50,floor);assert.equal(v.state().spent,0);v.update(frame({...r,spentBy:1}),[e],50,floor);assert.equal(v.state().spent,0);v.update(frame(r),[e],51,floor);assert.equal(v.spent(r).ground,null);v.update(frame(r),[e],100,floor);assert.equal(v.spent(r).ground,null);v.update(frame(r),[],2,floor);assert.equal(v.state().spent,0);});
+test('launch only while real bare air, actual land only after real leap and support position',()=>{const v=createSacrificeVfx(),r={...part},S=(x,y,z)=>[x,y-z];const f=callbacks();v.update(frame(r),[event,leap],65,floor);coreLaunchFx(v.leap(actor),actor,65,S,1,f);assert.ok(f.rows.length>0);const n=f.rows.length;coreLaunchFx(v.leap(actor),{...actor,n:1},66,S,1,f);assert.equal(f.rows.length,n);const land={type:'land',who:0,tick:20,x:123,y:64};v.update(frame(r,{...actor,air:0,groundZ:-66},20),[land],1001,floor);assert.deepEqual(v.land(actor),{at:1000,x:123,y:64,z:-66,owner:0,scale:1.1,leapAt:50});coreLandFx(v.land(actor),1020,S,1,f);assert.ok(f.rows.length>n);v.update(frame(r,{...actor,air:0},27),[land],1350,floor);assert.equal(v.land(actor),undefined);});
+test('forced detach uses latest displayed same-identity true old owner socket',()=>{const v=createCombatVfx(),r={...part,owner:0,spent:false,x:1,y:2,z:3,region:1,shot:0,claim:-1};v.update(frame(r),[],51);v.update(frame({...r,x:5,y:6,z:7}),[],75);const q={...r,owner:-1,x:9,y:10,z:11};v.update(frame(q,actor,2),[],100);assert.equal(v.getDetach(q).x,5);assert.equal(v.getDetach(q).z,7);assert.equal(v.getDetach({...q,generation:9}),null);});
+test('first post-land paid and first eligible newly unlocked real material are distinct once per actual leap',()=>{
+ const v=createSacrificeVfx(),p0={...part,id:1,owner:0,spent:false,k:0},p1={...part,id:2,serial:72,owner:0,spent:false,k:1},p2={...part,id:3,serial:73,owner:0,spent:false,k:1};
+ const L={...leap,coreStageBefore:0,coreStageAfter:1},land={type:'land',who:0,tick:20,x:20,y:10};
+ const f=(tick,rs)=>({tick,phase:1,rocks:rs,actors:[{...actor,air:0,n:1,groundZ:0}]});
+ const paid=(r,tick,cost=1)=>({type:'attach',what:r.id,serial:r.serial,generation:r.generation,who:0,tick,repairBefore:6,repairAfter:6-cost});
+ const A=paid(p0,21),B=paid(p1,23),C=paid(p2,24);
+ v.update(f(1,[null,part]),[L],50,floor);
+ v.update(f(21,[null,p0,p1,p2]),[land,A],1051,floor);
+ assert.equal(v.seat(A,p0).first,true);assert.equal(v.seat(A,p0).newStage,false);
+ v.update(f(23,[null,p0,p1,p2]),[land,A,{...B,repairAfter:6}],1151,floor);
+ assert.equal(v.seat(B,p1),null);
+ v.update(f(23,[null,p0,p1,p2]),[land,A,B],1152,floor);
+ assert.equal(v.seat(B,p1).first,false);assert.equal(v.seat(B,p1).newStage,true);
+ v.update(f(24,[null,p0,p1,p2]),[land,A,B,C],1201,floor);
+ assert.equal(v.seat(C,p2),null);assert.equal(v.seat(B,{...p1,generation:8}),null);
+ assert.equal(v.seat(A,p0).at,1050);assert.equal(v.seat(B,p1).at,1150);
+});
+test('same-stage rebuild first seat has no fabricated unlock',()=>{
+ const v=createSacrificeVfx(),r={...part,owner:0,spent:false,k:1},L={...leap,coreStageBefore:1,coreStageAfter:1},land={type:'land',who:0,tick:20,x:20,y:10},A={type:'attach',what:1,serial:r.serial,generation:r.generation,who:0,tick:21,repairBefore:6,repairAfter:5};
+ v.update(frame(part),[L],50,floor);v.update(frame(r,{...actor,air:0,n:1},21),[land,A],1051,floor);assert.equal(v.seat(A,r).first,true);assert.equal(v.seat(A,r).newStage,false);
+});

@@ -1,0 +1,31 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const base = process.env.BASE_SHA;
+if (!/^[0-9a-f]{40}$/.test(base ?? '')) throw Error('BASE_SHA must be an actual commit SHA');
+const changed = execFileSync('git', ['diff', '--name-only', '-z', '--diff-filter=ACMR', base + '...HEAD'], {
+    encoding: 'utf8',
+})
+    .split('\0')
+    .filter((p) => p && existsSync(p));
+const excluded = (p) =>
+    /^(?:assets\/|release\/|src\/gamekit\/|tools\/vendor\/|docs\/historical\/|tests\/v|tests\/qa-)/.test(p) ||
+    /\.(?:generated|compiled)\./.test(p);
+const managed = changed.filter((p) => !excluded(p));
+const pretty = managed.filter((p) => /\.(js|mjs|cjs|html?|css|json|md|markdown|ya?ml)$/i.test(p));
+const lint = managed.filter(
+    (p) =>
+        (/\.(js|mjs)$/i.test(p) && /^(?:src\/|tools\/|tests\/current\/|[^/]+\.config\.)/.test(p)) || p === 'index.html',
+);
+if (pretty.length)
+    execFileSync(
+        process.execPath,
+        [resolve('node_modules/prettier/bin/prettier.cjs'), '--check', '--ignore-unknown', ...pretty],
+        { stdio: 'inherit' },
+    );
+if (lint.length)
+    execFileSync(process.execPath, ['tools/lint.mjs', ...lint], {
+        stdio: 'inherit',
+    });
+console.log('Changed managed files:', managed.length);

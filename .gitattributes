@@ -1,0 +1,11 @@
+# New authored text uses LF. Preserved original source and historical test/tool
+# bytes remain immutable on this initial import; some pinned upstream modules
+# and fixtures use CRLF and their hashes are checked by the build/preview gate.
+* text=auto eol=lf
+/src/** -text
+/tests/** -text
+/tools/** -text
+/docs/historical/** -text
+/index.html -text
+*.png -text
+*.webp -text

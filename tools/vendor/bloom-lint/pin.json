@@ -1,0 +1,8 @@
+{
+    "repository": "byh-playground/bloom-reference",
+    "commit": "7ce9a7a699cc238fcedb01ebbdbf8d2c5e871930",
+    "files": {
+        "preset.mjs": "12d4f8f7790cfe9fa43b87440e50d7015cdd82e0aa1beb855c81e7c7cca8bc82",
+        "run.mjs": "b2408e828c927a902ff130771d3eb4f79dcb402784f4ffc10f51126d04392373"
+    }
+}

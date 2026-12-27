@@ -1,0 +1,274 @@
+{
+    "current": [
+        "architecture-20hz.mjs",
+        "current/runtime-20hz.test.mjs",
+        "current/time-rate-physical.test.mjs",
+        "v235-combat-vfx.mjs",
+        "v241-sacrifice-vfx.mjs",
+        "v244-mining-vfx.mjs",
+        "v245-mining-motion.mjs",
+        "v249-magnetic-seat.mjs",
+        "v253-foot-shadow.mjs",
+        "v261-head-art.mjs",
+        "v262-face.mjs",
+        "current/real-density.test.mjs",
+        "current/core-loss-coherent.test.mjs",
+        "current/actor-contact.test.mjs",
+        "current/articulated-slot-stability.test.mjs",
+        "current/attachment-lifecycle.test.mjs",
+        "current/camera-depth.test.mjs",
+        "current/mature-biped-graph.test.mjs",
+        "current/mine-aperture.test.mjs",
+        "current/quad-support-motion.test.mjs",
+        "current/quarry-region.test.mjs",
+        "current/retained-layer.test.mjs",
+        "current/snake-spring.test.mjs",
+        "current/spider-strafe.test.mjs",
+        "current/runtime-diagnostics.test.mjs",
+        "current/quad-retreat-recovery.test.mjs",
+        "current/rock-ownership-columns.test.mjs",
+        "current/rock-role-columns.test.mjs",
+        "current/simulation-module-boundary.test.mjs",
+        "current/packed-recovery-cue.test.mjs",
+        "current/support-id-table.test.mjs",
+        "current/rock-timed-columns.test.mjs",
+        "current/rock-offset-columns.test.mjs",
+        "current/rock-spent-shed-columns.test.mjs",
+        "current/bare-core-clearance.test.mjs"
+    ],
+    "contracts": [
+        "architecture-20hz.mjs",
+        "current/runtime-20hz.test.mjs",
+        "current/time-rate-physical.test.mjs",
+        "v235-combat-vfx.mjs",
+        "v241-sacrifice-vfx.mjs",
+        "v244-mining-vfx.mjs",
+        "v245-mining-motion.mjs",
+        "v249-magnetic-seat.mjs",
+        "v253-foot-shadow.mjs",
+        "v261-head-art.mjs",
+        "v262-face.mjs",
+        "current/real-density.test.mjs",
+        "current/core-loss-coherent.test.mjs",
+        "current/actor-contact.test.mjs",
+        "current/articulated-slot-stability.test.mjs",
+        "current/camera-depth.test.mjs",
+        "current/mature-biped-graph.test.mjs",
+        "current/mine-aperture.test.mjs",
+        "current/quad-support-motion.test.mjs",
+        "current/quarry-region.test.mjs",
+        "current/retained-layer.test.mjs",
+        "current/snake-spring.test.mjs",
+        "current/spider-strafe.test.mjs",
+        "current/runtime-diagnostics.test.mjs",
+        "current/quad-retreat-recovery.test.mjs",
+        "current/rock-ownership-columns.test.mjs",
+        "current/rock-role-columns.test.mjs",
+        "current/simulation-module-boundary.test.mjs",
+        "current/packed-recovery-cue.test.mjs",
+        "current/support-id-table.test.mjs",
+        "current/rock-timed-columns.test.mjs",
+        "current/rock-offset-columns.test.mjs",
+        "current/rock-spent-shed-columns.test.mjs",
+        "current/bare-core-clearance.test.mjs"
+    ],
+    "historical": [
+        "architecture-20hz.mjs",
+        "runtime-20hz.mjs",
+        "v231-time-rate.mjs",
+        "v235-combat-vfx.mjs",
+        "v236-actor-contact.mjs",
+        "v236-spring-phase.mjs",
+        "v238-quad-support-motion.mjs",
+        "v239-spider-strafe.mjs",
+        "v240-quarry-background.mjs",
+        "v241-sacrifice-vfx.mjs",
+        "v242-camera-core-loss.mjs",
+        "v243-mine-background.mjs",
+        "v244-fx-provenance.mjs",
+        "v244-mining-vfx.mjs",
+        "v245-mining-motion.mjs",
+        "v245-motion-provenance.mjs",
+        "v248-provenance.mjs",
+        "v248-spider-anatomy.mjs",
+        "v249-magnetic-seat.mjs",
+        "v249-provenance.mjs",
+        "v250-art-provenance.mjs",
+        "v252-trench-provenance.mjs",
+        "v253-foot-shadow.mjs",
+        "v253-provenance.mjs",
+        "v261-head-art.mjs",
+        "v261-head-layout.mjs",
+        "v262-face.mjs",
+        "v262-real-density.mjs",
+        "v263-natural-art.mjs",
+        "v266-core-loss-coherent.mjs",
+        "v267-biped-limb-graph.mjs"
+    ],
+    "historicalNativeScripts": [
+        "qa-bg-layers.mjs",
+        "v232-native-20hz.mjs",
+        "v232b-fast-native.mjs",
+        "v233-motion.mjs",
+        "v233-native-20hz.mjs",
+        "v233-wide.mjs",
+        "v234-wide.mjs",
+        "v234b-wide.mjs",
+        "v234c-wide.mjs",
+        "v234d-native-20hz.mjs",
+        "v234d-wide.mjs",
+        "v234e-wide.mjs",
+        "v234f-wide.mjs",
+        "v234g-native-20hz.mjs",
+        "v234g-wide.mjs",
+        "v235-native-20hz.mjs",
+        "v235b-native-20hz.mjs",
+        "v235b-wide.mjs",
+        "v235c-native-20hz.mjs"
+    ],
+    "note": "Historical original files are preserved untouched, including exact revision provenance and known failures. Current runner includes ported geometry contracts even when presently failing; no expected-failure suppression.",
+    "taxonomy": {
+        "version": 1,
+        "policy": "Metadata only: current/contracts/historical arrays remain the sole runner selection. Known failures are observed baseline diagnoses, never xfail, skip, retry, or pass overrides. Historical overlap may still be an applicable current contract. Owners identify code domains, not individuals.",
+        "currentCategories": [
+            {
+                "id": "architecture-runtime",
+                "owner": "Runtime / deterministic transport",
+                "applicability": "Current reusable clock, input, presentation identity and simulation boundaries",
+                "files": [
+                    "architecture-20hz.mjs",
+                    "current/runtime-20hz.test.mjs",
+                    "current/runtime-diagnostics.test.mjs",
+                    "current/simulation-module-boundary.test.mjs",
+                    "current/packed-recovery-cue.test.mjs"
+                ]
+            },
+            {
+                "id": "mixed-motion",
+                "owner": "Locomotion / physical solver",
+                "applicability": "Current physical invariants plus explicit revision-specific scenario witnesses; see known failures",
+                "files": [
+                    "current/time-rate-physical.test.mjs",
+                    "current/quad-support-motion.test.mjs",
+                    "current/spider-strafe.test.mjs"
+                ]
+            },
+            {
+                "id": "physical-invariants",
+                "owner": "Locomotion / physical solver",
+                "applicability": "Current controlled geometry, rig, ownership, contact, retreat and recovery invariants; controlled is not native play",
+                "files": [
+                    "current/real-density.test.mjs",
+                    "current/core-loss-coherent.test.mjs",
+                    "current/actor-contact.test.mjs",
+                    "current/articulated-slot-stability.test.mjs",
+                    "current/mature-biped-graph.test.mjs",
+                    "current/snake-spring.test.mjs",
+                    "current/quad-retreat-recovery.test.mjs",
+                    "current/bare-core-clearance.test.mjs"
+                ]
+            },
+            {
+                "id": "ownership-lifecycle",
+                "owner": "Rock authority / attachment",
+                "applicability": "Current typed authority, support identity and actual paid / retained transitions",
+                "files": [
+                    "current/attachment-lifecycle.test.mjs",
+                    "current/retained-layer.test.mjs",
+                    "current/rock-ownership-columns.test.mjs",
+                    "current/rock-role-columns.test.mjs",
+                    "current/support-id-table.test.mjs",
+                    "current/rock-timed-columns.test.mjs",
+                    "current/rock-offset-columns.test.mjs",
+                    "current/rock-spent-shed-columns.test.mjs"
+                ]
+            },
+            {
+                "id": "world-presentation",
+                "owner": "World geometry / presentation",
+                "applicability": "Current geometry and view contracts; no claim of native travel",
+                "files": [
+                    "current/camera-depth.test.mjs",
+                    "current/mine-aperture.test.mjs",
+                    "current/quarry-region.test.mjs"
+                ]
+            },
+            {
+                "id": "effect-contract",
+                "owner": "Presentation / actual event provenance",
+                "applicability": "Version-named tests retained intentionally in the current suite as applicable contracts; not native replays",
+                "files": [
+                    "v235-combat-vfx.mjs",
+                    "v241-sacrifice-vfx.mjs",
+                    "v244-mining-vfx.mjs",
+                    "v245-mining-motion.mjs",
+                    "v249-magnetic-seat.mjs",
+                    "v253-foot-shadow.mjs",
+                    "v261-head-art.mjs",
+                    "v262-face.mjs"
+                ]
+            }
+        ],
+        "historicalApplicability": {
+            "historical": "Pinned revision / provenance witnesses; some also appear in current as intentionally retained contracts. Original files immutable; not necessarily runnable against current APIs/assets.",
+            "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points."
+        },
+        "knownBaseline": {
+            "revision": "v396-coherent-prerepo",
+            "suite": "current",
+            "tests": 82,
+            "pass": 78,
+            "fail": 4,
+            "skipped": 0,
+            "evidence": [
+                "qa-v396-reference/current-suite.log",
+                "qa-v396-reference/exact-four-red-detail.log",
+                "qa-v396-reference/PRE-REPO-BLOCKERS.md",
+                "qa-v369-reference/V397-PREFLIGHT-HOLD.md"
+            ],
+            "failures": [
+                {
+                    "file": "current/time-rate-physical.test.mjs",
+                    "test": "all forms actual same-ID normal travel over three seconds uses real finite sockets and supports",
+                    "assertion": "Math.abs(a.x - x - legacyTravel) < legacyTravel * 0.02",
+                    "category": "legacy-numeric-target-current-movement-debt",
+                    "owner": "Locomotion / physical solver",
+                    "observed": "form2 n16 actual336.69172787760704 vs reference402.0492944038988 (−16.25%); earlier same-ID and finite socket assertions completed for form2; form3 and form2 final support assertion not reached",
+                    "meaning": "Concrete travel deficit against unchanged historical target; current legal responsiveness remains unresolved. Do not treat exact target as a universal physical invariant or silently weaken.",
+                    "next": "Whole-foot coupled actual pose/contact/replanning with original controls; prove travel and reverse/turn/attack without regression."
+                },
+                {
+                    "file": "current/spider-strafe.test.mjs",
+                    "test": "actual eight-foot spider keeps the same existing aim hysteresis while independent native input strafes, reverses and exits",
+                    "assertion": "side.length > 20",
+                    "category": "current-scenario-responsiveness-debt",
+                    "owner": "Locomotion / physical solver",
+                    "observed": "19 eligible side samples; diagnostic mean side0.9837919182911573, mean aim error0.033433013441448105; prior directional/aim/slide assertions completed, downstream means are diagnostic only",
+                    "meaning": "Scenario-level side movement intermittency under actual controlled input; not a proven aim-hysteresis or physical collision failure.",
+                    "next": "Independent straight/reverse/turn whole-rig actual support and travel tests; preserve original side-count assertion."
+                },
+                {
+                    "file": "current/spider-strafe.test.mjs",
+                    "test": "alternate earlier actual input retains strict anchor contact and exposes nominal-to-real floor touchdown separately",
+                    "assertion": "w && w.old.gap > 2 && w.d < 0.2",
+                    "category": "legacy-exact-event-witness-mismatch",
+                    "owner": "Locomotion / physical solver",
+                    "observed": "No t98 serial453 witness. Actual other t88 serial455 previous gap2.0899982668964476, displacement0.47647241669815116. Earlier live/no-penetration/no-slide and general nominal touchdown assertions completed.",
+                    "meaning": "Historical exact event ordinal/identity no longer matches; not proof that general true contact is solved. The nominal vs physical sole gap remains separate structural debt.",
+                    "next": "Keep historical witness red; prove true radius/terrain contact and continuous legal planting independent of event timing."
+                },
+                {
+                    "file": "current/quad-support-motion.test.mjs",
+                    "test": "real quad forelimb supports upper body load, same serial shot/impact, retreat and no foreign sphere penetration",
+                    "assertion": "q.a.x < 1350 && q.a.y > 500",
+                    "category": "legacy-absolute-endpoint-witness-mismatch",
+                    "owner": "Locomotion / combat authority",
+                    "observed": "x1387.1743642200151 y586.9446980796738 n7 alive, depth0, link residual2.6290081223123707e−13. Earlier actual shot/impact/load and contact assertions completed. Attachment ecology changed since v361.",
+                    "meaning": "Historical mixed-combat absolute endpoint fails; independent actual relative healthy/post-chip retreat passes but does not erase legacy red or certify all movement.",
+                    "next": "Retain exact old scenario and use current quad-retreat-recovery tests for independent real-serial relative motion; strict support topology remains open."
+                }
+            ]
+        },
+        "contractGroupApplicability": "Original contracts group is the ordered current subset excluding current/attachment-lifecycle.test.mjs. This pre-existing selection is unchanged; npm test is the complete current gate, including attachment lifecycle."
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "browser-build.mjs": {
+        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@0.74.0/browser-build.mjs",
+        "sha256": "f9956035f57acd96e9df4af19487e93d3189faa1906289bc43be1d0f3f92b9b3",
+        "bytes": 18185
+    },
+    "browser-loader.js": {
+        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@0.74.0/browser-loader.js",
+        "sha256": "2a9ad0639e3a0eb1a13d9a46f31467281bbb33ffb3be025151279f36852045ed",
+        "bytes": 4854
+    },
+    "lint-rules.js": {
+        "repository": "byh-playground/bloom-gamekit",
+        "sourceCommit": "994d2c306937ce10e4b5779f8f639b23e3255d3e",
+        "path": "project/lint-rules.js",
+        "sha256": "d38de59d5cf1e83f96e84101c2fd268fd37f34892c936c00bdbc469f6624fb6f",
+        "scope": "dev inline script processor only, not runtime pin"
+    }
+}

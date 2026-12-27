@@ -1,0 +1,13 @@
+# 초기 공개 작업 인계
+
+현재 기준은 v405 bare-core-clearance와 기존 제품 0.235.0이다. 공개할 소스의 실제 커밋 SHA는 최초 Git 반영·빌드에서 확정하고 그 SHA를 `release/browser/build.json`으로 기록한다. 예전 v361b/v369 인계 내용은 역사적 기록이다.
+
+## 이어서 작업하는 순서
+
+1. 실제 원본 `index.html`, 자산 및 GameKit lock/벤더를 함께 보존한다. 소스 또는 자산 목록의 누락은 빌드에서 실패시킨다. QA 캡처·개인 파일·내부 로그·인증정보는 공개 저장소나 Pages에 포함하지 않는다.
+2. `npm ci`, `npm run verify:vendor`, `npm run test:taxonomy`, `npm run audit:simulation`, `node tools/verify-preview.mjs`를 실행한다. 엄격 현재 시험은 그대로 red이며 초기 공개 허용 범위는 [검증 문서](RELEASE-PREVIEW.md)를 읽는다.
+3. 새 출력 폴더에서 `npm run build:browser`를 실행한다. 공식 GameKit 검증된 브라우저 산출물과 실제 자산 해시만 Pages에 제공한다. 이 산출물과 같은 HTTP 경로에서 실제 진입·이동·오류/복구를 확인한다.
+4. main SHA와 공개 Pages의 `build.json` SHA·버전·의존성을 대조하고 배포 결과를 기록한다. Stable과 Nightly는 공통 불변 태그 기준으로 분리한다.
+5. 남은 과제는 실제 전체 관절 접촉과 거미/사족 이동 반응, 개인 기기 성능, 구조적 린트다. 게임 규칙/물리 범위가 달라지는 개선은 독립 검수하고 기존의 승인된 광물/소유권/입력/도약 계약을 유지한다.
+
+[현재 준비 상태](current-readiness.md) · [초기 공개 범위](RELEASE-PREVIEW.md) · [런타임 및 시험 계약](TEST-AND-RUNTIME-HANDOFF.md)

@@ -1,0 +1,101 @@
+name: Verify GameKit browser release and deploy Pages
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pages-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    preview-package:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+                  fetch-depth: 0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+              with:
+                  node-version: '24.24.0'
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - run: git diff --check
+            - name: Check changed files (PR)
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: node tools/verify-changed.mjs
+            - run: npm run test:taxonomy
+            - run: npm run audit:simulation
+            - name: Initial preview correctness gate (strict failure details visible)
+              run: node tools/verify-preview.mjs
+            - name: Validate source manifest
+              run: npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s tools/vendor/bloom-world/bloom-game.schema.json -d bloom-game.json
+            - name: Stage and verify official GameKit browser release
+              run: npm run build:browser
+            - name: Record actual packaged provenance and manifest
+              run: |
+                  node tools/publish-preview-metadata.mjs
+                  npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s tools/vendor/bloom-world/bloom-game.schema.json -d release/browser/bloom-game.json
+            - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+              with:
+                  path: release/browser
+
+    # Do not hide or reclassify the underlying strict test or lint result.
+    strict-current:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+              with:
+                  node-version: '24.24.0'
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - run: npm test
+
+    strict-full-lint-diagnostic:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+              with:
+                  node-version: '24.24.0'
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - run: npm run lint:all
+
+    deploy:
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        needs: preview-package
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.pages.outputs.page_url }}
+        steps:
+            - name: Verify the current main commit
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+            - id: pages
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
