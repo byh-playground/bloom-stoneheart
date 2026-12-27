@@ -42,10 +42,19 @@ test('projected terrain edge survives CSS culling during moving camera at DPR 1.
         zoom = 1.41282;
     // Positive camera motion sweeps the next actual tile edge across the
     // CSS clip. Every edge outside that clip must also be outside backing.
+    let witnessedOldGap = 0;
     for (let cameraX = 450; cameraX <= 660; cameraX++) {
         const left = 195 + (-650 + 2 * tileWorld - cameraX) * zoom;
-        if (left > 391) assert.ok(apply(transform, left - 0.12, 0)[0] > w);
+        if (left <= 391) continue;
+        if (left + 0.12 < w) {
+            // At identity scale the preceding tile stops inside the physical
+            // viewport, while the following tile is culled in CSS space.
+            witnessedOldGap = Math.max(witnessedOldGap, w - left - 0.12);
+        }
+        // Correct scale makes that same culled tile genuinely invisible.
+        assert.ok(apply(transform, left - 0.12, 0)[0] > w);
     }
+    assert.ok(witnessedOldGap > 80, 'the old unscaled map leaves a substantial real edge gap');
 });
 test('shared vector and particle/shadow clip views agree under actual camera effects and resize', () => {
     const transform = new Array(6),
