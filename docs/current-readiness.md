@@ -16,3 +16,5 @@
 조준 양방향 커버리지: 동일한 기존 실제 제어 fixture, 초기 몸/상대/AI 무변경, 반대 일반 입력 t43→t30. 실제 요청 방향 이동 99.84/41.10wu, 접선 98.27/33.10wu, 방향 0.9865/0.7546, aim error 0.0329/0.2577rad, foreign depth0·sustained true slide0. 원래 t43 실패는 별도 역사 strict 테스트. 물리 접지 2개는 계속 별도 실패.
 
 0.236.0 권위 이관 검증: 현행 102/104, 두 기존 실제 바닥/접지 실패만 유지. 새 권위 독립 기록 재현과 실제 정상 대체 도약·유료 복구의 근거는 [GameKit provenance](gamekit-provenance.md)를 참조한다. 0.235.0의 이전 기록 hash 재현 또는 개인 PC 새 성능 측정은 주장하지 않는다. 현행 양방향 조준 검증은 새 권위에서도 4/4, 접선 거리 98.2676705/33.1043645wu, 요청 방향 이동 99.8375285/41.0998807wu, 유효 조준 0.85/0.70초, 실제 foreign depth0·slide0이다. 원래 세 가지 역사적 그룹의 엄격 실패도 각각 유지한다.
+
+HUD presentation / initial display-tail evidence: [hud-performance.md](hud-performance.md). Current test inventory adds two passing HUD contracts; the same two physical floor/support failures remain open.

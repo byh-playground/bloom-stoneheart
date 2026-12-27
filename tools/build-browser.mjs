@@ -28,8 +28,8 @@ for (const e of assets.entries) {
 }
 await writeFile(join(OUTPUT, 'asset-manifest.json'), JSON.stringify(assets, null, 4) + '\n');
 const html = await readFile(join(ROOT, 'index.html'), 'utf8'),
-    marker = '<script type="module">/* GAME */</script>';
-if (html.split(marker).length !== 2) throw Error('Missing unique browser template entry');
+    marker = /<script type="module">\s*\/\* GAME \*\/\s*<\/script>/g;
+if ([...html.matchAll(marker)].length !== 1) throw Error('Missing unique browser template entry');
 await writeFile(
     join(OUTPUT, 'index.html'),
     html
