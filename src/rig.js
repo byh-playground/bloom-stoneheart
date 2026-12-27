@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { countSupportIds, createSupportIds } from './owner-id-table.js';
 import { idSlice, idFilter } from './owner-id-table.js';
 import {
@@ -37,7 +38,7 @@ import {
 import { physicalSnakeContact } from './snake-contact-solver.js';
 // Shared articulated locomotion. Foot anchors and spine positions live in the
 // simulation, not renderer time. Rock ownership is unchanged.
-const hypot = Math.hypot,
+const hypot = DetMath.hypot,
     clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
     TAU = Math.PI * 2;
 export const FORM = { BIPED: 0, QUAD: 1, SPIDER: 2, SNAKE: 3 };
@@ -656,14 +657,14 @@ export function bipedAnatomy(a, i) {
         }
         case 4: {
             const { shoulder, upper, forearm } = bipedRestArm(maturity, adult),
-                along = rank === 0 ? 0.33 : rank === 1 ? 0.67 : 0.48 + 0.1 * Math.sin(rank * 1.7);
+                along = rank === 0 ? 0.33 : rank === 1 ? 0.67 : 0.48 + 0.1 * DetMath.sin(rank * 1.7);
             const u = 0.5 + (along - 0.5) * adult;
             sx = side * (shoulder.side + (forearm.side - shoulder.side) * u);
             fy = shoulder.fore + (forearm.fore - shoulder.fore) * u;
             z = shoulder.z + (forearm.z - shoulder.z) * u;
             if (rank > 1) {
-                sx += adult * side * 1.5 * Math.cos(sector);
-                fy += adult * 1.5 * Math.sin(sector);
+                sx += adult * side * 1.5 * DetMath.cos(sector);
+                fy += adult * 1.5 * DetMath.sin(sector);
             }
             spread *= 1 - adult;
             break;
@@ -719,19 +720,19 @@ export function bipedAnatomy(a, i) {
             const fore = bipedHeadReach(a, n, k, maturity) * 0.35;
             return bipedFacePos(
                 a,
-                Math.cos(sector) * spread,
-                fore + Math.sin(sector) * spread,
-                (heartLocal - 7) * k + (rank ? Math.sin(rank * 1.7) * spread * 0.8 : 0),
+                DetMath.cos(sector) * spread,
+                fore + DetMath.sin(sector) * spread,
+                (heartLocal - 7) * k + (rank ? DetMath.sin(rank * 1.7) * spread * 0.8 : 0),
             );
         }
         case 9: {
-            const sideOffset = Math.cos(sector) * spread,
-                dz = -1.5 * k + (rank ? Math.sin(rank * 1.7) * spread * 0.8 : 0),
+            const sideOffset = DetMath.cos(sector) * spread,
+                dz = -1.5 * k + (rank ? DetMath.sin(rank * 1.7) * spread * 0.8 : 0),
                 bound = bipedHeadReach(a, n, k, maturity, sideOffset, dz);
             return bipedFacePos(
                 a,
                 sideOffset,
-                Math.max(0, Math.min(bound, bound + Math.sin(sector) * spread)),
+                Math.max(0, Math.min(bound, bound + DetMath.sin(sector) * spread)),
                 heartLocal * k + dz,
             );
         }
@@ -793,17 +794,19 @@ export function bipedAnatomy(a, i) {
             if (rank > 1) {
                 const phi = (rank - 2) * 2.3999632297,
                     rad = Math.min(3.2, 1.4 + Math.sqrt(rank - 1));
-                packed.x += Math.cos(phi) * rad;
-                packed.y += Math.sin(phi) * rad;
+                packed.x += DetMath.cos(phi) * rad;
+                packed.y += DetMath.sin(phi) * rad;
             }
             return {
                 x:
-                    (hip.x + (f.x - hip.x) * u + a.bodyY * lateral + Math.cos(sector) * packing) * (1 - coupled) +
+                    (hip.x + (f.x - hip.x) * u + a.bodyY * lateral + DetMath.cos(sector) * packing) * (1 - coupled) +
                     packed.x * coupled,
                 y:
-                    (hip.y + (f.y - hip.y) * u - a.bodyX * lateral + Math.sin(sector) * packing) * (1 - coupled) +
+                    (hip.y + (f.y - hip.y) * u - a.bodyX * lateral + DetMath.sin(sector) * packing) * (1 - coupled) +
                     packed.y * coupled,
-                z: (hip.z + (f.z - hip.z) * u + Math.sin(sector) * packing * 0.5) * (1 - coupled) + packed.z * coupled,
+                z:
+                    (hip.z + (f.z - hip.z) * u + DetMath.sin(sector) * packing * 0.5) * (1 - coupled) +
+                    packed.z * coupled,
             };
         }
     }
@@ -811,9 +814,9 @@ export function bipedAnatomy(a, i) {
     // radius; no layer-dependent ballooning or facial obstruction.
     return pos(
         a,
-        sx * k + Math.cos(sector) * spread,
-        fy * k + Math.sin(sector) * spread,
-        z * k + (rank ? Math.sin(rank * 1.7) * spread * 0.8 : 0),
+        sx * k + DetMath.cos(sector) * spread,
+        fy * k + DetMath.sin(sector) * spread,
+        z * k + (rank ? DetMath.sin(rank * 1.7) * spread * 0.8 : 0),
     );
 }
 
@@ -884,8 +887,8 @@ export function snakeGroundTraction(w, a) {
 // A bounded 3D chain candidate. Its length stays constant as it hangs down a
 // lip; contact is assigned separately only when the actual segment reaches floor.
 function snakePoint(w, a, parent, angle, spacing, previous, budget, k, local) {
-    const cos = Math.cos(angle),
-        sin = Math.sin(angle);
+    const cos = DetMath.cos(angle),
+        sin = DetMath.sin(angle);
     let x = parent.x + cos * spacing,
         y = parent.y + sin * spacing;
     if (!local) return { x, y, z: a.z + 9 * k };
@@ -899,7 +902,7 @@ function snakePoint(w, a, parent, angle, spacing, previous, budget, k, local) {
         z = clamp(want, lo, hi);
         if (previous) z = clamp(z, previous.z - budget, previous.z + budget);
         if (z < lo - 1e-6 || z > hi + 1e-6) return null;
-        const h = Math.sqrt(Math.max(0, spacing * spacing - (z - parent.z) ** 2));
+        const h = Math.sqrt(Math.max(0, spacing * spacing - DetMath.pow(z - parent.z, 2)));
         x = parent.x + cos * h;
         y = parent.y + sin * h;
     }
@@ -935,7 +938,7 @@ function landing(w, a, p, hip, len, from = null) {
         dx = p.x - hip.x,
         dy = p.y - hip.y,
         h = hypot(dx, dy),
-        max = Math.sqrt(Math.max(1, len * len - (hip.z - p.z) ** 2)),
+        max = Math.sqrt(Math.max(1, len * len - DetMath.pow(hip.z - p.z, 2))),
         scale = h > max ? max / h : 1;
     const x = hip.x + dx * scale,
         y = hip.y + dy * scale;
@@ -1018,12 +1021,12 @@ export function twoBone(hip, foot, L1, L2, side, fx, fy, sagittal = 0, previous 
         amp = hypot(A, B);
     if (amp < 1e-9) return preferred;
     const cap = hip.z - Math.min(L1 * 0.08, (hip.z - foot.z) * 0.2, (preferred.z - hip.z) * 0.6) - cz,
-        alpha = Math.atan2(B, A),
-        edge = Math.acos(clamp(cap / amp, -1, 1)),
+        alpha = DetMath.atan2(B, A),
+        edge = DetMath.acos(clamp(cap / amp, -1, 1)),
         point = (t) => ({
-            x: cx + height * (ex * Math.cos(t) + bx * Math.sin(t)),
-            y: cy + height * (ey * Math.cos(t) + by * Math.sin(t)),
-            z: cz + height * (ez * Math.cos(t) + bz * Math.sin(t)),
+            x: cx + height * (ex * DetMath.cos(t) + bx * DetMath.sin(t)),
+            y: cy + height * (ey * DetMath.cos(t) + by * DetMath.sin(t)),
+            z: cz + height * (ez * DetMath.cos(t) + bz * DetMath.sin(t)),
         });
     const candidates = [point(alpha - edge), point(alpha + edge), point(alpha + Math.PI)].filter(
         (q) => q.z <= hip.z + 1e-6,
@@ -1135,7 +1138,7 @@ export function resolveSnakeWrapAngles(w, a, poseContinuous, travel) {
         return hypot(Math.max(0, side), Math.max(0, vert)) + Math.min(Math.max(side, vert), 0) - rad;
     };
     const depth = (p, v, rad) => Math.max(0, -gap(p, v, rad));
-    const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    const angleDelta = (from, to) => DetMath.atan2(DetMath.sin(to - from), DetMath.cos(to - from));
     for (let i = 12; i < a.ids.length; i++) {
         const id = a.ids[i],
             r = w.rocks[id],
@@ -1457,9 +1460,9 @@ function snakeWrapPoint(b, arc, axis, radial) {
     const { p, dx, dy, L, base, dz, len3 } = b,
         rad = base * radial;
     return {
-        x: p.x - (dy / L) * Math.cos(arc) * rad + (dx / len3) * axis,
-        y: p.y + (dx / L) * Math.cos(arc) * rad + (dy / len3) * axis,
-        z: p.z + Math.sin(arc) * rad * 0.65 + rad * 0.45 + (dz / len3) * axis,
+        x: p.x - (dy / L) * DetMath.cos(arc) * rad + (dx / len3) * axis,
+        y: p.y + (dx / L) * DetMath.cos(arc) * rad + (dy / len3) * axis,
+        z: p.z + DetMath.sin(arc) * rad * 0.65 + rad * 0.45 + (dz / len3) * axis,
     };
 }
 // Inverse of the authoritative root-local socket transform. Pending
@@ -1468,8 +1471,8 @@ function snakeWrapPoint(b, arc, axis, radial) {
 export function articulatedLocalOffset(a, p) {
     const q = a.form === 1 ? a.rig?.quadLoad : null,
         t = a.galleryPitch || 0,
-        c = Math.cos(t),
-        s = Math.sin(t),
+        c = DetMath.cos(t),
+        s = DetMath.sin(t),
         dx = p.x - a.x - (q?.x ?? 0),
         dy = p.y - a.y - (q?.y ?? 0),
         dz = p.z - a.z - (q?.z ?? 0),
@@ -1572,21 +1575,21 @@ export function rigSocket(a, i, special) {
     if (a.form === 1) {
         const rank = Math.floor(j / 12),
             spread = Math.sqrt(rank) * 3;
-        side = Math.sin(ang) * (role === 8 ? 3 : 8) * k + Math.sin(ang) * spread;
+        side = DetMath.sin(ang) * (role === 8 ? 3 : 8) * k + DetMath.sin(ang) * spread;
         fore =
             (role === 1 ? -23 : role === 8 ? 28 : role === 12 ? -1 : role === 11 ? 0 : 20) * k +
-            Math.cos(ang) * (role === 8 ? 3 : 6) * k +
-            Math.cos(ang) * spread;
+            DetMath.cos(ang) * (role === 8 ? 3 : 6) * k +
+            DetMath.cos(ang) * spread;
         height =
             (role === 8 ? 29 : role === 1 ? 25 : role === 12 ? 30 : role === 11 ? 24 : 27) * k +
-            Math.sin(j * 0.9) * 2 * k;
+            DetMath.sin(j * 0.9) * 2 * k;
     } else {
         const front = role === REGION.CHEST,
             rank = Math.floor(j / 4),
             spread = rank ? Math.sqrt(rank) * 3.5 : 0;
-        side = Math.sin(ang) * (front ? 6 + spread : 14 + spread) * k;
-        fore = ((front ? 14 : -16) + Math.cos(ang) * (front ? 4 + spread : 9 + spread)) * k;
-        height = ((front ? 19 : 24) + Math.floor(rank / 3) * 3 + Math.sin(j * 0.7) * 4) * k;
+        side = DetMath.sin(ang) * (front ? 6 + spread : 14 + spread) * k;
+        fore = ((front ? 14 : -16) + DetMath.cos(ang) * (front ? 4 + spread : 9 + spread)) * k;
+        height = ((front ? 19 : 24) + Math.floor(rank / 3) * 3 + DetMath.sin(j * 0.7) * 4) * k;
     }
     return bodyPos(a, side, fore, height + (special ? 5 * k : 0));
 }
@@ -1635,19 +1638,19 @@ export function flatKneePlane(hip, foot, preferred, oldKnee, L, r, maxMove, clea
         A = rr * vz,
         B = rr * bz,
         amp = hypot(A, B),
-        alpha = Math.atan2(B, A);
+        alpha = DetMath.atan2(B, A);
     if (amp < 1e-8) return null;
     const point = (t) => ({
-        x: c.x + rr * (vx * Math.cos(t) + bx * Math.sin(t)),
-        y: c.y + rr * (vy * Math.cos(t) + by * Math.sin(t)),
-        z: c.z + rr * (vz * Math.cos(t) + bz * Math.sin(t)),
+        x: c.x + rr * (vx * DetMath.cos(t) + bx * DetMath.sin(t)),
+        y: c.y + rr * (vy * DetMath.cos(t) + by * DetMath.sin(t)),
+        z: c.z + rr * (vz * DetMath.cos(t) + bz * DetMath.sin(t)),
     });
     // Nearest actual crossing of the circle with the floor halfspace, then
     // nearby interior bends if the first boundary is obstructed by a solid.
     const threshold = Math.min(c.z + amp, r + 1e-6),
-        edge = Math.acos(clamp((threshold - c.z) / amp, -1, 1));
+        edge = DetMath.acos(clamp((threshold - c.z) / amp, -1, 1));
     const angles = [alpha - edge, alpha + edge, alpha, alpha - edge * 0.5, alpha + edge * 0.5]
-        .map((t) => Math.atan2(Math.sin(t), Math.cos(t)))
+        .map((t) => DetMath.atan2(DetMath.sin(t), DetMath.cos(t)))
         .sort((a, b) => Math.abs(a) - Math.abs(b));
     for (const t of angles) {
         const q = point(t);
@@ -2013,13 +2016,13 @@ export function snakeIntake(w, a, rock, geometry = null) {
     let tailPoint = null;
     const tail = segments.at(-1),
         prev = segments.length > 1 ? segments.at(-2) : a,
-        heading = Math.atan2(tail.y - prev.y, tail.x - prev.x),
+        heading = DetMath.atan2(tail.y - prev.y, tail.x - prev.x),
         spacing = a.rig?.spacing ?? 14 * k;
     if (n < 12) {
         for (const delta of [0, 0.22, -0.22, 0.44, -0.44, 0.65, -0.65, 0.78, -0.78]) {
             const ang = heading + delta,
-                px = tail.x + Math.cos(ang) * spacing,
-                py = tail.y + Math.sin(ang) * spacing,
+                px = tail.x + DetMath.cos(ang) * spacing,
+                py = tail.y + DetMath.sin(ang) * spacing,
                 floor = desiredFloor(w, a, px, py),
                 local = !!(floor && (floor.kind !== 'bank' || a.rig?.heightAware || a.groundZ < -0.001)),
                 p = local ? snakePoint(w, a, tail, ang, spacing, null, spacing, k, true) : { x: px, y: py, z: tail.z };

@@ -1,4 +1,12 @@
-import { assignRockPose, rockPoint, rockSpecial, setRockSlot, setRockOffset, setRockOffsetXYZ } from './rock-motion-columns.js';
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
+import {
+    assignRockPose,
+    rockPoint,
+    rockSpecial,
+    setRockSlot,
+    setRockOffset,
+    setRockOffsetXYZ,
+} from './rock-motion-columns.js';
 import { DT, timeRetain, timeTravel } from './time.js';
 import { clamp, coreRadius, scale } from './world-display-shared.js';
 import { applySnakeLossMetadata, recoverSnakeLoss } from './snake-loss-reflow.js';
@@ -34,7 +42,7 @@ export function finalizeOwnedPose(
     let unsettledSnake = false;
     const poseContinuous =
         (!a.poseReady && a.snakeReflow) ||
-        (a.poseReady && Math.hypot(a.prevX - a.poseCenterX, priorY - a.poseCenterY) < 80);
+        (a.poseReady && DetMath.hypot(a.prevX - a.poseCenterX, priorY - a.poseCenterY) < 80);
     // The ordinary dry pending solver cannot carry disconnected plates
     // across an inaccessible lower layer. Transfer the real unreachable
     // material to the existing loose-stone lifecycle without changing its
@@ -52,7 +60,7 @@ export function finalizeOwnedPose(
           })
         : null;
     if (!lossPose && !holdWalkingPose && !a.rigidChainStep && !a.rig?.holdAuthoredPose && !a.physicalFlat)
-        resolveSnakeWrapAngles(this, a, poseContinuous, Math.hypot(a.x - a.prevX, a.y - priorY));
+        resolveSnakeWrapAngles(this, a, poseContinuous, DetMath.hypot(a.x - a.prevX, a.y - priorY));
     const primaryReflow =
         !lossPose && poseContinuous && !holdWalkingPose && !a.rigidChainStep && !a.unifiedLocal && !a.physicalFlat
             ? this.snakePrimaryReflow(a, { x: a.prevX, y: priorY, z: priorZ })
@@ -114,18 +122,33 @@ export function finalizeOwnedPose(
                 : a.form === 1 || a.form === 2
                   ? legArmorParent(a, j)
                   : bipedParent(a, j);
-        if (this.rockMotion.offsetState[r.id] === 2 && (a.form === 1 || a.form === 2) && this.rockMotion.limb[r.id] >= 0) setRockOffset(this, r, null);
+        if (
+            this.rockMotion.offsetState[r.id] === 2 &&
+            (a.form === 1 || a.form === 2) &&
+            this.rockMotion.limb[r.id] >= 0
+        )
+            setRockOffset(this, r, null);
         if (flatPhysicalPose?.[r.id] && !holdWalkingPose) {
             assignRockPose(this, r, flatPhysicalPose[r.id]);
             setRockOffset(this, r, null);
         } else if (primaryReflow?.[j]) {
             const q = primaryReflow[j];
-            setRockOffsetXYZ(this, r,
+            setRockOffsetXYZ(
+                this,
+                r,
                 q.x - this.rockMotion.x[r.id],
                 q.y - this.rockMotion.y[r.id],
-                q.z - this.rockMotion.z[r.id]);
+                q.z - this.rockMotion.z[r.id],
+            );
 
-            if (Math.hypot(this.rockMotion.offsetX[r.id], this.rockMotion.offsetY[r.id], this.rockMotion.offsetZ[r.id]) < 0.12) setRockOffset(this, r, null);
+            if (
+                DetMath.hypot(
+                    this.rockMotion.offsetX[r.id],
+                    this.rockMotion.offsetY[r.id],
+                    this.rockMotion.offsetZ[r.id],
+                ) < 0.12
+            )
+                setRockOffset(this, r, null);
             else unsettledSnake = true;
             assignRockPose(this, r, q);
             if (this.rockMotion.offsetState[r.id] === 2) this.rockMotion.planted[r.id] = 0;
@@ -136,7 +159,14 @@ export function finalizeOwnedPose(
             this.rockMotion.offsetX[r.id] *= timeRetain(0.68);
             this.rockMotion.offsetY[r.id] *= timeRetain(0.68);
             this.rockMotion.offsetZ[r.id] *= timeRetain(0.68);
-            if (Math.hypot(this.rockMotion.offsetX[r.id], this.rockMotion.offsetY[r.id], this.rockMotion.offsetZ[r.id]) < 0.12) setRockOffset(this, r, null);
+            if (
+                DetMath.hypot(
+                    this.rockMotion.offsetX[r.id],
+                    this.rockMotion.offsetY[r.id],
+                    this.rockMotion.offsetZ[r.id],
+                ) < 0.12
+            )
+                setRockOffset(this, r, null);
         }
         // Retained physical stones cannot teleport when a socket changes role,
         // a hit resets gait, or a new mineral changes overall anatomy. Keep
@@ -153,7 +183,7 @@ export function finalizeOwnedPose(
                 parent = this.rocks[a.ids[parentIndex]],
                 oldParent = oldPrimary[parentIndex],
                 ideal = socket(a, j, rockSpecial(this, r)),
-                span = Math.hypot(
+                span = DetMath.hypot(
                     ideal.x - this.rockMotion.x[parent.id],
                     ideal.y - this.rockMotion.y[parent.id],
                     ideal.z - this.rockMotion.z[parent.id],
@@ -177,8 +207,8 @@ export function finalizeOwnedPose(
             const dx = this.rockMotion.x[r.id] - prior.x,
                 dy = this.rockMotion.y[r.id] - prior.y,
                 dz = this.rockMotion.z[r.id] - prior.z,
-                dist = Math.hypot(dx, dy, dz),
-                bodyTravel = Math.hypot(a.x - a.prevX, a.y - priorY),
+                dist = DetMath.hypot(dx, dy, dz),
+                bodyTravel = DetMath.hypot(a.x - a.prevX, a.y - priorY),
                 limit =
                     a.unifiedLocal && a.form === 3 && j < 12
                         ? timeTravel(12)
@@ -201,7 +231,7 @@ export function finalizeOwnedPose(
                 if (bodyContact && priorSize > 0) this.rockMotion.pieceSize[r.id] = priorSize;
             } else if (galleryPose.offsets?.has(r.id)) {
                 const offset = galleryPose.offsets.get(r.id);
-                setRockOffset(this, r, Math.hypot(offset.x, offset.y, offset.z) > 0.0001 ? offset : null);
+                setRockOffset(this, r, DetMath.hypot(offset.x, offset.y, offset.z) > 0.0001 ? offset : null);
             }
             // rigMetadata's foot origin and committed stone are the same here.
         } else if (holdWalkingPose) {

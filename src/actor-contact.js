@@ -1,10 +1,11 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { actualPieceSize, rockPoint, rockOwner } from './rock-motion-columns.js';
 import { BoundsIndex } from './gamekit/geometry.js';
 // Ordinary body contact uses the same real committed rock and heart sphere
 // geometry as movement, attachment and terrain. No aggregate body circle,
 // phantom limb, visual offset, or push through a solid.
 import { DT, timeTravel } from './time.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     EPS = 1e-6;
 const box = (a, b, r) => ({

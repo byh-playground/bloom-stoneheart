@@ -1,12 +1,13 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { DT, REFERENCE_TPS } from './time.js';
 import { ownerTopologyRevision } from './owner-id-table.js';
 const xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     finite = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z),
-    H = Math.hypot;
+    H = DetMath.hypot;
 // Preserve the authored magnetic stiffness (13+stage*.75, legacy .35
 // velocity blend), but remove its underdamped oscillation.  Critical
 // damping is analytic in elapsed seconds, not a frame-specific speed cap.
-export const magnetFrequency = (f) => Math.sqrt(-Math.log(0.65) * REFERENCE_TPS * f);
+export const magnetFrequency = (f) => Math.sqrt(-DetMath.log(0.65) * REFERENCE_TPS * f);
 export function receiverIdentity(a, s, r, motion = null) {
     const role = s.pending
         ? 'pending'
@@ -69,7 +70,7 @@ export function releaseMagnet(r, state = r.magnetArrival, motion = null) {
         (motion?.owner ? motion.owner[r.id] : r.owner) < 0 &&
         inward > 0
     ) {
-        const f = 1 - Math.exp(-2 * state.omega * DT),
+        const f = 1 - DetMath.exp(-2 * state.omega * DT),
             t = (inward * f) / d;
         if (motion) {
             motion.vx[r.id] -= dx * t;
@@ -137,7 +138,7 @@ export function advanceMagnetArrival(
                 : finite(anchorDelta)
                   ? { x: target.x - anchorDelta.x, y: target.y - anchorDelta.y, z: target.z - anchorDelta.z }
                   : xyz(target),
-        decay = Math.exp(-omega * dt),
+        decay = DetMath.exp(-omega * dt),
         targetVelocity = {},
         endVelocity = {};
     for (const k of ['x', 'y', 'z']) {

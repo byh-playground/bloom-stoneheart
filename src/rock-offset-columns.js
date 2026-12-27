@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { nativeRock } from './rock-native-identity.js';
 
 export function resetRockOffset(m, id) {
@@ -29,10 +30,10 @@ export function rockOffsetComponent(w, r, k) {
     return k === 'x' ? m.offsetX[id] : k === 'y' ? m.offsetY[id] : m.offsetZ[id];
 }
 export function rockOffsetMagnitude(w, r) {
-    if (!nativeRock(w, r)) return r?.offset ? Math.hypot(r.offset.x, r.offset.y, r.offset.z) : 0;
+    if (!nativeRock(w, r)) return r?.offset ? DetMath.hypot(r.offset.x, r.offset.y, r.offset.z) : 0;
     const m = w.rockMotion,
         id = r.id;
-    return m.offsetState[id] === 2 ? Math.hypot(m.offsetX[id], m.offsetY[id], m.offsetZ[id]) : 0;
+    return m.offsetState[id] === 2 ? DetMath.hypot(m.offsetX[id], m.offsetY[id], m.offsetZ[id]) : 0;
 }
 export function setRockOffsetXYZ(w, r, x, y, z) {
     if (!nativeRock(w, r)) {

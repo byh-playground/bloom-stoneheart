@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Valley, canLeap, forecastLeap } from '../../src/world.js';
+import { Valley, canLeap, forecastLeap, SIMULATION_VERSION } from '../../src/world.js';
 import { receiverIdentity } from '../../src/magnetic-arrival.js';
 import {
     actualContactReentry,
@@ -200,8 +200,9 @@ for (const form of [0, 1, 2, 3])
                 }
                 if (w.t === 410) {
                     assert.equal(canLeap(w.p), true, 'actual legal sacrifice');
-                    if (form === 2 || form === 3) {
+                    if (form === 2 || form === 3 || (form === 0 && SIMULATION_VERSION === 'stoneheart-math-1')) {
                         // The captured legacy heading crosses the actual tunnel wall.
+                        // Math-1 also changes form 0's actual arrival at the wall.
                         // Keep the exact original command, prove it atomically rejected,
                         // then use the independently verified ordinary east-facing choice.
                         const state = () => ({

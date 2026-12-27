@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import {
     rockPoint,
     assignRockPose,
@@ -11,7 +12,7 @@ import { idSlice, idFilter } from './owner-id-table.js';
 import { setPoseMotion, setLinearMotion, setPieceSize } from './rock-motion-columns.js';
 import { FORM, snakeSegmentFor, snakeWrapRole, rigSocket, rigMetadata, stoneRegion } from './rig.js';
 import { sphereOccupiesCylinder, linkOccupiesCylinder } from './vein-spawn-occupancy.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     TAU = Math.PI * 2,
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     dist = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -82,12 +83,12 @@ export function preflightInitialSnake(w, a, api, { allowRelocation = true } = {}
     const offsets = [{ x: 0, y: 0 }];
     if (allowRelocation)
         for (const r of [24, 48, 72, 96])
-            for (const d of dirs) offsets.push({ x: Math.cos(d) * r, y: Math.sin(d) * r });
+            for (const d of dirs) offsets.push({ x: DetMath.cos(d) * r, y: DetMath.sin(d) * r });
     for (const off of offsets)
         for (const d of dirs) {
             const angle = yaw + d,
-                fx = Math.cos(angle),
-                fy = Math.sin(angle),
+                fx = DetMath.cos(angle),
+                fy = DetMath.sin(angle),
                 x = origin.x + off.x,
                 y = origin.y + off.y,
                 z = 0,

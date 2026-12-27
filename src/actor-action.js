@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockSlot, rockSpecial } from './rock-motion-columns.js';
 import { DT, advanceReference, timeBlend } from './time.js';
 import { scale } from './world-display-shared.js';
@@ -16,7 +17,7 @@ export function advanceActorTimers(a, priorY, rollStoppedAtVein, TAU) {
         a.rollAngle += (nearest - a.rollAngle) * timeBlend(0.35);
         if (Math.abs(nearest - a.rollAngle) < 0.045) a.rollAngle = 0;
     }
-    a.step += Math.hypot(a.vx, a.vy) * DT;
+    a.step += DetMath.hypot(a.vx, a.vy) * DT;
     for (const k of ['cool', 'roll', 'rollCd', 'leapCd', 'hit', 'recover', 'grit', 'gritResist', 'evade'])
         if (a[k] > 0) a[k] = advanceReference(a[k]);
 }
@@ -66,7 +67,7 @@ function advanceCommittedWind(a) {
         const payload = this.rocks[a.throwId],
             moving =
                 payload &&
-                Math.hypot(this.rockMotion.poseVX[payload.id] || 0, this.rockMotion.poseVY[payload.id] || 0) > 18;
+                DetMath.hypot(this.rockMotion.poseVX[payload.id] || 0, this.rockMotion.poseVY[payload.id] || 0) > 18;
         // Release at the actual forward stroke, not an arbitrary timer
         // endpoint after a tail has already come to rest.
         const driving =
@@ -100,7 +101,7 @@ function beginActorWind(a, baseSocket) {
     if (a.form === 3) {
         const tx = a.attackX - this.rockMotion.x[r.id],
             ty = a.attackY - this.rockMotion.y[r.id],
-            m = Math.hypot(tx, ty) || 1;
+            m = DetMath.hypot(tx, ty) || 1;
         a.attackTailX = this.rockMotion.x[r.id];
         a.attackTailY = this.rockMotion.y[r.id];
         a.attackDirX = tx / m;

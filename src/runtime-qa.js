@@ -1,3 +1,4 @@
+import { SIMULATION_VERSION } from './simulation-contract.js';
 import { TPS } from './time.js';
 
 // These scans and records are diagnostic only; production has no telemetry
@@ -41,7 +42,7 @@ function actorWitness(w) {
 export class RuntimeDiagnostics {
     constructor(io, seed, form, gallery, reef) {
         this.io = io;
-        this.init = { seed, form, gallery, reef, tps: TPS };
+        this.init = { seed, form, gallery, reef, tps: TPS, simulationVersion: SIMULATION_VERSION };
         this.seq = 0;
         this.batch = [];
         this.commands = [];

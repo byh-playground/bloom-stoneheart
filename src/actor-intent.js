@@ -1,10 +1,20 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { countSupportIds } from './owner-id-table.js';
-import { rockPoint, rockX, rockY, rockOwner, rockSpecial, rockSpent, rockShot, rockGrace } from './rock-motion-columns.js';
+import {
+    rockPoint,
+    rockX,
+    rockY,
+    rockOwner,
+    rockSpecial,
+    rockSpent,
+    rockShot,
+    rockGrace,
+} from './rock-motion-columns.js';
 import { TPS, referenceTick, tickDeadline } from './time.js';
 import { footSlots } from './rig.js';
 import { faultRouteIntent, nativeFaultRouteContext } from './fault-route-ai.js';
 import { combatIntent } from './combat-intent.js';
-const dRock = (w, r, p) => Math.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y);
+const dRock = (w, r, p) => DetMath.hypot(rockX(w, r) - p.x, rockY(w, r) - p.y);
 // Existing authored/player/AI goal choice. Changes only current actor intent;
 // actual route, leap and evade mutations remain in the original order.
 function selectActorIntent(
@@ -178,8 +188,8 @@ function selectActorIntent(
                     a.chargeGoal = safe
                         ? { x: safe.x, y: safe.y }
                         : {
-                              x: a.x + Math.cos(referenceTick(this.t) * 0.031 + a.id) * 130,
-                              y: a.y + Math.sin(referenceTick(this.t) * 0.031 + a.id) * 130,
+                              x: a.x + DetMath.cos(referenceTick(this.t) * 0.031 + a.id) * 130,
+                              y: a.y + DetMath.sin(referenceTick(this.t) * 0.031 + a.id) * 130,
                           };
                     a.chargeUntil = tickDeadline(this.t, 70);
                 }
@@ -205,8 +215,8 @@ function selectActorIntent(
             }
             if (!goal)
                 goal = {
-                    x: home.x + Math.sin(referenceTick(this.t) * 0.007 + a.id) * 88,
-                    y: home.y + Math.cos(referenceTick(this.t) * 0.006 + a.id) * 65,
+                    x: home.x + DetMath.sin(referenceTick(this.t) * 0.007 + a.id) * 88,
+                    y: home.y + DetMath.cos(referenceTick(this.t) * 0.006 + a.id) * 65,
                 };
             if (a.territorial) {
                 const len = d(goal, home),
@@ -262,8 +272,8 @@ function steerClearance(a, out, radius) {
             probe = rr + 65;
         let pick = null;
         for (const ang of [0, 0.43, -0.43, 0.83, -0.83, 1.3, -1.3, 1.72, -1.72, 2.3, -2.3]) {
-            const ca = Math.cos(ang),
-                sa = Math.sin(ang),
+            const ca = DetMath.cos(ang),
+                sa = DetMath.sin(ang),
                 ux = mx * ca - my * sa,
                 uy = mx * sa + my * ca,
                 px = a.x + ux * probe,
@@ -272,8 +282,8 @@ function steerClearance(a, out, radius) {
                 (o) =>
                     !o.broken &&
                     (!o.kind || a.mass < o.need) &&
-                    Math.hypot(px - o.x, py - o.y) < rr + o.r + 4 &&
-                    Math.hypot(px - o.x, py - o.y) < Math.hypot(a.x - o.x, a.y - o.y),
+                    DetMath.hypot(px - o.x, py - o.y) < rr + o.r + 4 &&
+                    DetMath.hypot(px - o.x, py - o.y) < DetMath.hypot(a.x - o.x, a.y - o.y),
             );
             if (open) {
                 pick = [ux, uy];
@@ -292,7 +302,7 @@ export function resolveActorIntent(a, p, out, api) {
     steerClearance.call(this, a, out, api.radius);
     let { mx, my } = out;
     if ((mx || my) && !a.roll && !a.rollAngle && !a.air) {
-        const m = Math.max(1, Math.hypot(mx, my));
+        const m = Math.max(1, DetMath.hypot(mx, my));
         mx /= m;
         my /= m;
         a.fx = mx;

@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint } from './rock-motion-columns.js';
 import {
     ARTICULATED_RECEIVER_ARRIVAL,
@@ -168,7 +169,7 @@ function collectMagneticProposals({
         if (
             !!this.rockMotion.spent[r.id] &&
             this.rockMotion.z[r.id] <= rg + Math.max(3, this.rockMotion.spentSize[r.id] * 0.456) &&
-            Math.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id]) < 0.15 &&
+            DetMath.hypot(this.rockMotion.vx[r.id], this.rockMotion.vy[r.id]) < 0.15 &&
             Math.abs(this.rockMotion.vz[r.id]) < 0.15 &&
             (this.phase !== 1 || rampRockAcceleration(this, r, rockFloor) === 0) &&
             !(rockFluid?.ratio > 1)
@@ -215,7 +216,7 @@ function collectMagneticProposals({
                         waterAt(this, this.rockMotion.x[r.id], this.rockMotion.y[r.id], this.rockMotion.z[r.id]))
                 ) {
                     const h = a.ids.length ? heartPose(a) : { x: a.x, y: a.y, z: a.z + coreRadius(a) };
-                    e = Math.hypot(
+                    e = DetMath.hypot(
                         this.rockMotion.x[r.id] - h.x,
                         this.rockMotion.y[r.id] - h.y,
                         this.rockMotion.z[r.id] - h.z,
@@ -225,7 +226,7 @@ function collectMagneticProposals({
                             const p = this.rocks[id];
                             e = Math.min(
                                 e,
-                                Math.hypot(
+                                DetMath.hypot(
                                     this.rockMotion.x[r.id] - this.rockMotion.x[p.id],
                                     this.rockMotion.y[r.id] - this.rockMotion.y[p.id],
                                     this.rockMotion.z[r.id] - this.rockMotion.z[p.id],
@@ -312,7 +313,7 @@ function collectMagneticProposals({
                 // mineral. Preserve a currently valid reservation over a newcomer.
                 const key = receiverIdentity(to, pickup, r, this.rockMotion),
                     continuing = this.rockMotion.claim[r.id] === to.id && r.magnetArrival?.key === key,
-                    distance = Math.hypot(
+                    distance = DetMath.hypot(
                         pickup.x - this.rockMotion.x[r.id],
                         pickup.y - this.rockMotion.y[r.id],
                         pickup.z - this.rockMotion.z[r.id],
@@ -433,7 +434,7 @@ function integrateLooseProposals({
             magnetic &&
             rockFluid?.immersion > 0 &&
             (pickup?.articulatedReceiver || pickup?.insertion || (pickup?.wrap && usesGalleryShellJoint(this, to))) &&
-            Math.hypot(
+            DetMath.hypot(
                 pickup.x - this.rockMotion.x[r.id],
                 pickup.y - this.rockMotion.y[r.id],
                 pickup.z - this.rockMotion.z[r.id],
@@ -464,7 +465,10 @@ function integrateLooseProposals({
                     ex = preFluidEnd.vx - magnetic.endVelocity.vx,
                     ey = preFluidEnd.vy - magnetic.endVelocity.vy,
                     ez = preFluidEnd.vz - magnetic.endVelocity.vz,
-                    f = Math.min(1, timeTravel(35) / (Math.max(Math.hypot(dx, dy, dz), Math.hypot(ex, ey, ez)) || 1));
+                    f = Math.min(
+                        1,
+                        timeTravel(35) / (Math.max(DetMath.hypot(dx, dy, dz), DetMath.hypot(ex, ey, ez)) || 1),
+                    );
                 this.rockMotion.vx[r.id] += dx * f;
                 this.rockMotion.vy[r.id] += dy * f;
                 this.rockMotion.vz[r.id] += dz * f;
@@ -481,14 +485,14 @@ function integrateLooseProposals({
             const dx = pickup.x - this.rockMotion.x[r.id],
                 dy = pickup.y - this.rockMotion.y[r.id],
                 dz = pickup.z - this.rockMotion.z[r.id],
-                L = Math.hypot(dx, dy, dz);
+                L = DetMath.hypot(dx, dy, dz);
             // Terminal magnetic capture is a bounded velocity correction, never a position snap.
             // The same swept physical arrival and link validation still decide ownership.
             if (L <= 6) {
                 const ux = dx / DT - this.rockMotion.vx[r.id],
                     uy = dy / DT - this.rockMotion.vy[r.id],
                     uz = dz / DT - this.rockMotion.vz[r.id],
-                    c = Math.hypot(ux, uy, uz),
+                    c = DetMath.hypot(ux, uy, uz),
                     s = Math.min(1, timeTravel(35) / (c || 1));
                 this.rockMotion.vx[r.id] += ux * s;
                 this.rockMotion.vy[r.id] += uy * s;
@@ -524,8 +528,8 @@ function integrateLooseProposals({
                         v.state &&
                         this.rockMotion.z[r.id] >= v.base &&
                         this.rockMotion.z[r.id] < v.height + 3 &&
-                        Math.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) < v.size + 3 &&
-                        Math.hypot(start.x - v.x, start.y - v.y) >= v.size + 3
+                        DetMath.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) < v.size + 3 &&
+                        DetMath.hypot(start.x - v.x, start.y - v.y) >= v.size + 3
                     ) {
                         this.rockMotion.x[r.id] = start.x;
                         this.rockMotion.y[r.id] = start.y;

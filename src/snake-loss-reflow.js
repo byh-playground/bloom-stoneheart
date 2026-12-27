@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { idSlice, idFilter } from './owner-id-table.js';
 import {
     actualPieceSize,
@@ -23,11 +24,11 @@ import { faultAt, canAttractWorld } from './fault-site.js';
 // by compacting the inventory array. Ordinary dry only; existing wet system
 // remains untouched until this physical transition is verified.
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep, flatPoint } from './authored-flat-transaction.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     D = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z),
     mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }),
-    bend = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    bend = (x) => DetMath.atan2(DetMath.sin(x), DetMath.cos(x));
 export function beginSnakeLoss(w, a, partSize) {
     if (
         a.snakeLoss ||
@@ -205,9 +206,12 @@ function targetPose(w, a, api, solids, heading) {
     for (let i = 0; i < n; i++) {
         const parent = i ? parts[i - 1] : root,
             actual = rockPoint(w, w.rocks[a.ids[i]]),
-            want = Math.atan2(actual.y - parent.y, actual.x - parent.x),
+            want = DetMath.atan2(actual.y - parent.y, actual.x - parent.x),
             base = i
-                ? Math.atan2(parent.y - (i > 1 ? parts[i - 2].y : root.y), parent.x - (i > 1 ? parts[i - 2].x : root.x))
+                ? DetMath.atan2(
+                      parent.y - (i > 1 ? parts[i - 2].y : root.y),
+                      parent.x - (i > 1 ? parts[i - 2].x : root.x),
+                  )
                 : heading;
         const turn = i ? 0.78 : 0.85,
             desired = base + Math.max(-turn, Math.min(turn, bend(want - base))),
@@ -373,8 +377,8 @@ function detourPending(w, a, old, target, solids, maxMove, actorContact) {
                         dy = p.y - v.y,
                         len = H(dx, dy);
                     if (len < 1e-8) continue;
-                    const theta = Math.atan2(dy, dx),
-                        want = Math.atan2(goal.y - v.y, goal.x - v.x),
+                    const theta = DetMath.atan2(dy, dx),
+                        want = DetMath.atan2(goal.y - v.y, goal.x - v.x),
                         sign = bend(want - theta) >= 0 ? 1 : -1;
                     const nx = dx / len,
                         ny = dy / len;
@@ -420,7 +424,7 @@ export function recoverSnakeLoss(w, a, api) {
     }
     const solids = authoredFlatSolids(w),
         first = rockPoint(w, w.rocks[a.ids[0]]),
-        heading = Math.atan2(first.y - a.y, first.x - a.x),
+        heading = DetMath.atan2(first.y - a.y, first.x - a.x),
         old = new Map(Array.from(a.ids, (id) => [id, { p: rockPoint(w, w.rocks[id]), size: pending.parts[id].size }]));
     let fallback = null,
         actorFallback = null;
@@ -553,7 +557,7 @@ export function pendingSnakePickup(w, a, rock, freeRank) {
             },
             rad = w.ownedPartRadius(proxy, rock.id, n),
             pr = w.ownedPartRadius(a, parent.id, a.ids.indexOf(parent.id)),
-            heading = Math.atan2(point.y - parent.y, point.x - parent.x);
+            heading = DetMath.atan2(point.y - parent.y, point.x - parent.x);
         for (const angle of [
             heading,
             heading + 0.52,
@@ -564,8 +568,8 @@ export function pendingSnakePickup(w, a, rock, freeRank) {
         ]) {
             const span = pr + rad,
                 q = {
-                    x: parent.x + Math.cos(angle) * span,
-                    y: parent.y + Math.sin(angle) * span,
+                    x: parent.x + DetMath.cos(angle) * span,
+                    y: parent.y + DetMath.sin(angle) * span,
                     z: Math.max(parent.z, rad),
                 };
             if (flatSphereSweep(w, q, q, rad, solids))

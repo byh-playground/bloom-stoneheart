@@ -1,6 +1,6 @@
 # 초기 공개 작업 인계
 
-현재 공개 제품은 0.235.0이며, 초기 v405 이후 DPR 보정과 구조 정리 PR을 반영했다. 실제 커밋 SHA는 매 빌드의 `release/browser/build.json`으로 기록한다. 예전 v361b/v369 인계 내용은 역사적 기록이다.
+기존 공개 제품은 0.235.0이며, 초기 v405 이후 DPR 보정과 구조 정리 PR을 반영했다. 실제 커밋 SHA는 매 빌드의 `release/browser/build.json`으로 기록한다. 예전 v361b/v369 인계 내용은 역사적 기록이다.
 
 ## Worker 런타임 경계
 
@@ -9,7 +9,7 @@
 - `runtime-frame.js`: 이전/현재 packed buffer와 frame boundary, 전송 실패 포함 일관된 flush.
 - `runtime-qa.js`: 명시적 diagnostics일 때만 batch/hash/telemetry. 일반 실행에서 QA 객체·스캔·메시지를 만들지 않는다.
 
-동일 런타임 실제 기록 2,440틱/197개 입력, 2,299 accepted frame pair/2,442 attempts(143 drops), 1,311 events/QA messages, 전체 채널 순서 3,754개, clock reads13,082 정확히 동일. 이 수치는 실제 지연/성능 개선을 주장하지 않는 deterministic transport correctness이다. 새 역할은 scheduler-only이며 simulation authority import closure에 들어오지 않는다.
+기존 0.235.0 transport 분리의 동일 런타임 실제 기록 2,440틱/197개 입력, 2,299 accepted frame pair/2,442 attempts(143 drops), 1,311 events/QA messages, 전체 채널 순서 3,754개, clock reads13,082 정확히 동일. 이 수치는 실제 지연/성능 개선을 주장하지 않는 deterministic transport correctness이다. 새 역할은 scheduler-only이며 simulation authority import closure에 들어오지 않는다.
 
 ## 이어서 작업하는 순서
 
@@ -20,3 +20,5 @@
 5. 남은 과제는 실제 전체 관절 접촉과 거미/사족 이동 반응, 개인 기기 성능, 구조적 린트다. 게임 규칙/물리 범위가 달라지는 개선은 독립 검수하고 기존의 승인된 광물/소유권/입력/도약 계약을 유지한다.
 
 [현재 준비 상태](current-readiness.md) · [초기 공개 범위](RELEASE-PREVIEW.md) · [런타임 및 시험 계약](TEST-AND-RUNTIME-HANDOFF.md)
+
+0.236.0 GameKit 0.82.0은 권위 `stoneheart-math-1` 호환성 경계이다. 기존 불변 제품 기록을 새 수치 계열의 상태 hash로 재해석하지 않는다. 새 권위 init/진단 identity 및 현행·역사 시험을 [GameKit provenance](gamekit-provenance.md)에서 확인한다.

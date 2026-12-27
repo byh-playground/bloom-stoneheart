@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockX, rockY, rockZ, rockPoint, rockOwner, rockKind, rockSpecial } from './rock-motion-columns.js';
 import { idSlice, idFilter } from './owner-id-table.js';
 import { timeTravel, timeBlend } from './time.js';
@@ -5,7 +6,7 @@ import { exactNativeTerrainKey, sameNativeValues, exactNativeValue } from './nat
 import { faultAt } from './fault-site.js';
 import { pointCylinderDistance, linkOccupiesCylinder } from './vein-spawn-occupancy.js';
 import { cylinder, physicalSnakeContact } from './snake-contact-solver.js';
-const H = Math.hypot,
+const H = DetMath.hypot,
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     dist = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z),
     mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
@@ -41,9 +42,9 @@ export function ordinaryFlatHandoffEligible(w, a, physicalReady, n, rootX, rootY
     if (a.physicalFlat && !g.flatHandoffRecovery) return eligible;
     const first = rockPoint(w, w.rocks[a.ids[0]]),
         second = rockPoint(w, w.rocks[a.ids[1]]),
-        h0 = Math.atan2(first.y - rootY, first.x - rootX),
-        h1 = Math.atan2(second.y - first.y, second.x - first.x),
-        bend = Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)));
+        h0 = DetMath.atan2(first.y - rootY, first.x - rootX),
+        h1 = DetMath.atan2(second.y - first.y, second.x - first.x),
+        bend = Math.abs(DetMath.atan2(DetMath.sin(h1 - h0), DetMath.cos(h1 - h0)));
     // Same actual committed primary radius and the existing flat sphere skin.
     // The flat second-joint candidate limit is .78 rad, not a new bend rule.
     const ids = idSlice(a.ids, 0, n),
@@ -187,7 +188,7 @@ export function flatPoint(parent, angle, spacing, z) {
     const dz = z - parent.z;
     if (Math.abs(dz) >= spacing) return null;
     const h = Math.sqrt(spacing * spacing - dz * dz);
-    return { x: parent.x + Math.cos(angle) * h, y: parent.y + Math.sin(angle) * h, z };
+    return { x: parent.x + DetMath.cos(angle) * h, y: parent.y + DetMath.sin(angle) * h, z };
 }
 function cylinderNormal(p, v) {
     const dx = p.x - v.x,

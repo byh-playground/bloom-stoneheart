@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { RockMotionColumns, nativeRock } from './rock-motion-columns.js';
 import { faultBoundsAtY, inFault, faultAt } from './fault-site.js';
 export const LOOSE_RADIUS = 3;
@@ -16,7 +17,7 @@ export function resolveLooseBank(w, r, start, before, from) {
         const tangent = faultBoundsAtY(f, ry + 0.5)[side] - faultBoundsAtY(f, ry - 0.5)[side];
         let nx = sign,
             ny = -sign * tangent;
-        const len = Math.hypot(nx, ny);
+        const len = DetMath.hypot(nx, ny);
         nx /= len;
         ny /= len;
         const x = b[side] - sign * LOOSE_RADIUS,
@@ -131,43 +132,46 @@ class DensePackScratch {
         this.identity[r.id] = r;
     }
 }
-const touching2 = (LOOSE_RADIUS * 2) ** 2;
+const touching2 = DetMath.pow(LOOSE_RADIUS * 2, 2);
 function normal(a, b, dx, dy, dz) {
     let x = dx,
         y = dy,
         z = dz,
-        L = Math.hypot(x, y, z);
+        L = DetMath.hypot(x, y, z);
     if (L < 1e-7) {
         const angle = ((a.serial * 0.754877666 + b.serial * 0.569840291) % 1) * Math.PI * 2;
-        x = Math.cos(angle);
-        y = Math.sin(angle);
+        x = DetMath.cos(angle);
+        y = DetMath.sin(angle);
         z = 0;
         L = 1;
     }
-    return { x: x / L, y: y / L, z: z / L, d: Math.hypot(dx, dy, dz) };
+    return { x: x / L, y: y / L, z: z / L, d: DetMath.hypot(dx, dy, dz) };
 }
 function cylinderDepth(x, y, z, v) {
-    const h = Math.hypot(x - v.x, y - v.y) - v.size,
+    const h = DetMath.hypot(x - v.x, y - v.y) - v.size,
         vert = Math.max(v.base - z, z - v.top);
-    return Math.max(0, LOOSE_RADIUS - (Math.hypot(Math.max(0, h), Math.max(0, vert)) + Math.min(Math.max(h, vert), 0)));
+    return Math.max(
+        0,
+        LOOSE_RADIUS - (DetMath.hypot(Math.max(0, h), Math.max(0, vert)) + Math.min(Math.max(h, vert), 0)),
+    );
 }
 function translated(w, rx, ry, rz, x, y, z, span) {
     const before = w.groundSupportAt(rx, ry, rz),
         floor = w.groundSupportAt(x, y, Math.max(rz, z));
     if (x < 35 || y < 27 || x > w.width - 35 || y > w.height - 27) return null;
     if (z < floor.z + LOOSE_RADIUS) z = floor.z + LOOSE_RADIUS;
-    if (Math.hypot(x - rx, y - ry, z - rz) > span + 0.05) return null;
+    if (DetMath.hypot(x - rx, y - ry, z - rz) > span + 0.05) return null;
     if (before.kind !== 'bank' && !faultAt(w, x, y) && z < LOOSE_RADIUS) return null;
     // Actual obstacles in the loose-rock integration; no new wall or vein
     // immunity. Do not increase penetration if a previously released stone
     // starts inside a solid.
     for (const o of w.barriers) {
-        if (o.broken || Math.hypot(x - o.x, y - o.y) > o.r + LOOSE_RADIUS) continue;
+        if (o.broken || DetMath.hypot(x - o.x, y - o.y) > o.r + LOOSE_RADIUS) continue;
         const v = { x: o.x, y: o.y, size: o.r, base: 0, top: o.r * (o.kind ? 0.52 : 0.68) + 5 };
         if (cylinderDepth(x, y, z, v) > cylinderDepth(rx, ry, rz, v) + 0.001) return null;
     }
     for (const v of w.veins)
-        if (v.support && v.state && Math.hypot(x - v.x, y - v.y) < v.size + LOOSE_RADIUS) {
+        if (v.support && v.state && DetMath.hypot(x - v.x, y - v.y) < v.size + LOOSE_RADIUS) {
             const q = { ...v, top: v.height };
             if (cylinderDepth(x, y, z, q) > cylinderDepth(rx, ry, rz, q) + 0.001) return null;
         }

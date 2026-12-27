@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { W, H, coreRadius } from './world-display-shared.js';
 import { faultAt } from './fault-site.js';
 import { referenceTick } from './time.js';
@@ -46,7 +47,7 @@ function flatTunnelRecoveryDomain(w, p, r) {
 }
 const barrierActive = (b, z) => !b.broken && z <= b.r * (b.kind ? 0.52 : 0.68) + 5;
 const veinActive = (v, z) => v.state && z < v.height;
-const gap = (p, o, r) => Math.hypot(p.x - o.x, p.y - o.y) - o.size - r;
+const gap = (p, o, r) => DetMath.hypot(p.x - o.x, p.y - o.y) - o.size - r;
 function activeCircles(w, z) {
     const out = [];
     for (const b of w.barriers) if (barrierActive(b, z)) out.push({ x: b.x, y: b.y, size: b.r });
@@ -56,8 +57,10 @@ function activeCircles(w, z) {
 // Existing center occupancy rules, not a new collider or a new terrain surface.
 export function bareCoreCirclesClear(w, p, r) {
     return (
-        !w.barriers.some((b) => barrierActive(b, p.z) && Math.hypot(p.x - b.x, p.y - b.y) < b.r + r - insideEpsilon) &&
-        !w.veins.some((v) => veinActive(v, p.z) && Math.hypot(p.x - v.x, p.y - v.y) < v.size + r - insideEpsilon)
+        !w.barriers.some(
+            (b) => barrierActive(b, p.z) && DetMath.hypot(p.x - b.x, p.y - b.y) < b.r + r - insideEpsilon,
+        ) &&
+        !w.veins.some((v) => veinActive(v, p.z) && DetMath.hypot(p.x - v.x, p.y - v.y) < v.size + r - insideEpsilon)
     );
 }
 function minSegmentGap(from, to, o, r) {
@@ -104,7 +107,7 @@ export function prepareBareCoreRecovery(w, a, out, r) {
         tunnelGap(from, r) < -insideEpsilon;
     if (!tunnel && (!inDrySurface(w, from, r) || bareCoreCirclesClear(w, from, r))) return null;
     const requested = out.requestedStep,
-        budget = Math.hypot(requested.x, requested.y);
+        budget = DetMath.hypot(requested.x, requested.y);
     const rows = activeCircles(w, a.z),
         oldRows = activeCircles(w, from.z);
     // A real vertical activation/deactivation is a distinct collision problem,
@@ -134,7 +137,7 @@ export function bareCoreRecoveryLegal(w, c, to) {
     const { from, r, rows, budget, mx, my } = c,
         dx = to.x - from.x,
         dy = to.y - from.y;
-    if (Math.hypot(dx, dy) > budget + 1e-8 || dx * mx + dy * my <= 0) return false;
+    if (DetMath.hypot(dx, dy) > budget + 1e-8 || dx * mx + dy * my <= 0) return false;
     const live = activeCircles(w, to.z);
     if (
         live.length !== rows.length ||
@@ -169,7 +172,7 @@ export function chooseBareCoreRecovery(w, c, accept) {
             continue;
         const dx = from.x - o.x,
             dy = from.y - o.y,
-            l = Math.hypot(dx, dy);
+            l = DetMath.hypot(dx, dy);
         if (!l) continue;
         const nx = dx / l,
             ny = dy / l,

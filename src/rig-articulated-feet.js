@@ -1,3 +1,4 @@
+import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { countSupportIds } from './owner-id-table.js';
 import { rockOwner, rockPlanted, rockPoint, rockSpecial, rockX, rockY, rockZ } from './rock-motion-columns.js';
 import { REF_TICK, timeTravel } from './time.js';
@@ -176,22 +177,22 @@ export function updateArticulatedFeet(w, a, dx, dy, holdFeet, distance, k, g, fl
             if (!f.attackFrom) f.attackFrom = { ...f.p };
             const kick = a.form === 1 ? quadKickPhase(a.wind) : null,
                 t = kick?.t ?? clamp((12 - a.wind) / 12, 0, 1),
-                reachDir = Math.atan2(a.attackY - h.hip.y, a.attackX - h.hip.x),
+                reachDir = DetMath.atan2(a.attackY - h.hip.y, a.attackX - h.hip.x),
                 stroke = kick
                     ? kick.pull
                     : t < 0.42
-                      ? -Math.sin(((t / 0.42) * Math.PI) / 2)
-                      : -1 + 2 * Math.sin((((t - 0.42) / 0.58) * Math.PI) / 2),
+                      ? -DetMath.sin(((t / 0.42) * Math.PI) / 2)
+                      : -1 + 2 * DetMath.sin((((t - 0.42) / 0.58) * Math.PI) / 2),
                 wanted = {
                     x:
                         h.foot.x +
-                        Math.cos(reachDir) * stroke * 18 * k +
-                        (a.form === 2 ? -Math.sin(reachDir) * Math.sin(Math.PI * t) * 12 * k : 0),
+                        DetMath.cos(reachDir) * stroke * 18 * k +
+                        (a.form === 2 ? -DetMath.sin(reachDir) * DetMath.sin(Math.PI * t) * 12 * k : 0),
                     y:
                         h.foot.y +
-                        Math.sin(reachDir) * stroke * 18 * k +
-                        (a.form === 2 ? Math.cos(reachDir) * Math.sin(Math.PI * t) * 12 * k : 0),
-                    z: h.foot.z + (kick ? kick.lift * 10 : Math.sin(Math.PI * t) * 16) * k,
+                        DetMath.sin(reachDir) * stroke * 18 * k +
+                        (a.form === 2 ? DetMath.cos(reachDir) * DetMath.sin(Math.PI * t) * 12 * k : 0),
+                    z: h.foot.z + (kick ? kick.lift * 10 : DetMath.sin(Math.PI * t) * 16) * k,
                 },
                 rr = hypot(wanted.x - h.hip.x, wanted.y - h.hip.y, wanted.z - h.hip.z),
                 ratio = Math.min(1, max / (rr || 1)),
@@ -226,7 +227,7 @@ export function updateArticulatedFeet(w, a, dx, dy, holdFeet, distance, k, g, fl
                           localHeight(w, a, s.to.x, s.to.y) != null)
                           ? s.from.z + (s.to.z - s.from.z) * u
                           : h.foot.z) +
-                      Math.sin(Math.PI * t) * 10 * k,
+                      DetMath.sin(Math.PI * t) * 10 * k,
             };
             if (w.veinPartSweep?.(f.p, next, 5 * k)) {
                 // Genuine foot obstruction: choose a reachable new landing
@@ -380,11 +381,11 @@ export function updateArticulatedFeet(w, a, dx, dy, holdFeet, distance, k, g, fl
                 const nx = knee.x - cx,
                     ny = knee.y - cy,
                     nz = knee.z - cz;
-                const want = Math.atan2(nx * bx + ny * by + nz * bz, nx * vx + ny * vy + nz * vz);
+                const want = DetMath.atan2(nx * bx + ny * by + nz * bz, nx * vx + ny * vy + nz * vz);
                 const point = (theta) => ({
-                    x: cx + rr * (vx * Math.cos(theta) + bx * Math.sin(theta)),
-                    y: cy + rr * (vy * Math.cos(theta) + by * Math.sin(theta)),
-                    z: cz + rr * (vz * Math.cos(theta) + bz * Math.sin(theta)),
+                    x: cx + rr * (vx * DetMath.cos(theta) + bx * DetMath.sin(theta)),
+                    y: cy + rr * (vy * DetMath.cos(theta) + by * DetMath.sin(theta)),
+                    z: cz + rr * (vz * DetMath.cos(theta) + bz * DetMath.sin(theta)),
                 });
                 const step = clamp(want, -0.45, 0.45);
                 const options = [step, 0, 0.22, -0.22, 0.45, -0.45].map(point);
@@ -396,10 +397,10 @@ export function updateArticulatedFeet(w, a, dx, dy, holdFeet, distance, k, g, fl
                         B = rr * bz,
                         amp = hypot(A, B);
                     if (amp > 1e-8) {
-                        const v = Math.atan2(B, A),
-                            e = Math.acos(clamp((h.hip.z - cz) / amp, -1, 1));
+                        const v = DetMath.atan2(B, A),
+                            e = DetMath.acos(clamp((h.hip.z - cz) / amp, -1, 1));
                         for (const t of [v - e, v + e]
-                            .map((t) => Math.atan2(Math.sin(t), Math.cos(t)))
+                            .map((t) => DetMath.atan2(DetMath.sin(t), DetMath.cos(t)))
                             .sort((a, b) => Math.abs(a) - Math.abs(b)))
                             if (Math.abs(t) <= 0.45 + 1e-8) options.push(point(t));
                     }
