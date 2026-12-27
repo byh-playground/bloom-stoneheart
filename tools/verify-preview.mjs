@@ -14,13 +14,20 @@ const historicalHashes = {
 const historicalAttachmentHashes = {
     'current/attachment-lifecycle.test.mjs': '8dd5d91df6242af977b0b50e475a150fcbb4562cc9e581122182d20b2728be79',
 };
+const historicalAimCoverageHashes = {
+    'current/behavior-spider-strafe.test.mjs': '4c6834259f6018cf798ae219d4ee1ccc4145152ed2f08c6e452c61fe7a7d1283',
+};
 const attachmentFixtureHash = 'b670e0a8e334136627b3cc4d2b6e816acbecfc54f6d9cd446fbe9205621da7aa';
 const baselineHashes = {
     'current/bare-core-tube-clearance.test.mjs': 'fb16b6e209bd080743857118efeca94050fa23e85dc4e07a8cd5e3dc8b708211',
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
     'current/behavior-dry-motion.test.mjs': 'a32c2573e33fee2f93f428a322a640edcb88f40b16b58a163cc4b93f1fa4832b',
-    'current/behavior-spider-strafe.test.mjs': '4c6834259f6018cf798ae219d4ee1ccc4145152ed2f08c6e452c61fe7a7d1283',
+    'current/behavior-spider-strafe-current.test.mjs':
+        'a5645b8462a2a9f2f92ab9b2f2bfeb429079e2d76acf0b9f31841559a9a57945',
 };
+const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
+const currentAimName =
+    'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
 const currentAttachmentFile = 'current/attachment-lifecycle-tube.test.mjs';
 const currentAttachmentHash = 'db3d6250449de403fa6379cfa4d041334780c6f83a63fc88090e3600cab3f62f';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
@@ -69,16 +76,6 @@ const known = [
         [],
         'deepStrictEqual',
     ],
-    [
-        'current/behavior-spider-strafe.test.mjs',
-        'OPEN coverage: same real spider fixture must exercise aimed movement in both commanded lateral directions',
-        325,
-        12,
-        'fixture has no eligible enemy during second command; not evidence of sustained aim or steering failure',
-        false,
-        true,
-        '==',
-    ],
 ];
 const fail = (message) => {
     throw Error(message);
@@ -119,6 +116,16 @@ if (
     sha(entry(currentAttachmentFile)) !== currentAttachmentHash
 )
     fail('Current attachment contract inventory changed');
+for (const [file, hash] of Object.entries(historicalAimCoverageHashes)) {
+    if (
+        !manifest.legacyAimCoverageWitnesses.includes(file) ||
+        manifest.current.includes(file) ||
+        sha(entry(file)) !== hash
+    )
+        fail('Immutable original aim coverage witness changed or removed: ' + file);
+}
+if (manifest.legacyAimCoverageWitnesses.length !== Object.keys(historicalAimCoverageHashes).length)
+    fail('Original aim coverage inventory changed');
 for (const [file, hash] of Object.entries(baselineHashes)) {
     if (!manifest.current.includes(file) || !manifest.contracts.includes(file) || sha(entry(file)) !== hash)
         fail('Preview witness source changed or removed: ' + file);
@@ -128,6 +135,7 @@ const matching = new Set(),
     passedCritical = new Set(),
     passedTube = new Set(),
     passedAttachment = new Set(),
+    passedAim = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -144,6 +152,7 @@ for await (const event of stream) {
         if (rel(d.file) === critical) passedCritical.add(d.name);
         if (rel(d.file) === tubeCritical) passedTube.add(d.name);
         if (rel(d.file) === currentAttachmentFile) passedAttachment.add(d.name);
+        if (rel(d.file) === currentAimFile) passedAim.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -189,11 +198,13 @@ if ([...criticalNames].some((name) => !passedCritical.has(name)))
 if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
     unexpected.push('Missing passing actual finite tube boundary regression');
 if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
+if (passedAim.size !== 4 || !passedAim.has(currentAimName))
+    unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
     final.tests !== 104 ||
-    final.passed !== 101 ||
-    final.failed !== 3 ||
+    final.passed !== 102 ||
+    final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
     final.todo
@@ -201,7 +212,7 @@ if (
     unexpected.push('Full current suite counts changed');
 const summary = {
     strictCurrent: 'FAIL',
-    previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_3_EXPLICIT_NONBLOCKING_FAILURES',
+    previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_2_EXPLICIT_NONBLOCKING_FAILURES',
     counts: final,
     legacyMotionWitnesses: {
         originalFileHashesVerified: true,
@@ -212,6 +223,11 @@ const summary = {
         originalFileHashesVerified: true,
         separateStrictRun: 'npm run test:legacy-attachment-witnesses',
         files: manifest.legacyAttachmentWitnesses,
+    },
+    legacyAimCoverageWitnesses: {
+        originalFileHashesVerified: true,
+        separateStrictRun: 'npm run test:legacy-aim-coverage-witnesses',
+        files: manifest.legacyAimCoverageWitnesses,
     },
     failures,
     unexpected,

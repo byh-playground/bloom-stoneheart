@@ -39,6 +39,9 @@ verifyFailureWitnesses(taxonomy.knownBaseline.failures, manifest.current);
 assert.equal(taxonomy.historicalMotionBaseline.failures.length, taxonomy.historicalMotionBaseline.fail);
 verifyFailureWitnesses(taxonomy.historicalMotionBaseline.failures, manifest.legacyMotionWitnesses);
 assert.ok(manifest.legacyMotionWitnesses.every((file) => !manifest.current.includes(file)));
+assert.equal(taxonomy.historicalAimCoverageBaseline.failures.length, taxonomy.historicalAimCoverageBaseline.fail);
+verifyFailureWitnesses(taxonomy.historicalAimCoverageBaseline.failures, manifest.legacyAimCoverageWitnesses);
+assert.ok(manifest.legacyAimCoverageWitnesses.every((file) => !manifest.current.includes(file)));
 console.log('StoneHeart test taxonomy (metadata, not test results)');
 console.log(taxonomy.policy);
 console.log(taxonomy.contractGroupApplicability);
@@ -65,6 +68,7 @@ console.log(
     '\nOriginal exact motion witness group (immutable, executed separately; historical counts refer to old full baseline):',
 );
 for (const failure of taxonomy.historicalMotionBaseline.failures) printWitness(failure);
+for (const failure of taxonomy.historicalAimCoverageBaseline.failures) printWitness(failure);
 function printWitness(failure) {
     console.log(
         '\n' +

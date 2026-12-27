@@ -7,7 +7,14 @@ const MANIFEST = JSON.parse(readFileSync(resolve(ROOT, 'tests/manifest.json'), '
 const GROUP = process.argv[2] ?? 'current';
 const FILES = MANIFEST[GROUP];
 if (
-    !['current', 'contracts', 'historical', 'legacyMotionWitnesses', 'legacyAttachmentWitnesses'].includes(GROUP) ||
+    ![
+        'current',
+        'contracts',
+        'historical',
+        'legacyMotionWitnesses',
+        'legacyAttachmentWitnesses',
+        'legacyAimCoverageWitnesses',
+    ].includes(GROUP) ||
     !Array.isArray(FILES)
 )
     throw Error('Unknown test group ' + GROUP);
