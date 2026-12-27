@@ -13,6 +13,7 @@ export default [
             'src/main.js',
             'src/browser-entry.js',
             'src/render.js',
+            'src/render/**/*.js',
             'src/stone-input.js',
             'src/stone-presentation.js',
         ],
