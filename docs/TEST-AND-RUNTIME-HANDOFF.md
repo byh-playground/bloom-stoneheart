@@ -1,14 +1,20 @@
-# Current test taxonomy and handoff (v405 initial preview)
+# Current test taxonomy and handoff
 
-Current correctness result: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
+Initial v405 public baseline: 82/86, exact four inherited failures and three new bare-core-clearance current contracts PASS. The following render-coordinate change adds four current contracts; the release gate requires 86/90 with the same four named failures. User-approved initial preview is the explicit limited [release gate](RELEASE-PREVIEW.md), not a green strict suite. Earlier v396/v400 details below are historical evidence. See [current readiness](current-readiness.md).
 
 ## Gates and applicability
 
-- `npm test` is the complete current portable gate. It still executes **35 current files (34 original + bare-core-clearance)**, including the same four failing assertions. The Node test runner's nonzero exit is authoritative. No expected-failure adapter, skip, red filtering, retry, lower threshold, or test body change.
-- `npm run test:contracts` retains the 34-file ordered subset (33 original + bare-core-clearance) (attachment lifecycle was already absent). It is not a substitute for the complete current gate.
+- `npm test` is the complete current portable gate. It still executes **36 current files (34 original + bare-core-clearance + visual-floor-dpr)**, including the same four failing assertions. The Node test runner's nonzero exit is authoritative. No expected-failure adapter, skip, red filtering, retry, lower threshold, or test body change.
+- `npm run test:contracts` retains the 35-file ordered subset (33 original + bare-core-clearance + visual-floor-dpr) (attachment lifecycle was already absent). It is not a substitute for the complete current gate.
 - `npm run test:historical` runs the original pinned historical provenance inventory. Some version-named tests are also applicable current contracts; a filename alone does not classify a test. Historical exact-version scripts may require their original environment, source or asset path.
 - `npm run test:taxonomy` validates manifest coverage and the four known witness/assertion identities. It **reports metadata**, not a fresh test result, and cannot turn a failure into a pass. See `tests/manifest.json` for current category/file assignment, code-domain ownership, objective evidence and next work. Owners are code domains, not personal assignees.
 - Controlled Node fixtures exercise actual solver/ownership code with explicitly arranged states; these are not personal-PC native gameplay, motion-quality review, or a performance benchmark.
+
+## Render coordinate contract
+
+World projection, camera composition, terrain tile culling, and input/UI use CSS pixels. The render target is backing pixels, with dimensions rounded independently on resize. StoneHeart composes the actual backing/CSS scale through GameKit CameraFeel, then derives particle/shadow clip coordinates from that very same display transform. Camera shake remains presentation-only and does not affect input or authority. No terrain streaming or atlas changes.
+
+Public before-witness at CSS390×844, DPR2: backing488×1055 due existing 1.25 cap; actual core appears at about 210px in 780px screenshot instead of expected about 274px from the CSS projection. The old unscaled scene also allows a preloaded tile skipped at CSS x>391 to fall inside physical viewport x<488 during motion. The new four contracts cover rounded DPR edges, a moving-camera tile boundary, shared effect transforms under resize, and DPR1 equivalence. These are not a sustained performance benchmark or a claim all possible camera edge/terrain art gaps have been reproduced.
 
 ## Four preserved red assertions
 
