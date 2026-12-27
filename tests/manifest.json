@@ -44,7 +44,8 @@
         "current/actor-face-readout.test.mjs",
         "current/local-hit-display-clock.test.mjs",
         "current/solid-ordinal-index.test.mjs",
-        "current/snake-authored-loss-admission.test.mjs"
+        "current/snake-authored-loss-admission.test.mjs",
+        "current/ordinary-snake-flat-handoff.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -90,7 +91,8 @@
         "current/actor-face-readout.test.mjs",
         "current/local-hit-display-clock.test.mjs",
         "current/solid-ordinal-index.test.mjs",
-        "current/snake-authored-loss-admission.test.mjs"
+        "current/snake-authored-loss-admission.test.mjs",
+        "current/ordinary-snake-flat-handoff.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -189,7 +191,8 @@
                     "current/bare-core-tube-clearance.test.mjs",
                     "current/behavior-dry-motion.test.mjs",
                     "current/solid-ordinal-index.test.mjs",
-                    "current/snake-authored-loss-admission.test.mjs"
+                    "current/snake-authored-loss-admission.test.mjs",
+                    "current/ordinary-snake-flat-handoff.test.mjs"
                 ]
             },
             {

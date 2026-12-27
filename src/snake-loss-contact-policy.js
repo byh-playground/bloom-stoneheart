@@ -1,3 +1,4 @@
+import { SnakePrimaryContactGeometry } from './snake-primary-contact-geometry.js';
 import { idSlice } from './owner-id-table.js';
 import { actualPieceSize, rockOwner, rockPoint } from './rock-motion-columns.js';
 import { authoredFlatEligible } from './authored-flat-transaction.js';
@@ -37,7 +38,7 @@ export class SnakeLossContactPolicy {
     // its actual sole (z equals radius). The existing ordinary recovery
     // target intentionally retains its original nominal spine height.
     static primaryCenterZ(a, k, rad) {
-        return a.rig?.authoredPhysical ? rad : Math.max(9 * k, rad);
+        return SnakePrimaryContactGeometry.dryCenterZ(a.rig, k, rad);
     }
     static #ownedFinite(w, a, id) {
         const r = w.rocks[id];

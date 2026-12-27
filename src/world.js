@@ -10,6 +10,8 @@ import { advanceAuthoredPrelude, finishAuthoredPrelude } from './prequel-lifecyc
 import { finalizeOwnedPose } from './owned-pose-commit.js';
 import { resolveActorIntent } from './actor-intent.js';
 import { advanceActorRootMotion } from './actor-root-motion.js';
+import { OrdinarySnakeFlatHandoff } from './ordinary-snake-flat-handoff.js';
+import { WalkingPoseSnapshot } from './walking-pose-snapshot.js';
 import {
     staticLeapTrajectory as traceStaticLeap,
     invalidLeapForecast,
@@ -2719,37 +2721,31 @@ export class Valley {
         apply(lo);
         this.braceAt(a, hit, -1, mx, my, 1 - lo);
     }
+    commitOrdinarySnakeFlatHandoff(a, out) {
+        const pose = OrdinarySnakeFlatHandoff.propose(this, a, out, heartPose);
+        if (!pose) return false;
+        const g = a.rig,
+            n = a.ids.length;
+        g.segments = pose.parts;
+        g.flatPhysicalPose = pose.rows;
+        g.trail = [{ x: a.x, y: a.y }, ...pose.parts.map((p) => ({ x: p.x, y: p.y }))];
+        g.phase = (g.phase || 0) + pose.distance;
+        g.bodyZ = a.z;
+        g.blocked = false;
+        g.ordinaryPhysical = true;
+        g.heightAware = true;
+        g.physicalContact = true;
+        g.trueDrySole = true;
+        g.validContacts = Array(n).fill(true);
+        a.contactCount = n;
+        a.supportCount = n;
+        a.traction = Math.min(1, n / 2);
+        a.rigSpan = Math.max(...pose.parts.map((p) => DetMath.hypot(p.x - a.x, p.y - a.y)), 0);
+        a.snakeReflow = false;
+        return true;
+    }
     walkingPoseSnapshot(a, bodyContact = null, forceReach = false) {
-        if (this.phase !== 1 || a.air || a.roll || a.rollAngle || !a.poseReady) return null;
-        const reach = Math.max(radius(a) * 3, a.rigSpan || 0) + 70;
-        const barrierContact = a.form === FORM.BIPED && this.barriers.some((v) => !v.broken && d(a, v) < v.r + reach);
-        const terrainContact =
-            barrierContact || this.veins.some((v) => v.state && v.height >= 72 && d(a, v) < v.size + reach);
-        if (!forceReach && !bodyContact && !terrainContact && !Number.isFinite(a.bipedContactHeartHeight)) return null;
-        return {
-            x: a.x,
-            y: a.y,
-            z: a.z,
-            bodyYaw: a.bodyYaw,
-            bodyX: a.bodyX,
-            bodyY: a.bodyY,
-            yaw: a.yaw,
-            faceX: a.faceX,
-            faceY: a.faceY,
-            gait: a.gait ? structuredClone(a.gait) : null,
-            rig: a.rig ? structuredClone(a.rig) : null,
-            gaitFoot: a.gaitFoot,
-            gaitPhase: a.gaitPhase,
-            contactCount: a.contactCount,
-            supportCount: a.supportCount,
-            traction: a.traction,
-            rigSpan: a.rigSpan,
-            snakeReflow: a.snakeReflow,
-            count: a.ids.length,
-            bodyContactOnly: !terrainContact,
-            barrierContact,
-            ...(a.form !== 3 ? { grounded: a.grounded, groundZ: a.groundZ, groundId: a.groundId, vz: a.vz } : {}),
-        };
+        return WalkingPoseSnapshot.capture(this, a, bodyContact, forceReach, WALKING_POSE_API);
     }
     // Coordinated local primary growth: serials near the paid pickup move as
     // one continuous chain towards the expanded spine. A common blend of both
@@ -4356,6 +4352,7 @@ const GROWTH_PREVIEW_API = Object.freeze({
     coreRadius,
     scale,
 });
+const WALKING_POSE_API = Object.freeze({ radius, d });
 const OWNED_POSE_API = Object.freeze({ partSize, heartPose, socket, d, radius });
 
 const VEIN_API = Object.freeze({ d, dRock, partSize, radius, canAbsorb, rnd, heartPose, TAU });

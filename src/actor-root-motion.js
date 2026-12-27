@@ -160,7 +160,7 @@ function verifyBareRecoveryAfterProjection(a, out) {
     }
 }
 
-function sweepRootContacts(a, out, rollClearance) {
+function sweepRootContacts(a, out, { rollClearance }) {
     const { mx, my, priorY, priorZ, oldGrounded, landed } = out;
     constrainRigSupport(a, mx, my, this);
     const rotating = this.phase === 1 && !a.form && (a.roll || a.rollAngle);
@@ -173,7 +173,8 @@ function sweepRootContacts(a, out, rollClearance) {
 
     if (!a.unifiedLocal && a.faultMotion && a.grounded && !oldGrounded && !landed && priorZ - a.z > 0.05)
         this.event('faultLand', a.x, a.y, a.id, a.groundId);
-    if (a.form === 3 && !a.snakeLoss) updateRig(this, a, a.x - a.prevX, a.y - priorY);
+    if (a.form === 3 && !a.snakeLoss && !this.commitOrdinarySnakeFlatHandoff(a, out))
+        updateRig(this, a, a.x - a.prevX, a.y - priorY);
     if (a.unifiedLocal && a.grounded && !oldGrounded && !landed && priorZ - a.z > 0.05)
         this.event('faultLand', a.x, a.y, a.id, a.groundId);
     if (landed) this.event('land', a.x, a.y, a.id, 0);
@@ -193,5 +194,5 @@ export function advanceActorRootMotion(a, out, api) {
     out.requestedStep = { x: a.x - a.prevX, y: a.y - out.priorY };
     classifyRootHandoff.call(this, a, out, api);
     constrainPlantedBiped.call(this, a, api.baseSocket);
-    sweepRootContacts.call(this, a, out, api.rollClearance);
+    sweepRootContacts.call(this, a, out, api);
 }
