@@ -1,6 +1,6 @@
 import { PROJECTION_Y as PY } from '../camera-depth.js';
 import { clamp } from '../world-display-shared.js';
-export function beginRenderSurface(canvas, ctx, fx, dt) {
+export function beginRenderSurface(canvas, ctx, fx, dt, combatVfx) {
     if (
         !ctx.beginFrame({
             width: canvas.width,
@@ -9,6 +9,9 @@ export function beginRenderSurface(canvas, ctx, fx, dt) {
         })
     )
         return false;
+    // Consume the existing local, deduplicated impact pulse only on the display clock.
+    const trauma = combatVfx.takeTrauma();
+    if (trauma > 0) fx.feel.addTrauma(trauma);
     const trans = fx.beginScene(Math.min(66, dt), [0.025, 0.042, 0.04, 1]);
     ctx.setTransform(...trans);
     return trans;

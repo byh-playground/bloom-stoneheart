@@ -46,8 +46,8 @@ export function paintEvent(
         ring(ex, ey, r, [1, 0.82, 0.35], 0.83 * (1 - age / 5));
     }
 }
-export function paintSceneEvents(view, lastEvent) {
-    const { combatVfx, sceneMs, S, zoom, poly, stroke, vis, events, f, phaseAge, deathPresentationMs, fx } = view;
+export function paintSceneEvents(view) {
+    const { combatVfx, sceneMs, S, zoom, poly, stroke, vis, events, f, phaseAge, deathPresentationMs } = view;
     sourceReleaseCue(combatVfx, sceneMs, S, zoom, { poly, stroke, vis });
     paintRebuildEvents(view);
     for (const e of events) {
@@ -55,7 +55,6 @@ export function paintSceneEvents(view, lastEvent) {
             phaseAge(e) +
             (f.phase === 2 && e.type === 'death' && e.who === 0 ? (deathPresentationMs * REFERENCE_TPS) / 1000 : 0);
         if (age < 0 || age > 16) continue;
-        if (e.tick > lastEvent && e.who === 0 && ['chip', 'shatter'].includes(e.type)) fx.feel.addTrauma(0.18);
         if (e.type === 'mine' || e.type === 'veinBreak') paintMineralEvent(e, age, view);
         else paintEvent(e, age, view);
     }

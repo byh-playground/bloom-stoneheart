@@ -75,7 +75,6 @@ function createSession(canvas, atlas) {
         waterMotion,
         galleryRegions,
         frameCamera,
-        lastEvent: -1,
         canvas,
     };
 }
@@ -88,7 +87,7 @@ function beginScene(session, f, dt, events, recoveryTarget, deathPresentationMs)
         { sceneMs, animationPhase } = clock;
     const camera = frameCamera(f, dt, events, clock, pieces),
         { w, h, zoom, S, sites, wetSite, p } = camera;
-    const trans = beginRenderSurface(canvas, ctx, fx, dt);
+    const trans = beginRenderSurface(canvas, ctx, fx, dt, session.combatVfx);
     if (!trans) return;
     const primitives = createFramePrimitives(ctx, regions, sceneMs, zoom),
         { poly, draw } = primitives;
@@ -191,13 +190,12 @@ function paintScene(view) {
     paintThreatCues(view);
     paintLeapLandingCue(view);
     paintPrologue(view);
-    paintSceneEvents(view, view.lastEvent);
+    paintSceneEvents(view);
     return recoveryCueRendered;
 }
 function endScene(session, view, recoveryCueRendered) {
     const { ctx, fx, cam, coreTrails } = session;
-    const { events, zoom, lock, composition, fadingVeins, fadingBarriers, ironCueRendered } = view;
-    session.lastEvent = Math.max(session.lastEvent, ...events.map((e) => e.tick), 0);
+    const { zoom, lock, composition, fadingVeins, fadingBarriers, ironCueRendered } = view;
     ctx.flush('actors');
     ctx.resetTransform();
     fx.drawParticles();

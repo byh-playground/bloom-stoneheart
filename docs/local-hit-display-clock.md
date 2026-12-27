@@ -1,0 +1,11 @@
+# Local hit display clock — v0.237.3
+
+The Worker publishes a real frame and then its ordered events. The interpolated display intentionally runs behind the received authority. The old render watermark advanced through **all received events**, even future events, while the scene painter only applied local chip/shatter trauma once the display clock reached them. The watermark could consume the hit prematurely and was also not reset by a round restart.
+
+The existing CombatVfx display ledger already admits only mature local chip/shatter events, deduplicates identifiers, chooses the strongest same-frame pulse, and excludes stale events. The renderer now consumes that existing pulse before GameKit begins the actual scene. The redundant watermark is removed. Chip/shatter magnitudes remain 0.10/0.16, existing reduced-motion and transform behavior remain, and no new hit, hitstop, physics, camera framing, or global simulation change is introduced.
+
+- Actual paired personal PC 390×844 title/prequel: local shot serial 4, actual shatter tick 108, TOI 0.9905915975. Baseline received this hit while display time was 5317.2 ms; at 5400.5 ms the scene still had zero trauma and identity transform. Candidate received it at 5333.4 ms, presented on 5400.2 ms with post-decay trauma 0.13662, then decreased to 0.11338, 0.09, 0.0669, 0.04352, 0.02 and zero. No repeated pulse; observed translation is subpixel (largest sampled absolute Y offset approximately 0.0212 CSS px). The actual matched photographs do not show a material visual difference.
+- Ordinary post-title replay: 18/18 packed/body checkpoints, 7/7 actual control receipts, 234/234 ordered events through tick 360, identical final tick 374/n20, zero errors. No local damage occurred in that ordinary suffix. The local hit proof is from the authored prequel's genuine simulated contact, not a human-controlled combat hit.
+- Three new current tests: early delivery and actual display crossing, held/deduplicated and same-tick damage, nonlocal/stale catch-up, round reset. Existing combat event contracts still pass. Official preview gate 125/127: only the same two known physical floor/support failures; no unexpected or skipped tests, historical originals verified, full strict diagnostics remain red.
+
+No G4, player hit feel, or FPS claim; this is a causal presentation correctness fix.
