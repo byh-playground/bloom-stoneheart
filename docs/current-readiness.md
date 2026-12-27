@@ -1,6 +1,6 @@
 # 현재 공개 미리보기 상태
 
-초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.238.0(GameKit 0.82.0, 권위 `stoneheart-sim-3-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
+초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.239.0(GameKit 0.82.0, 권위 `stoneheart-sim-4-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
 
 - 최근 공개 검증: 91개 중 87 통과, 기존 실패 4개. 현행 동작 분류에서는 104개 중 102 통과, 계획/실제 접지와 실제 바닥 관통 2건만 명시적으로 비차단 허용한다. 원본 네 실패는 별도의 역사적 엄격 CI로 유지하며 전체 strict 결과는 여전히 실패다.
 - v405 신규 3개 제어 시험 모두 통과: 원래 원형 경계와 단조 접선 이동, 실제 겹친 bare-core 네 체형의 정상 입력 탈출 및 새 침투 방지, 불법 도약의 희생/비용 원자적 거부와 유효한 방향 보존. 제어 시험은 실제 네이티브 유저 선택이나 모든 이동 성공을 증명하지 않는다.
@@ -30,3 +30,5 @@ HUD presentation / initial display-tail evidence: [hud-performance.md](hud-perfo
 0.237.4: [Exact solid ordinal broadphase](solid-ordinal-broadphase.md). Preview 128/130, same two actual physical debts; scoped native typical Worker budget improvement, worst tail remains.
 
 0.238.0: [Authored snake damage recovery](authored-snake-loss.md). Actual native affected physics and current regression; authority sim-3-math-1, same two open physical debts. No broader snake floor, visual, or performance A/B claim.
+
+0.239.0: [Ordinary snake flat handoff](ordinary-snake-flat-handoff.md). Scoped legacy n12 ground/finite-cylinder exit and subsequent true support; previous mature-shell late-capture experiment not included. Independent current route and native stress evidence, same two open physical debts.

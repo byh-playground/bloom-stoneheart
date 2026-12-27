@@ -30,3 +30,5 @@
 GameKit 0.82.0 및 DetMath 1은 그대로다. 다중 결합 예약으로 실제 흡수 순서와 생태가 달라지는 별도 제품 minor 및 권위 입출력 식별자 `stoneheart-sim-2-math-1`을 사용한다. 이전 `stoneheart-math-1` 기록은 기존 불변 제품에서만 해석한다. [결합 예약](absorption-reservation.md).
 
 0.238.0: [Authored snake loss contact policy](authored-snake-loss.md) changes authoritative physics only for a verified native dry authored damage transition. New authority identity stoneheart-sim-3-math-1; GameKit 0.82.0/DetMath 1 unchanged, old stoneheart-sim-2-math-1 recordings remain on their immutable artifact.
+
+0.239.0: [Ordinary snake flat handoff](ordinary-snake-flat-handoff.md) changes authoritative native dry ordinary n12 handoff only. New authority identity stoneheart-sim-4-math-1, GameKit 0.82.0 and DetMath 1 unchanged; older authority recordings require their immutable artifacts.

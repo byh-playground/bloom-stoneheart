@@ -1,3 +1,4 @@
+import { SnakePrimaryContactGeometry } from './snake-primary-contact-geometry.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { idSlice } from './owner-id-table.js';
 import { poseX, poseY, poseZ, rockX, rockY, rockPoint } from './rock-motion-columns.js';
@@ -495,7 +496,9 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
                           parent,
                           angle,
                           spacing,
-                          ordinaryPhysicalFlat ? Math.max(9 * contactScale, oldRadii[i] * ratio) : oldRadii[i] * ratio,
+                          ordinaryPhysicalFlat
+                              ? SnakePrimaryContactGeometry.dryCenterZ(g, contactScale, oldRadii[i] * ratio)
+                              : oldRadii[i] * ratio,
                       )
                     : snakePoint(w, a, parent, angle, spacing, old[i], travelLimit, k, local);
                 if (!point) continue;
@@ -534,17 +537,7 @@ export function updateSnakeMotion(w, a, dx, dy, distance, k, g, previousBodyZ, f
                     continue; // Non-adjacent primary stones have a conservative physical exclusion diameter.
                 // Adjacent links may touch as intended; the whole body may curve but cannot
                 // fold through itself into a single overlapping pile.
-                const sep = spacing * 0.72;
-                if (i >= 2 && hypot(px - x, py - y) < sep) continue;
-                let overlaps = false;
-                for (let j = 0; j < Math.max(0, i - 1); j++) {
-                    const q = parts[j];
-                    if (hypot(px - q.x, py - q.y) < sep) {
-                        overlaps = true;
-                        break;
-                    }
-                }
-                if (overlaps) continue;
+                if (!SnakePrimaryContactGeometry.selfSeparated(parts, x, y, px, py, i, spacing)) continue;
                 scored.push({
                     p: point,
                     dir: angle,

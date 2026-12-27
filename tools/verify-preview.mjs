@@ -31,6 +31,15 @@ const currentAimName =
     'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
 const currentAttachmentFile = 'current/attachment-batch-lifecycle.test.mjs';
 const currentAttachmentHash = 'ab91ac60de2dcc20e342042dfef2e49c473c25f326b75ad2cc4b7ff3a77307e6';
+const ordinaryHandoffFile = 'current/ordinary-snake-flat-handoff.test.mjs';
+const ordinaryHandoffHash = 'b4667064421770dc6419cc28da912f2f55977f76ed1799dbcbcd58a43f802214';
+const ordinaryHandoffNames = new Set([
+    'only true inherited finite-side overlap can exit monotonically; no deeper, still-penetrating, new or vertical corner path',
+    'controlled true current-source n12 transition keeps every real ID/radius, resolves inherited floor/side and commits 12 actual support contacts',
+    'new finite cylinder, actual foreign sweep, insufficient requested movement and custom geometry deny without mutating the prior pose',
+    'outer physical rollback restores the pre-handoff rig and true sole marker; accepted rig snapshots retain the marker',
+    'actual loss, empty-body rig invalidation and runtime restart cannot leave a stale true sole marker',
+]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
 const currentSnakeLossHash = '4c683a8ba159d05011d449c9e710925a356a04a2f8d1536a7eaa46dc5cee9b6b';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
@@ -91,8 +100,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 45 ||
-    new Set(manifest.current).size !== 45 ||
+    manifest.current.length !== 46 ||
+    new Set(manifest.current).size !== 46 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -133,6 +142,12 @@ if (
     sha(entry(currentSnakeLossFile)) !== currentSnakeLossHash
 )
     fail('Current authored snake loss physical regression source changed');
+if (
+    !manifest.current.includes(ordinaryHandoffFile) ||
+    !manifest.contracts.includes(ordinaryHandoffFile) ||
+    sha(entry(ordinaryHandoffFile)) !== ordinaryHandoffHash
+)
+    fail('Current ordinary snake handoff physical regression source changed');
 for (const [file, hash] of Object.entries(historicalAimCoverageHashes)) {
     if (
         !manifest.legacyAimCoverageWitnesses.includes(file) ||
@@ -155,6 +170,7 @@ const matching = new Set(),
     passedGrowth = new Set(),
     passedAim = new Set(),
     passedSnakeLoss = new Set(),
+    passedOrdinaryHandoff = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -174,6 +190,7 @@ for await (const event of stream) {
         if (rel(d.file) === currentGrowthFile) passedGrowth.add(d.name);
         if (rel(d.file) === currentAimFile) passedAim.add(d.name);
         if (rel(d.file) === currentSnakeLossFile) passedSnakeLoss.add(d.name);
+        if (rel(d.file) === ordinaryHandoffFile) passedOrdinaryHandoff.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -222,12 +239,17 @@ if (passedAttachment.size !== 7) unexpected.push('Missing passing current real a
 if (passedGrowth.size !== 8) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
 if (passedSnakeLoss.size !== 3)
     unexpected.push('Missing passing actual authored snake loss admission and recovery contracts');
+if (
+    passedOrdinaryHandoff.size !== ordinaryHandoffNames.size ||
+    [...ordinaryHandoffNames].some((name) => !passedOrdinaryHandoff.has(name))
+)
+    unexpected.push('Missing passing actual ordinary snake handoff, overlap, rollback and lifecycle contracts');
 if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 133 ||
-    final.passed !== 131 ||
+    final.tests !== 138 ||
+    final.passed !== 136 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
@@ -238,6 +260,7 @@ const summary = {
     strictCurrent: 'FAIL',
     previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_2_EXPLICIT_NONBLOCKING_FAILURES',
     counts: final,
+    ordinaryHandoffContracts: [...passedOrdinaryHandoff],
     legacyMotionWitnesses: {
         originalFileHashesVerified: true,
         separateStrictRun: 'npm run test:legacy-motion-witnesses',
