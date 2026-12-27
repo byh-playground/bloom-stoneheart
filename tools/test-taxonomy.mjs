@@ -9,7 +9,7 @@ const { taxonomy } = manifest;
 assert.equal(taxonomy.version, 1);
 assert.deepEqual(
     manifest.contracts,
-    manifest.current.filter((file) => file !== 'current/attachment-lifecycle-tube.test.mjs'),
+    manifest.current.filter((file) => file !== 'current/attachment-batch-lifecycle.test.mjs'),
 );
 const classified = taxonomy.currentCategories.flatMap((category) => category.files);
 assert.equal(new Set(classified).size, classified.length, 'Duplicate current classification');

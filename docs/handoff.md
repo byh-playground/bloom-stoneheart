@@ -22,3 +22,5 @@
 [현재 준비 상태](current-readiness.md) · [초기 공개 범위](RELEASE-PREVIEW.md) · [런타임 및 시험 계약](TEST-AND-RUNTIME-HANDOFF.md)
 
 0.236.0 GameKit 0.82.0은 권위 `stoneheart-math-1` 호환성 경계이다. 기존 불변 제품 기록을 새 수치 계열의 상태 hash로 재해석하지 않는다. 새 권위 init/진단 identity 및 현행·역사 시험을 [GameKit provenance](gamekit-provenance.md)에서 확인한다.
+
+현재 권위 버전 0.237.0 / `stoneheart-sim-2-math-1`: [다중 결합 예약](absorption-reservation.md)의 기하·비용·예약 수명 경계를 먼저 읽는다. GameKit 0.82.0 고정, 이전 권위 기록 재해석 금지.

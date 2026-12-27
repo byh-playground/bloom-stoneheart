@@ -11,11 +11,9 @@ import {
     rockKind,
     rockSpecial,
     rockGeometry,
-    rockLimb,
     setRockRegion,
     setRockParent,
     setRockPlanted,
-    rockOffset,
     rockOffsetMagnitude,
     hasRockOffset,
     setRockOffset,
@@ -25,6 +23,9 @@ import { quadKneeAnatomy } from './rig.js';
 import { sweepActorPart } from './actor-contact.js';
 import { DT, timeTravel, timeRetain } from './time.js';
 import { actualLegContactLinks } from './articulated-link-geometry.js';
+import { captureActualGeometry, recomputeOwnerPlant } from './gallery-owner-geometry.js';
+import { ownerOffsetMagnitude } from './owned-geometry-access.js';
+import { growthPriorSweepFailure } from './gallery-growth-sweep.js';
 import {
     contactEnvironment,
     sphereSurfaceDepths,
@@ -115,7 +116,7 @@ export function articulatedGrowthZone(w, a, radius) {
         !!(w.reef && (a.form === 1 || a.form === 2) && a.ids.length && a.poseReady && a.rig?.legs?.some(Boolean))
     );
 }
-export function snapshotArticulatedGrowthPose(w, a, radius, heartPose, coreRadius, scale) {
+export function snapshotArticulatedGrowthPose(w, a, radius, heartPose, coreRadius, scale, view = null) {
     if (
         !articulatedGrowthZone(w, a, radius) ||
         a.air ||
@@ -126,7 +127,7 @@ export function snapshotArticulatedGrowthPose(w, a, radius, heartPose, coreRadiu
         !a.poseReady
     )
         return null;
-    return captureActualGeometry(w, a, heartPose, coreRadius, scale);
+    return captureActualGeometry(w, a, heartPose, coreRadius, scale, view);
 }
 // Dry fallback has no blanket height threshold. The old actual shape,
 // anatomical maximum link reach and raw root motion conservatively identify
@@ -340,7 +341,7 @@ export function dryLegacyContact(w, a, old, api, continuous, hold) {
     ][index];
     return { sphere, capsule, solid: env.solids[index], source };
 }
-function captureGalleryPose(w, a, heartPose, coreRadius, scale) {
+function captureGalleryPose(w, a, heartPose, coreRadius, scale, view = null) {
     const fields = Object.fromEntries(
         FIELDS.map((k) => [
             k,
@@ -349,24 +350,7 @@ function captureGalleryPose(w, a, heartPose, coreRadius, scale) {
                 : a[k],
         ]),
     );
-    return { fields, ...captureActualGeometry(w, a, heartPose, coreRadius, scale) };
-}
-function captureActualGeometry(w, a, heartPose, coreRadius, scale) {
-    const rows = new Map([['core', { id: 'core', p: heartPose(a), r: coreRadius(a) }]]),
-        links = new Map();
-    for (let j = 0; j < a.ids.length; j++) {
-        const r = w.rocks[a.ids[j]],
-            p = rockPoint(w, r);
-        rows.set(r.id, {
-            id: r.id,
-            p,
-            r: w.ownedPartRadius(a, r.id, j),
-            offset: hasRockOffset(w, r) ? { ...rockOffset(w, r) } : null,
-        });
-        for (const link of actualLegContactLinks(r, articulatedGeometryScale(a), w.rockMotion))
-            links.set(link.id, link);
-    }
-    return { rows, links, ids: idSlice(a.ids) };
+    return { fields, ...captureActualGeometry(w, a, heartPose, coreRadius, scale, view) };
 }
 function fixSphere(env, p, r, old, maxMove) {
     const q = xyz(p);
@@ -536,13 +520,13 @@ function kneeChoices(hip, foot, L, preferred, previous, desired) {
 // The exact existing movement or paid-growth local body projection, used
 // for a real leg's dependent armor during candidate acceptance and committed
 // unchanged by the final whole-body validation.
-function projectLegArmor(w, p, old, env, j, maxMove, socket, receiver) {
+function projectLegArmor(w, p, old, env, j, maxMove, socket, receiver, view = null) {
     const id = p.ids[j],
         rock = w.rocks[id],
         prior = old.rows.get(id),
         nominal = socket(p, j, rockSpecial(w, rock)),
         rad = w.ownedPartRadius(p, id, j),
-        oldOffset = rockOffsetMagnitude(w, rock),
+        oldOffset = ownerOffsetMagnitude(w, rock, view),
         bound = Math.max(rad * 0.6, oldOffset * timeRetain(0.98));
     let q = xyz(nominal);
     if (receiver) {
@@ -873,7 +857,7 @@ function reflowRetainedMaterial(w, p, old, env, j, maxMove, socket) {
     }
     return null;
 }
-function solveLegs(w, p, old, env, maxMove, scale, diagnostic, receiver = null, socket = null) {
+function solveLegs(w, p, old, env, maxMove, scale, diagnostic, receiver = null, socket = null, view = null) {
     if (!p.rig) {
         diagnostic.reason = 'no-rig';
         return false;
@@ -905,7 +889,7 @@ function solveLegs(w, p, old, env, maxMove, scale, diagnostic, receiver = null, 
             f.knee = knee;
             const plates = [];
             for (const j of list) {
-                const q = projectLegArmor(w, p, old, env, j, maxMove, socket, receiver);
+                const q = projectLegArmor(w, p, old, env, j, maxMove, socket, receiver, view);
                 if (!q.valid) return q;
                 plates.push(q);
             }
@@ -1677,53 +1661,15 @@ export function commitGalleryArticulation(a, q, old) {
     if (q.held) a.vx = a.vy = a.vz = 0;
 }
 
-export function recomputeGalleryPlant(w, a, radius) {
-    if (!articulatedGrowthZone(w, a, radius)) return;
-    let contacts = 0,
-        span = 0;
-    for (let j = 0; j < a.ids.length; j++) {
-        const id = a.ids[j],
-            r = w.rocks[id],
-            li = a.footIds?.indexOf(id) ?? -1,
-            f = li >= 0 ? a.rig?.legs?.[li] : null;
-        if (!f || f.id !== id) {
-            if (rockLimb(w, r) >= 0) setRockPlanted(w, r, 0);
-            continue;
-        }
-        const point = rockPoint(w, r),
-            rad = w.ownedPartRadius(a, id, j),
-            g = w.groundSupportAt(point.x, point.y, point.z - rad + 0.03),
-            gap = (point.z - g.z) / H(1, floorSlope(w, g)) - rad;
-        const valid = !!(
-            f.planted &&
-            !f.swing &&
-            a.grounded &&
-            !a.air &&
-            !a.roll &&
-            !a.rollAngle &&
-            dist(f.p, point) <= 1e-6 &&
-            Math.abs(gap) <= 0.2
-        );
-        f.planted = valid;
-        setRockPlanted(w, r, +valid);
-        contacts += +valid;
-        span = Math.max(span, H(point.x - a.x, point.y - a.y));
-    }
-    const wanted = feetWanted(a),
-        active = a.footIds ? countSupportIds(a.footIds) : Math.min(wanted, a.ids.length);
-    a.contactCount = contacts;
-    a.supportCount = active;
-    a.rigSpan = span;
-    a.traction =
-        clamp(contacts / Math.max(1, Math.min(wanted * 0.5, a.ids.length * 0.28)), 0, 1) *
-        (active / Math.max(2, Math.min(wanted, a.ids.length - 1)));
+export function recomputeGalleryPlant(w, a, radius, view = null) {
+    if (articulatedGrowthZone(w, a, radius)) recomputeOwnerPlant(w, a, view);
 }
 // Pure authorization at the actual ordered contact, before owner or repair
 // changes. A new receiver's center is exactly the hit; retained physical
 // IDs and joints depend on the same prospective mass and role.
 // One prospective topology/scale constructor for physical receiving and
 // final paid whole-pose authorization. The preview cannot mutate owner state.
-function prospectiveArticulatedState(w, a, r, materialMass) {
+export function prospectiveArticulatedState(w, a, r, materialMass) {
     const p = {
         ...a,
         ids: [...a.ids, r.id],
@@ -1785,14 +1731,14 @@ export function articulatedReceivingTarget(w, a, r, api, env = null) {
     };
 }
 export function planGalleryAttachment(w, a, r, hit, api) {
-    const { heartPose, coreRadius, socket, radius, scale, materialMass, priorTickPose } = api;
+    const { heartPose, coreRadius, socket, radius, scale, materialMass, priorTickPose, view = null } = api;
     if (!articulatedGrowthZone(w, a, radius) || a.air || a.roll || a.rollAngle || a.recover) return null;
     const deny = (reason, witness = null) => {
         if (w.qaGalleryGrowth)
             w.qaGalleryGrowth.push({ tick: w.t, serial: r.serial, reason, witness, n: a.ids.length });
         return null;
     };
-    const old = captureGalleryPose(w, a, heartPose, coreRadius, scale),
+    const old = captureGalleryPose(w, a, heartPose, coreRadius, scale, view),
         env = contactEnvironment(w, { memo: true }),
         p = prospectiveArticulatedState(w, a, r, materialMass);
     // A paid acquisition commits the actual target geometry only if its
@@ -1824,7 +1770,8 @@ export function planGalleryAttachment(w, a, r, hit, api) {
     }
     p.rig.legs.length = wanted;
     const legs = {};
-    if (!solveLegs(w, p, old, env, timeTravel(16), scale, legs, receiver, socket)) return deny('growth-legs', legs);
+    if (!solveLegs(w, p, old, env, timeTravel(16), scale, legs, receiver, socket, view))
+        return deny('growth-legs', legs);
     const rows = [core],
         coords = new Map(),
         offsets = new Map();
@@ -1843,7 +1790,7 @@ export function planGalleryAttachment(w, a, r, hit, api) {
         } else if (!limb && legs.armorCoords?.has(id)) {
             q = xyz(legs.armorCoords.get(id));
         } else if (!limb) {
-            const oldOffset = rockOffsetMagnitude(w, rock),
+            const oldOffset = ownerOffsetMagnitude(w, rock, view),
                 bound = Math.max(rad * 0.6, oldOffset * timeRetain(0.98));
             q = xyz(prior.p);
             if (dist(q, nominal) > bound) q = mix(nominal, q, bound / dist(q, nominal));
@@ -1862,39 +1809,17 @@ export function planGalleryAttachment(w, a, r, hit, api) {
     // A legal post-locomotion growth segment alone cannot authorize a chord
     // that crosses a finite surface earlier in that same tick.
     if (priorTickPose) {
-        const retainedRows = rows.filter((q) => priorTickPose.rows.has(q.id)),
-            whole = validateArticulatedPose(env, priorTickPose.rows, retainedRows);
-        if (!whole.valid) return deny('growth-full-tick-sphere', whole.witness);
-        const retainedLinks = [];
-        for (const f of p.rig.legs) {
-            if (!f || !priorTickPose.rows.has(f.id) || !f.hip || !f.knee) continue;
-            const q = coords.get(f.id);
-            if (!q) continue;
-            retainedLinks.push(
-                ...actualLegContactLinks(
-                    {
-                        id: f.id,
-                        limb: 0,
-                        x: q.x,
-                        y: q.y,
-                        z: q.z,
-                        hipX: f.hip.x,
-                        hipY: f.hip.y,
-                        hipZ: f.hip.z,
-                        kneeX: f.knee.x,
-                        kneeY: f.knee.y,
-                        kneeZ: f.knee.z,
-                    },
-                    articulatedGeometryScale(p),
-                ).filter((k) => priorTickPose.links.has(k.id)),
-            );
-        }
-        const linkFit = validateArticulatedLinks(env, priorTickPose.links, retainedLinks);
-        if (!linkFit.valid) return deny('growth-full-tick-link', linkFit.witness);
+        const failure = growthPriorSweepFailure(env, priorTickPose, rows, coords, p);
+        if (failure) return deny(failure.reason, failure.witness);
     }
     const retained = Array.from(a.ids, (id) => {
         const q = w.rocks[id];
-        return { id, serial: q.serial, generation: q.generation, x: rockX(w, q), y: rockY(w, q), z: rockZ(w, q) };
+        return {
+            id,
+            serial: q.serial,
+            generation: q.generation,
+            ...(view ? view.point(q) : { x: rockX(w, q), y: rockY(w, q), z: rockZ(w, q) }),
+        };
     });
     const plan = {
         ids: idSlice(a.ids),

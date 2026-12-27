@@ -12,6 +12,7 @@ const historicalHashes = {
     'current/spider-strafe.test.mjs': 'e3b444dc0e0c96673fcf056394b880746e1736e68e3137ff442b960ac454443f',
 };
 const historicalAttachmentHashes = {
+    'current/attachment-lifecycle-tube.test.mjs': '9fc9739708c6af8663083ed37affaadef6c7594164702ebcb3c70f952238d02b',
     'current/attachment-lifecycle.test.mjs': '8dd5d91df6242af977b0b50e475a150fcbb4562cc9e581122182d20b2728be79',
 };
 const historicalAimCoverageHashes = {
@@ -28,8 +29,10 @@ const baselineHashes = {
 const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
 const currentAimName =
     'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
-const currentAttachmentFile = 'current/attachment-lifecycle-tube.test.mjs';
-const currentAttachmentHash = '9fc9739708c6af8663083ed37affaadef6c7594164702ebcb3c70f952238d02b';
+const currentAttachmentFile = 'current/attachment-batch-lifecycle.test.mjs';
+const currentAttachmentHash = 'ab91ac60de2dcc20e342042dfef2e49c473c25f326b75ad2cc4b7ff3a77307e6';
+const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
+const currentGrowthHash = 'c4e534094c6cd6978396e7635998c43dc7f880fe9a070b9bc4bf412fda344252';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
 const tubeCriticalNames = new Set([
     'native tunnel chord checks finite mouth, width kink and real world walls',
@@ -86,8 +89,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 39 ||
-    new Set(manifest.current).size !== 39 ||
+    manifest.current.length !== 40 ||
+    new Set(manifest.current).size !== 40 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -116,6 +119,12 @@ if (
     sha(entry(currentAttachmentFile)) !== currentAttachmentHash
 )
     fail('Current attachment contract inventory changed');
+if (
+    !manifest.current.includes(currentGrowthFile) ||
+    !manifest.contracts.includes(currentGrowthFile) ||
+    sha(entry(currentGrowthFile)) !== currentGrowthHash
+)
+    fail('Current physical batch geometry contract inventory changed');
 for (const [file, hash] of Object.entries(historicalAimCoverageHashes)) {
     if (
         !manifest.legacyAimCoverageWitnesses.includes(file) ||
@@ -135,6 +144,7 @@ const matching = new Set(),
     passedCritical = new Set(),
     passedTube = new Set(),
     passedAttachment = new Set(),
+    passedGrowth = new Set(),
     passedAim = new Set(),
     files = new Set(),
     failures = [],
@@ -152,6 +162,7 @@ for await (const event of stream) {
         if (rel(d.file) === critical) passedCritical.add(d.name);
         if (rel(d.file) === tubeCritical) passedTube.add(d.name);
         if (rel(d.file) === currentAttachmentFile) passedAttachment.add(d.name);
+        if (rel(d.file) === currentGrowthFile) passedGrowth.add(d.name);
         if (rel(d.file) === currentAimFile) passedAim.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
@@ -198,12 +209,13 @@ if ([...criticalNames].some((name) => !passedCritical.has(name)))
 if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
     unexpected.push('Missing passing actual finite tube boundary regression');
 if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
+if (passedGrowth.size !== 8) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
 if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 106 ||
-    final.passed !== 104 ||
+    final.tests !== 114 ||
+    final.passed !== 112 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||

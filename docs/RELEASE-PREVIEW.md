@@ -1,6 +1,6 @@
 # 초기 공개 미리보기 검증 범위
 
-현재 이관 후보 버전은 `package.json`의 0.236.0이며, 개발 후보 번호는 제품 버전이 아니다. 공개 미리보기와 Stable은 서로 다르다. 승인·검증된 Stable SHA와 태그가 없으므로 매니페스트에 Stable을 기록하지 않는다. 실제 배포 이후 `build.json`의 SHA·해시와 공개 페이지에서 실행을 확인한다.
+현재 이관 후보 버전은 `package.json`의 0.237.0이며, 개발 후보 번호는 제품 버전이 아니다. 공개 미리보기와 Stable은 서로 다르다. 승인·검증된 Stable SHA와 태그가 없으므로 매니페스트에 Stable을 기록하지 않는다. 실제 배포 이후 `build.json`의 SHA·해시와 공개 페이지에서 실행을 확인한다.
 
 ## 별도 검증
 
@@ -47,3 +47,5 @@
 GameKit 0.82.0 권위 이관의 별도 버전 경계와 기존·새 기록 비교 원칙은 [GameKit provenance](gamekit-provenance.md)를 참조한다. 세 역사적 그룹은 원본 hash와 strict-run을 유지한다(이관 후보 이동 8/12, 부착 4/7, 조준 3/4). 새 현행 102/104 합격은 이 역사적 실패를 삭제하지 않는다.
 
 HUD preview adds two current presentation contracts; 106 tests, 104 pass and the same two explicitly documented physical failures. Exact one-base main-only structural receipt (7 to 3); strict diagnostics stay visible. See [HUD verification](hud-performance.md).
+
+현재 다중 결합 예약 규칙은 실제 기하/수복/소유권 검증을 강화하고 이전 단일 예약 검사를 별도 역사 기록으로 보존한다. 현재 114개 검사 중 112개 통과, 동일한 바닥/접촉 두 실제 실패는 엄격 기록한다. 자세한 권위와 검증 범위는 [결합 예약](absorption-reservation.md).

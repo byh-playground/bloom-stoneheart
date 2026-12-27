@@ -1,0 +1,1426 @@
+{
+    "base": "b099f09d42388aea7bd6b06760a49eb5fb96a8c3",
+    "reviewedAnchorChanges": {
+        "src/gallery-articulation.js": [
+            [
+                "function projectLegArmor(w, p, old, env, j, maxMove, socket, receiver, view = null) {",
+                "function projectLegArmor(w, p, old, env, j, maxMove, socket, receiver) {"
+            ],
+            [
+                "function solveLegs(w, p, old, env, maxMove, scale, diagnostic, receiver = null, socket = null, view = null) {",
+                "function solveLegs(w, p, old, env, maxMove, scale, diagnostic, receiver = null, socket = null) {"
+            ]
+        ],
+        "src/rig.js": [
+            [
+                "export function snakeIntake(w, a, rock, geometry = null, view = null) {",
+                "export function snakeIntake(w, a, rock, geometry = null) {"
+            ]
+        ],
+        "src/snake-insertion.js": [
+            [
+                "export function createInsertionGeometry(w, a, view = null) {",
+                "export function createInsertionGeometry(w, a) {"
+            ]
+        ]
+    },
+    "files": [
+        {
+            "path": "src/gallery-articulation.js",
+            "beforeSha256": "713d1de021319a8ed66d2eeb004bfae3cc0e7128574841159ae164d220d919e7",
+            "afterSha256": "684068f085a8e9efcfdc0e294b0ec839198c94e45f63e2749999747284d7e66a",
+            "beforeReport": {
+                "basic": [
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'idFilter' is defined but never used.",
+                        "line": 3,
+                        "column": 19
+                    },
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'scale' is defined but never used. Allowed unused args must match /^_/u.",
+                        "line": 354,
+                        "column": 61
+                    }
+                ],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'dryLegacyContact' has too many lines (133). Maximum allowed is 80.",
+                        "line": 197,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 54 to the 15 allowed.",
+                        "line": 197,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 371,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 437,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+                        "line": 539,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (1821). Maximum allowed is 500.",
+                        "line": 546,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'tryPromoteArticulatedSupport' has too many lines (137). Maximum allowed is 80.",
+                        "line": 600,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 57 to the 15 allowed.",
+                        "line": 600,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'solveLegs' has too many lines (252). Maximum allowed is 80.",
+                        "line": 876,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 117 to the 15 allowed.",
+                        "line": 876,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'solveGalleryArticulation' has too many lines (474). Maximum allowed is 80.",
+                        "line": 1139,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 140 to the 15 allowed.",
+                        "line": 1139,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (180). Maximum allowed is 80.",
+                        "line": 1168,
+                        "column": 68
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 74 to the 15 allowed.",
+                        "line": 1168,
+                        "column": 68
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 1742,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'planGalleryAttachment' has too many lines (130). Maximum allowed is 80.",
+                        "line": 1787,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 53 to the 15 allowed.",
+                        "line": 1787,
+                        "column": 17
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'idFilter' is defined but never used.",
+                        "line": 3,
+                        "column": 19
+                    }
+                ],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'dryLegacyContact' has too many lines (133). Maximum allowed is 80.",
+                        "line": 198,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 54 to the 15 allowed.",
+                        "line": 198,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 355,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 421,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+                        "line": 523,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (1746). Maximum allowed is 500.",
+                        "line": 546,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'tryPromoteArticulatedSupport' has too many lines (137). Maximum allowed is 80.",
+                        "line": 584,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 57 to the 15 allowed.",
+                        "line": 584,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'solveLegs' has too many lines (252). Maximum allowed is 80.",
+                        "line": 860,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 117 to the 15 allowed.",
+                        "line": 860,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'solveGalleryArticulation' has too many lines (474). Maximum allowed is 80.",
+                        "line": 1123,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 140 to the 15 allowed.",
+                        "line": 1123,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (180). Maximum allowed is 80.",
+                        "line": 1152,
+                        "column": 68
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 74 to the 15 allowed.",
+                        "line": 1152,
+                        "column": 68
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 1688,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'planGalleryAttachment' has too many lines (109). Maximum allowed is 80.",
+                        "line": 1733,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 43 to the 15 allowed.",
+                        "line": 1733,
+                        "column": 17
+                    }
+                ]
+            }
+        },
+        {
+            "path": "src/loose-tick-contacts.js",
+            "beforeSha256": "c37d23f92b95012fefee2b13d66aa4ef08de033ab09b5b48845f986c297cb7f7",
+            "afterSha256": "ce2281ffb82f2aa60e1ca7bd11b37f7d67b7515b7680d05b8d7446c21c6c8109",
+            "beforeReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'resolveLooseTickContacts' has too many lines (100). Maximum allowed is 80.",
+                        "line": 14,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'nextOrderedContact' has too many lines (152). Maximum allowed is 80.",
+                        "line": 116,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 128 to the 15 allowed.",
+                        "line": 116,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'commitPaidAttachment' has too many lines (99). Maximum allowed is 80.",
+                        "line": 386,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 51 to the 15 allowed.",
+                        "line": 386,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 40 to the 15 allowed.",
+                        "line": 492,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (541). Maximum allowed is 500.",
+                        "line": 527,
+                        "column": 1
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'commitPaidAttachment' has too many lines (99). Maximum allowed is 80.",
+                        "line": 241,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 51 to the 15 allowed.",
+                        "line": 241,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 40 to the 15 allowed.",
+                        "line": 347,
+                        "column": 10
+                    }
+                ]
+            }
+        },
+        {
+            "path": "src/loose-tick-proposal.js",
+            "beforeSha256": "fa8e3599476c59a58d3b945ae852e0e8d8b155573c7708e2f17518949a2660ae",
+            "afterSha256": "313294dd91ad6ac828e34862af07ada709cfa1e1339901738561238693514776",
+            "beforeReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'prepareLooseTick' has too many lines (105). Maximum allowed is 80.",
+                        "line": 31,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'collectMagneticProposals' has too many lines (197). Maximum allowed is 80.",
+                        "line": 144,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 156 to the 15 allowed.",
+                        "line": 144,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'integrateLooseProposals' has too many lines (177). Maximum allowed is 80.",
+                        "line": 367,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 104 to the 15 allowed.",
+                        "line": 367,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (523). Maximum allowed is 500.",
+                        "line": 531,
+                        "column": 1
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'collectMagneticProposals' has too many lines (197). Maximum allowed is 80.",
+                        "line": 153,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 156 to the 15 allowed.",
+                        "line": 153,
+                        "column": 10
+                    }
+                ]
+            }
+        },
+        {
+            "path": "src/rig.js",
+            "beforeSha256": "d104b01c1f56776476bec50a147ccb38b200c15aeaf1ca3a217b309dc1fe6c0f",
+            "afterSha256": "2f245cc1e0f8ba5d3f80e0360221fa9ec5a66e72e9c22ff73767e83ba5c27196",
+            "beforeReport": {
+                "basic": [
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'TAU' is assigned a value but never used.",
+                        "line": 43,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'upper' is assigned a value but never used.",
+                        "line": 659,
+                        "column": 31
+                    },
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'n' is assigned a value but never used.",
+                        "line": 1489,
+                        "column": 9
+                    }
+                ],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 49,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 247,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 340,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 66 to the 15 allowed.",
+                        "line": 442,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (1906). Maximum allowed is 500.",
+                        "line": 566,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'bipedAnatomy' has too many lines (195). Maximum allowed is 80.",
+                        "line": 607,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 132 to the 15 allowed.",
+                        "line": 607,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+                        "line": 936,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'resolveSnakeWrapAngles' has too many lines (328). Maximum allowed is 80.",
+                        "line": 1098,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 103 to the 15 allowed.",
+                        "line": 1098,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'evaluate' has too many lines (81). Maximum allowed is 80.",
+                        "line": 1263,
+                        "column": 9
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+                        "line": 1263,
+                        "column": 18
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'rigSocket' has too many lines (107). Maximum allowed is 80.",
+                        "line": 1483,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 118 to the 15 allowed.",
+                        "line": 1483,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'updateRig' has too many lines (100). Maximum allowed is 80.",
+                        "line": 1698,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 32 to the 15 allowed.",
+                        "line": 1698,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'rigMetadata' has too many lines (90). Maximum allowed is 80.",
+                        "line": 1806,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 49 to the 15 allowed.",
+                        "line": 1806,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 28 to the 15 allowed.",
+                        "line": 1897,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 1954,
+                        "column": 14
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'snakeIntake' has too many lines (82). Maximum allowed is 80.",
+                        "line": 1997,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 49 to the 15 allowed.",
+                        "line": 1997,
+                        "column": 17
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'upper' is assigned a value but never used.",
+                        "line": 659,
+                        "column": 31
+                    },
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'n' is assigned a value but never used.",
+                        "line": 1489,
+                        "column": 9
+                    }
+                ],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 49,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 247,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 340,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 66 to the 15 allowed.",
+                        "line": 442,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (1906). Maximum allowed is 500.",
+                        "line": 566,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'bipedAnatomy' has too many lines (195). Maximum allowed is 80.",
+                        "line": 607,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 132 to the 15 allowed.",
+                        "line": 607,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+                        "line": 936,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'resolveSnakeWrapAngles' has too many lines (328). Maximum allowed is 80.",
+                        "line": 1098,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 103 to the 15 allowed.",
+                        "line": 1098,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'evaluate' has too many lines (81). Maximum allowed is 80.",
+                        "line": 1263,
+                        "column": 9
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+                        "line": 1263,
+                        "column": 18
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'rigSocket' has too many lines (107). Maximum allowed is 80.",
+                        "line": 1483,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 118 to the 15 allowed.",
+                        "line": 1483,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'updateRig' has too many lines (100). Maximum allowed is 80.",
+                        "line": 1698,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 32 to the 15 allowed.",
+                        "line": 1698,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'rigMetadata' has too many lines (90). Maximum allowed is 80.",
+                        "line": 1806,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 49 to the 15 allowed.",
+                        "line": 1806,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 28 to the 15 allowed.",
+                        "line": 1897,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 1954,
+                        "column": 14
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'snakeIntake' has too many lines (82). Maximum allowed is 80.",
+                        "line": 1997,
+                        "column": 8
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 49 to the 15 allowed.",
+                        "line": 1997,
+                        "column": 17
+                    }
+                ]
+            }
+        },
+        {
+            "path": "src/snake-insertion.js",
+            "beforeSha256": "ed3f30d33e87046bdefc81a4d333b130cb7e737ec80758612ca38d705d3b4dae",
+            "afterSha256": "1945bb1ec1ca48bf2474a19a3a5fbbb7fbfe8de7743389634ca11fb263d16c3b",
+            "beforeReport": {
+                "basic": [
+                    {
+                        "ruleId": "no-unused-vars",
+                        "severity": 1,
+                        "message": "'idFilter' is defined but never used.",
+                        "line": 3,
+                        "column": 19
+                    }
+                ],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+                        "line": 109,
+                        "column": 17
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+                        "line": 109,
+                        "column": 17
+                    }
+                ]
+            }
+        },
+        {
+            "path": "src/world.js",
+            "beforeSha256": "d12d38d6bfeaeb0dd01203c79034275bfcbf2ea583a5f513f040743f36ac36a3",
+            "afterSha256": "84534690b32b0209d121e46a43e48c6e5132bd8a37814a1986d723581a4fbb45",
+            "beforeReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 286,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+                        "line": 388,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 502,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (4371). Maximum allowed is 500.",
+                        "line": 520,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'updateGait' has too many lines (216). Maximum allowed is 80.",
+                        "line": 593,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 99 to the 15 allowed.",
+                        "line": 593,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Constructor has too many lines (244). Maximum allowed is 80.",
+                        "line": 941,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 69 to the 15 allowed.",
+                        "line": 941,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'actor' has too many lines (90). Maximum allowed is 80.",
+                        "line": 1289,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'canAttachSpace' has too many lines (204). Maximum allowed is 80.",
+                        "line": 1438,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 97 to the 15 allowed.",
+                        "line": 1438,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.",
+                        "line": 1678,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'attach' has too many lines (167). Maximum allowed is 80.",
+                        "line": 1768,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 55 to the 15 allowed.",
+                        "line": 1768,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'detach' has too many lines (117). Maximum allowed is 80.",
+                        "line": 1987,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 65 to the 15 allowed.",
+                        "line": 1987,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'scatter' has too many lines (92). Maximum allowed is 80.",
+                        "line": 2120,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 66 to the 15 allowed.",
+                        "line": 2120,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 2262,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'leap' has too many lines (113). Maximum allowed is 80.",
+                        "line": 2381,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'constrain' has too many lines (198). Maximum allowed is 80.",
+                        "line": 2585,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 115 to the 15 allowed.",
+                        "line": 2585,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 2793,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'constrainWalkingVeins' has too many lines (82). Maximum allowed is 80.",
+                        "line": 2864,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 27 to the 15 allowed.",
+                        "line": 2864,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'coherentWalkingPose' has too many lines (520). Maximum allowed is 80.",
+                        "line": 3106,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 97 to the 15 allowed.",
+                        "line": 3106,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (107). Maximum allowed is 80.",
+                        "line": 3110,
+                        "column": 84
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 47 to the 15 allowed.",
+                        "line": 3110,
+                        "column": 84
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (157). Maximum allowed is 80.",
+                        "line": 3256,
+                        "column": 33
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+                        "line": 3256,
+                        "column": 33
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 3285,
+                        "column": 40
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.",
+                        "line": 3449,
+                        "column": 109
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'rollingVeinContact' has too many lines (113). Maximum allowed is 80.",
+                        "line": 3674,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 36 to the 15 allowed.",
+                        "line": 3674,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'plan' has too many lines (85). Maximum allowed is 80.",
+                        "line": 3849,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 61 to the 15 allowed.",
+                        "line": 3849,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'impact' has too many lines (110). Maximum allowed is 80.",
+                        "line": 4059,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 4059,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'tickWithLiveFloor' has too many lines (369). Maximum allowed is 80.",
+                        "line": 4182,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 204 to the 15 allowed.",
+                        "line": 4182,
+                        "column": 5
+                    }
+                ]
+            },
+            "afterReport": {
+                "basic": [],
+                "bloom": [
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+                        "line": 289,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+                        "line": 391,
+                        "column": 17
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 505,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines",
+                        "severity": 2,
+                        "message": "File has too many lines (4140). Maximum allowed is 500.",
+                        "line": 520,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Function 'updateGait' has too many lines (216). Maximum allowed is 80.",
+                        "line": 596,
+                        "column": 1
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 99 to the 15 allowed.",
+                        "line": 596,
+                        "column": 10
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Constructor has too many lines (244). Maximum allowed is 80.",
+                        "line": 948,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 68 to the 15 allowed.",
+                        "line": 948,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'actor' has too many lines (90). Maximum allowed is 80.",
+                        "line": 1296,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'attach' has too many lines (148). Maximum allowed is 80.",
+                        "line": 1511,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 48 to the 15 allowed.",
+                        "line": 1511,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'detach' has too many lines (117). Maximum allowed is 80.",
+                        "line": 1711,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 65 to the 15 allowed.",
+                        "line": 1711,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'scatter' has too many lines (92). Maximum allowed is 80.",
+                        "line": 1844,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 66 to the 15 allowed.",
+                        "line": 1844,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 1986,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'leap' has too many lines (113). Maximum allowed is 80.",
+                        "line": 2105,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'constrain' has too many lines (198). Maximum allowed is 80.",
+                        "line": 2309,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 115 to the 15 allowed.",
+                        "line": 2309,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 2517,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'constrainWalkingVeins' has too many lines (82). Maximum allowed is 80.",
+                        "line": 2588,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 27 to the 15 allowed.",
+                        "line": 2588,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'coherentWalkingPose' has too many lines (520). Maximum allowed is 80.",
+                        "line": 2830,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 97 to the 15 allowed.",
+                        "line": 2830,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (107). Maximum allowed is 80.",
+                        "line": 2834,
+                        "column": 84
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 47 to the 15 allowed.",
+                        "line": 2834,
+                        "column": 84
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Arrow function has too many lines (157). Maximum allowed is 80.",
+                        "line": 2980,
+                        "column": 33
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+                        "line": 2980,
+                        "column": 33
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+                        "line": 3009,
+                        "column": 40
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.",
+                        "line": 3173,
+                        "column": 109
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'rollingVeinContact' has too many lines (113). Maximum allowed is 80.",
+                        "line": 3398,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 36 to the 15 allowed.",
+                        "line": 3398,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'plan' has too many lines (85). Maximum allowed is 80.",
+                        "line": 3573,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 61 to the 15 allowed.",
+                        "line": 3573,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'impact' has too many lines (110). Maximum allowed is 80.",
+                        "line": 3783,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 25 to the 15 allowed.",
+                        "line": 3783,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "max-lines-per-function",
+                        "severity": 2,
+                        "message": "Method 'tickWithLiveFloor' has too many lines (369). Maximum allowed is 80.",
+                        "line": 3906,
+                        "column": 5
+                    },
+                    {
+                        "ruleId": "sonarjs/cognitive-complexity",
+                        "severity": 2,
+                        "message": "Refactor this function to reduce its Cognitive Complexity from 204 to the 15 allowed.",
+                        "line": 3906,
+                        "column": 5
+                    }
+                ]
+            }
+        }
+    ]
+}

@@ -1,4 +1,7 @@
+import { AttachmentAuthority } from './attachment-authority.js';
+import { stageSnakeWrap, stageDrySnakeAppend } from './snake-attachment-topology.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
+import { GrowthReservationPlan } from './growth-reservation-plan.js';
 export { SIMULATION_VERSION } from './simulation-contract.js';
 import { advanceActorRepair } from './actor-repair.js';
 import { countSupportIds } from './owner-id-table.js';
@@ -91,6 +94,7 @@ import {
     commitGalleryArticulation,
     galleryArticulationZone,
     articulatedGrowthZone,
+    articulatedReceivingTarget,
     recomputeGalleryPlant,
     planGalleryAttachment,
     validGalleryAttachmentPlan,
@@ -143,7 +147,6 @@ import {
     bipedFootReach,
     bipedGaitReach,
     snakeIntake,
-    snakeSegment,
     snakeSegmentFor,
     snakeFreeRank,
     snakeWrapClear,
@@ -938,8 +941,12 @@ export function sortedContacts(plans) {
     return plans.sort((a, b) => a.t - b.t || a.kind - b.kind || a.rock - b.rock || a.actor - b.actor);
 }
 export class Valley {
-    constructor(seed = 79, { form = 0, gallery = false, reef = false } = {}) {
+    #attachmentAuthority = new AttachmentAuthority(this, ATTACHMENT_AUTHORITY_API);
+    #configureForm(form) {
         this.requestedForm = [0, 1, 2, 3].includes(form) ? form : 0;
+    }
+    constructor(seed = 79, { form = 0, gallery = false, reef = false } = {}) {
+        this.#configureForm(form);
         this.width = W;
         this.gallery = gallery;
         this.reef = gallery && reef;
@@ -1435,219 +1442,8 @@ export class Valley {
         this.log.push(e);
         if (this.log.length > 300) this.log.shift();
     }
-    canAttachSpace(a, r, at = null, pickup = null, fitScope = null) {
-        if (this.phase !== 1) return true;
-        if (a.snakeLoss) {
-            pickup ??= snakeIntake(this, a, r);
-            const next = bodyRadius(a, a.mass + MASS[this.rockMotion.k[r.id]], a.ids.length + 1);
-            if (this.veins.some((v) => v.state && a.z < v.height && d(a, v) < v.size + next - 1e-5)) return false;
-            return pendingSnakeArrival(this, a, r, pickup, at);
-        }
-        let wrap = null;
-        if (
-            a.form === FORM.SNAKE &&
-            a.ids.length >= 12 &&
-            a.rig?.segments.length >= 12 &&
-            !this.rockMotion.special[r.id]
-        ) {
-            pickup ??= snakeIntake(this, a, r);
-            wrap = pickup?.wrap;
-            if (
-                !wrap ||
-                a.ids.indexOf(wrap.parent) < 0 ||
-                a.ids.indexOf(wrap.parent) >= 12 ||
-                snakeFreeRank(a, wrap.parent) !== wrap.rank
-            )
-                return false;
-            const proxy = {
-                ...a,
-                ids: [...a.ids, r.id],
-                snakeWrap: { ...a.snakeWrap, [r.id]: wrap },
-            };
-            const rad = partSize(proxy, r.id, a.ids.length) * 0.48;
-            if (!snakeWrapClear(this, pickup, rad) || (at && !snakeWrapClear(this, at, rad))) return false;
-            if (
-                a.physicalFlat &&
-                !a.rig?.authoredPhysical &&
-                (!validJointShellArrival(this, a, pickup, pickup) ||
-                    (at && !validJointShellArrival(this, a, at, pickup)))
-            )
-                return false;
-        }
-        // The prospective center and actual oriented sockets must fit before
-        // ownership and repair are committed. Never grow through a vein wall.
-        const next = bodyRadius(a, a.mass + MASS[this.rockMotion.k[r.id]], a.ids.length + 1);
-        // Only the native synchronous loose-motion proposal pass has immutable
-        // owner pose/ids and retained rock geometry. A fresh ordinary append
-        // beyond the two actual foot slots uses the same vacant body ordinal
-        // when its ID is absent from the frozen authoritative biped slot map.
-        // Paid arrival, special, charge/throw or rolling and other forms never reuse.
-        let fit = null,
-            cache = null;
-        if (
-            !at &&
-            fitScope?.[BIPED_FIT_PASS] === this &&
-            fitScope.open &&
-            a.form === FORM.BIPED &&
-            a.ids.length >= 2 &&
-            !this.rockMotion.special[r.id] &&
-            this.rockMotion.owner[r.id] < 0 &&
-            !a.ids.includes(r.id) &&
-            a.bipedSlots &&
-            Object.isFrozen(a.bipedSlots) &&
-            !Object.hasOwn(a.bipedSlots, r.id) &&
-            !a.roll &&
-            !a.rollAngle &&
-            !a.air &&
-            !a.wind &&
-            !a.evade &&
-            r.id !== a.throwId
-        ) {
-            const pose = [
-                    a.x,
-                    a.y,
-                    a.z,
-                    a.mass,
-                    a.corePower,
-                    a.bodyX,
-                    a.bodyY,
-                    a.faceX,
-                    a.faceY,
-                    a.bodyYaw,
-                    a.yaw,
-                    a.gaitFoot,
-                    a.gaitPhase,
-                    a.galleryPitch,
-                    a.bipedContactHeartHeight,
-                    a.relicSlot,
-                    a.rigSpan,
-                    a.roll,
-                    a.rollAngle,
-                    a.air,
-                    a.wind,
-                    a.throwId,
-                    a.evade,
-                ],
-                old = fitScope.owners.get(a);
-            if (
-                old &&
-                old.ids === a.ids &&
-                old.idsValues.length === a.ids.length &&
-                old.slots === a.bipedSlots &&
-                old.gait === a.gait &&
-                old.rig === a.rig &&
-                old.idsValues.every((id, j) => id === a.ids[j]) &&
-                pose.every((v, j) => Object.is(v, old.pose[j]))
-            )
-                fit = old;
-            else {
-                fit = {
-                    ids: a.ids,
-                    idsValues: idSlice(a.ids),
-                    slots: a.bipedSlots,
-                    gait: a.gait,
-                    rig: a.rig,
-                    pose,
-                    byMass: new Map(),
-                };
-                fitScope.owners.set(a, fit);
-            }
-            cache = fit.byMass.get(a.mass + MASS[this.rockMotion.k[r.id]]) ?? null;
-        }
-        let solids, barriers;
-        if (cache) {
-            if (cache.rootBlocked) return false;
-            ({ solids, barriers } = cache);
-        } else {
-            const nearby = this.veins.filter(
-                (v) => v.state && d(a, v) < v.size + Math.max(next * 3, a.rigSpan || 0) + 64,
-            );
-            const rootBlocked = nearby.some((v) => a.z < v.height && d(a, v) < v.size + next - 1e-5);
-            if (rootBlocked) {
-                if (fit) fit.byMass.set(a.mass + MASS[this.rockMotion.k[r.id]], { rootBlocked: true });
-                return false;
-            }
-            solids = nearby.filter((v) => v.height >= 72);
-            barriers =
-                a.form === FORM.BIPED
-                    ? this.barriers.filter((v) => !v.broken && d(a, v) < v.r + Math.max(next * 3, a.rigSpan || 0) + 64)
-                    : [];
-            if (fit) {
-                cache = { rootBlocked: false, solids, barriers, retained: null };
-                fit.byMass.set(a.mass + MASS[this.rockMotion.k[r.id]], cache);
-            }
-        }
-        if (!solids.length && !barriers.length) return true;
-        if (cache?.retained === false) return false;
-        const proxy = {
-            ...a,
-            mass: a.mass + MASS[this.rockMotion.k[r.id]],
-            ids: [...a.ids, r.id],
-            snakeWrap: wrap ? { ...a.snakeWrap, [r.id]: wrap } : a.snakeWrap,
-            footIds: a.footIds?.slice(),
-            relicSlot: this.rockMotion.special[r.id] ? a.ids.length : a.relicSlot,
-            supportKey: null,
-            clearCount: -1,
-        };
-        if (proxy.form === FORM.BIPED) Object.freeze(proxy.ids);
-        assignFootTopology(proxy, r.id, !!this.rockMotion.special[r.id], this.rocks, this.rockMotion);
-        const free = (p, rad) =>
-            solids.every(
-                (v) =>
-                    DetMath.hypot(Math.max(0, d(p, v) - v.size), Math.max(0, -p.z, p.z - v.height) / 0.95) >=
-                    rad - 1e-5,
-            );
-        if (cache?.retained !== true) {
-            if (!free(heartPose(proxy), coreRadius(proxy))) {
-                if (fit) cache.retained = false;
-                return false;
-            }
-            if (
-                barriers.length &&
-                barrierPartSweep(heartPose(a), heartPose(proxy), coreRadius(a), coreRadius(proxy), barriers)
-            ) {
-                if (fit) cache.retained = false;
-                return false;
-            }
-        }
-        // Validate both the immediate paid grow-in-place envelope and the
-        // intended eventual socket before ownership/repair changes. The
-        // actual new candidate socket/radius and swept path are always fresh.
-        for (let i = cache?.retained === true ? a.ids.length : 0; i < proxy.ids.length; i++) {
-            if (fit && i === a.ids.length) cache.retained = true;
-            const id = proxy.ids[i],
-                rock = this.rocks[id],
-                center = rockPoint(this, rock);
-            let p;
-            if (a.form === 3)
-                p =
-                    id === r.id
-                        ? (pickup ?? snakeIntake(this, a, r) ?? socket(proxy, i, !!this.rockMotion.special[rock.id]))
-                        : center;
-            else p = socket(proxy, i, !!this.rockMotion.special[rock.id]);
-            const rad = partSize(proxy, id, i) * 0.48;
-            if (!free(p, rad)) {
-                if (fit && i < a.ids.length) cache.retained = false;
-                return false;
-            }
-            if (barriers.length) {
-                const fresh = id === r.id,
-                    oldRadius = fresh
-                        ? rad
-                        : (this.rockMotion.pieceSize[rock.id] > 0
-                              ? this.rockMotion.pieceSize[rock.id]
-                              : partSize(a, id, i)) * 0.48;
-                if (!fresh && barrierPartSweep(center, center, oldRadius, rad, barriers)) {
-                    if (fit) cache.retained = false;
-                    return false;
-                }
-                if (barrierPartSweep(fresh ? (at ?? center) : center, p, oldRadius, rad, barriers)) {
-                    if (fit && !fresh) cache.retained = false;
-                    return false;
-                }
-            }
-        }
-        return !at || free(at, partSize(proxy, r.id, proxy.ids.length - 1) * 0.48);
+    canAttachSpace(a, r, at = null, pickup = null, fitScope = null, view = null) {
+        return this.#attachmentAuthority.canAttachSpace(a, r, at, pickup, fitScope, view);
     }
     noticeSpaceDenied(a, r, hit = null, pickup = null) {
         if (
@@ -1675,95 +1471,42 @@ export class Valley {
             z: hit.z,
         });
     }
-    attachmentForeignContact(a, r, pickup, galleryPlan, arrival, dryAppendPlan, pendingArrival) {
-        if (this.phase !== 1 || !this.actors.some((b) => b !== a && b.life)) return null;
-        const slot = a.ids.length,
-            proxy = galleryPlan?.p ?? {
-                ...a,
-                ids: [...a.ids, r.id],
-                mass: a.mass + MASS[this.rockMotion.k[r.id]],
-                footIds: a.footIds?.slice(),
-                snakeWrap: a.snakeWrap ? { ...a.snakeWrap } : undefined,
-                supportKey: null,
-                clearCount: -1,
-            };
-        if (!galleryPlan) {
-            if (a.form === FORM.SNAKE && slot >= 12) {
-                proxy.snakeWrap ??= {};
-                proxy.snakeWrap[r.id] = pickup?.wrap ?? {
-                    parent: proxy.ids[snakeSegment(slot)],
-                    rank: Math.floor((slot - 12) / 12),
-                };
-                if (proxy.rig && pickup?.wrap)
-                    proxy.rig = { ...proxy.rig, wrapArc: { ...proxy.rig.wrapArc, [r.id]: pickup.wrap.angle } };
-            }
-            assignFootTopology(proxy, r.id, !!this.rockMotion.special[r.id], this.rocks, this.rockMotion);
-            if (this.rockMotion.special[r.id]) proxy.relicSlot = slot;
-        }
-        const oldHeart = heartPose(a),
-            newHeart = heartPose(proxy),
-            rows = [{ id: -1, start: oldHeart, end: newHeart, r0: coreRadius(a), r1: coreRadius(proxy) }];
-        for (let j = 0; j < proxy.ids.length; j++) {
-            const id = proxy.ids[j],
-                q = this.rocks[id],
-                fresh = id === r.id,
-                rad = partSize(proxy, id, j) * 0.48,
-                center = rockPoint(this, q),
-                start = fresh ? (arrival ?? center) : center,
-                end =
-                    galleryPlan?.coords.get(id) ??
-                    (fresh
-                        ? (dryAppendPlan?.p ?? pendingArrival ?? socket(proxy, j, !!this.rockMotion.special[q.id]))
-                        : center);
-            rows.push({
-                id,
-                start,
-                end,
-                r0: fresh
-                    ? rad
-                    : (this.rockMotion.pieceSize[q.id] > 0 ? this.rockMotion.pieceSize[q.id] : partSize(a, id, j)) *
-                      0.48,
-                r1: rad,
-                fresh,
-            });
-        }
-        const foreign = attachmentActorContact(this, a, rows, { heartPose, coreRadius, partSize });
-        return foreign;
+    attachmentForeignContact(a, r, pickup, galleryPlan, arrival, dryAppendPlan, pendingArrival, view = null) {
+        return this.#attachmentAuthority.attachmentForeignContact(
+            a,
+            r,
+            pickup,
+            galleryPlan,
+            arrival,
+            dryAppendPlan,
+            pendingArrival,
+            view,
+        );
+    }
+    growthPreviewAllowed(a) {
+        return GrowthReservationPlan.canPlan(this, a, radius);
+    }
+    // A batch is optional: the ordinary leader still uses the actual
+    // ordered terminal solver. A straight current receiver-entry witness
+    // must be physically legal before disturbing other source rocks.
+    previewSnakeBatchEntry(a, r, pickup, window, view = null) {
+        const start = rockPoint(this, r),
+            t = arcTOI(start, pickup, pickup, pickup, window, window);
+        if (!Number.isFinite(t)) return false;
+        const hit = { x: lerp(start.x, pickup.x, t), y: lerp(start.y, pickup.y, t), z: lerp(start.z, pickup.z, t) };
+        return !!this.magneticAdmission(a, r, hit, pickup, null, true, view);
+    }
+    growthReceivingTarget(a, r) {
+        if (a.form === FORM.SNAKE) return snakeIntake(this, a, r);
+        return articulatedReceivingTarget(this, a, r, { socket, radius, materialMass: (k) => MASS[k] });
+    }
+    createGrowthReservationPlan(a) {
+        return new GrowthReservationPlan(this, a, GROWTH_PREVIEW_API);
     }
     // One physical admission contract for a prospective socket and the ordered
     // actual contact. A preview never transfers ownership or pays repair.
-    magneticAdmission(a, r, hit, pickup, priorTickPose, preview = false) {
-        if (
-            !a.life ||
-            this.rockMotion.owner[r.id] >= 0 ||
-            !!this.rockMotion.spent[r.id] ||
-            this.rockMotion.shot[r.id] ||
-            !canRepair(a) ||
-            !canAbsorbMaterial(a, this.rockMotion.k[r.id], this.rockMotion.special[r.id])
-        )
-            return null;
-        const dryAppendPlan = pickup?.dryAppend ? planDryPrimaryAppend(this, a, r, hit, pickup) : null;
-        if (pickup?.dryAppend && !dryAppendPlan) return null;
-        if (pickup?.insertion && !pickup?.dryAppend && !validateInsertion(this, a, hit, pickup)) return null;
-        if (!pickup?.pending && pickup?.wrap && !validJointShellArrival(this, a, hit, pickup)) return null;
-        if (!this.canAttachSpace(a, r, hit, pickup)) return null;
-        const localGrowth = articulatedGrowthZone(this, a, radius),
-            galleryPlan = localGrowth
-                ? planGalleryAttachment(this, a, r, hit, {
-                      heartPose,
-                      coreRadius,
-                      socket,
-                      radius,
-                      scale,
-                      materialMass: (k) => MASS[k],
-                      priorTickPose,
-                  })
-                : null;
-        if (localGrowth && !galleryPlan) return null;
-        const pendingArrival = a.snakeLoss ? { x: hit.x, y: hit.y, z: hit.z } : null;
-        if (preview && this.attachmentForeignContact(a, r, pickup, galleryPlan, hit, dryAppendPlan, pendingArrival))
-            return null;
-        return { dryAppendPlan, galleryPlan };
+    magneticAdmission(a, r, hit, pickup, priorTickPose, preview = false, view = null) {
+        return this.#attachmentAuthority.magneticAdmission(a, r, hit, pickup, priorTickPose, preview, view);
     }
     attach(r, a, initial = false, pickup = null, galleryPlan = null, arrival = null, dryAppendPlan = null) {
         if (
@@ -1842,18 +1585,7 @@ export class Valley {
         this.rockMotion.claim[r.id] = -1;
         appendOwnerId(a, r.id);
         syncBipedSlots(a);
-        if (a.form === FORM.SNAKE && this.rockMotion.slot[r.id] >= 12) {
-            a.snakeWrap ??= {};
-            const role = pickup?.wrap ?? {
-                parent: a.ids[snakeSegment(this.rockMotion.slot[r.id])],
-                rank: Math.floor((this.rockMotion.slot[r.id] - 12) / 12),
-            };
-            a.snakeWrap[r.id] = { parent: role.parent, rank: role.rank };
-            if (a.rig && pickup?.wrap) {
-                a.rig.wrapArc ??= {};
-                a.rig.wrapArc[r.id] = pickup.wrap.angle;
-            }
-        }
+        stageSnakeWrap(a, r.id, this.rockMotion.slot[r.id], pickup);
         assignFootTopology(a, r.id, !!this.rockMotion.special[r.id], this.rocks, this.rockMotion);
         a.supportKey = null;
         a.clearCount = -1;
@@ -1903,15 +1635,7 @@ export class Valley {
             assignRockPose(this, r, dryAppendPlan.p);
             setRockOffset(this, r, null);
             this.rockMotion.pieceSize[r.id] = partSize(a, r.id, this.rockMotion.slot[r.id]);
-            a.rig.segments = [
-                ...dryAppendPlan.retained.map((q) => ({ x: q.x, y: q.y, z: q.z })),
-                { ...dryAppendPlan.p },
-            ];
-            a.rig.validContacts = [...(a.rig.validContacts ?? []).slice(0, dryAppendPlan.ids.length), false];
-            if (a.rig.validContacts.length !== a.ids.length) a.rig.validContacts = Array(a.ids.length).fill(false);
-            a.rig.trail = [{ x: a.x, y: a.y }, ...a.rig.segments.map((p) => ({ x: p.x, y: p.y }))];
-            a.rigSpan = Math.max(...a.rig.segments.map((p) => d(a, p)), 0);
-            a.snakeReflow = false;
+            stageDrySnakeAppend(a, dryAppendPlan, d);
             rigMetadata(a, this.rockMotion.slot[r.id], r, this.rockMotion);
             this.rockMotion.parent[r.id] = this.rockMotion.slot[r.id] > 0 ? this.rockMotion.slot[r.id] - 1 : -1;
         }
@@ -4594,6 +4318,44 @@ const ACTOR_INTENT_API = Object.freeze({
     sacrificeValue,
 });
 
+const ATTACHMENT_AUTHORITY_API = Object.freeze({
+    MASS,
+    BIPED_FIT_PASS,
+    d,
+    bodyRadius,
+    pendingSnakeArrival,
+    snakeIntake,
+    snakeFreeRank,
+    snakeWrapClear,
+    partSize,
+    validJointShellArrival,
+    assignFootTopology,
+    heartPose,
+    coreRadius,
+    barrierPartSweep,
+    socket,
+    canRepair,
+    canAbsorbMaterial,
+    planDryPrimaryAppend,
+    validateInsertion,
+    articulatedGrowthZone,
+    radius,
+    scale,
+    planGalleryAttachment,
+    attachmentActorContact,
+});
+const GROWTH_PREVIEW_API = Object.freeze({
+    d,
+    MASS,
+    REPAIR,
+    canRepair,
+    partSize,
+    socket,
+    radius,
+    heartPose,
+    coreRadius,
+    scale,
+});
 const OWNED_POSE_API = Object.freeze({ partSize, heartPose, socket, d, radius });
 
 const VEIN_API = Object.freeze({ d, dRock, partSize, radius, canAbsorb, rnd, heartPose, TAU });

@@ -1,6 +1,6 @@
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, rockOwner, rockSpent } from './rock-motion-columns.js';
-import { idSlice, idFilter } from './owner-id-table.js';
+import { idSlice } from './owner-id-table.js';
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep } from './authored-flat-transaction.js';
 import { cylinder, floorSlope } from './snake-contact-solver.js';
 import { makeShellEnvironment, bankCorrections } from './snake-shell-contact.js';
@@ -106,8 +106,8 @@ function candidateClear(w, a, s, p, index) {
         return H(dx, dy, dz) < threshold;
     });
 }
-export function createInsertionGeometry(w, a) {
-    if (usesDryPrimaryAppend(w, a)) return createDryAppendGeometry(w, a);
+export function createInsertionGeometry(w, a, view = null) {
+    if (usesDryPrimaryAppend(w, a)) return createDryAppendGeometry(w, a, view);
     const s = physicalState(w, a);
     if (!s) return { insertion: true, points: [] };
     const points = [];
@@ -140,8 +140,8 @@ export function createInsertionGeometry(w, a) {
     }
     return { insertion: true, points };
 }
-export function chooseInsertion(w, a, r, g) {
-    const pts = g?.points ?? createInsertionGeometry(w, a).points;
+export function chooseInsertion(w, a, r, g, view = null) {
+    const pts = g?.points ?? createInsertionGeometry(w, a, view).points;
     if (!pts.length) return null;
     let best = null,
         score = Infinity;
@@ -172,13 +172,17 @@ export function validateInsertion(w, a, hit, p) {
 // Dry post-reformation append targets do not renumber retained primary IDs.
 // All real current link lengths and sphere radii are authoritative; no wet
 // .18-length acceptance or midpoint-only capsule check is used here.
-function dryAppendState(w, a, rockId = -1) {
+function dryAppendState(w, a, rockId = -1, view = null) {
     if (!usesDryPrimaryAppend(w, a)) return null;
     const n = a.ids.length,
         k = a.rig.contactScale,
         L = a.rig.spacing,
         root = { x: a.x, y: a.y, z: a.z + 9 * k },
-        actual = Array.from(a.ids, (id, j) => ({ id, p: rockPoint(w, w.rocks[id]), rad: w.ownedPartRadius(a, id, j) })),
+        actual = Array.from(a.ids, (id, j) => ({
+            id,
+            p: view ? view.point(w.rocks[id]) : rockPoint(w, w.rocks[id]),
+            rad: w.ownedPartRadius(a, id, j),
+        })),
         pts = [root, ...actual.map((q) => q.p)],
         solids = authoredFlatSolids(w),
         proxy = { ...a, ids: [...a.ids, rockId] },
@@ -209,8 +213,8 @@ function dryAppendClear(w, s, p) {
     const threshold = s.L * 0.72 + 0.08;
     return !s.pts.slice(0, -1).some((q) => dist(p, q) < threshold);
 }
-function createDryAppendGeometry(w, a) {
-    const s = dryAppendState(w, a);
+function createDryAppendGeometry(w, a, view = null) {
+    const s = dryAppendState(w, a, -1, view);
     if (!s) return { dryAppend: true, insertion: true, points: [] };
     const axis = norm(sub(s.left, s.pts.at(-2))),
         u = norm(cross(axis, Math.abs(axis.z) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 })),
@@ -239,8 +243,8 @@ function createDryAppendGeometry(w, a) {
 // never as accepted link error. Sweep the true prospective sphere from actual
 // hit to the committed point and prove every retained/new finite capsule.
 // The real hit remains available separately; no target socket teleport.
-export function planDryPrimaryAppend(w, a, rock, hit, pickup) {
-    const s = dryAppendState(w, a, rock.id);
+export function planDryPrimaryAppend(w, a, rock, hit, pickup, view = null) {
+    const s = dryAppendState(w, a, rock.id, view);
     if (!s || !pickup?.dryAppend || pickup.index !== s.n || !hit || rockOwner(w, rock) >= 0 || rockSpent(w, rock))
         return null;
     const d = dist(hit, s.left);
