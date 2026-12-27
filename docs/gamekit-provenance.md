@@ -1,5 +1,7 @@
 # GameKit source provenance
 
+현재 실제 참조 모듈은 14개(원본 exact 12 + 기존 local patch 2)입니다. 최초 19개 inventory에서 audio/community/contact-solver/juice/quality는 현재 및 보존 테스트의 사용처가 없어 제거했습니다. 공식 HTTP stage의 나머지 326 파일(실제 main/runtime/worker bundle·loader·assets 포함)은 byte-identical하며, lock inventory와 미사용 원본 194,731B만 달라집니다. 런타임 FPS 향상으로 주장하지 않습니다. 초기 lock 원본과 모듈 bytes는 이전 Git commit에 보존됩니다.
+
 공식 GameKit 배포 태그 0.74.0, 공식 gamekit-pin 생성기 결과 gamekit.lock.json. 실제 공식 CDN bytes와 로컬 파일을 비교했습니다. 19개 런타임 파일 모두 원본 URL 및 SHA-256과 현재 vendored SHA-256을 기록합니다. 이전 game-feel 연구소 참조용 pin은 historical/game-feel-source.lock.json에 보관합니다.
 
 공식 input.js는 기존 API 본문 변경 없이 angleDelta/dragInto 함수와 export만 추가한 실제 배포 바이트로 복원하였습니다. 현재 17개 파일 정확히 공식 원본, 두 예외:
