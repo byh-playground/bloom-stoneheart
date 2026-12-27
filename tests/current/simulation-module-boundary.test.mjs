@@ -48,6 +48,9 @@ test('simulation import closure follows new static modules and rejects actual pr
             "import './water-motion.js';",
             "import './landscape.js';",
             "import './runtime.js';",
+            "import './runtime-frame.js';",
+            "import './runtime-qa.js';",
+            "import './runtime-session.js';",
         ]) {
             write('src/child.js', source);
             assert.throws(() => simulationModuleClosure(root, ['src/world.js']));
@@ -73,8 +76,13 @@ test('simulation import closure follows new static modules and rejects actual pr
 test('all actual project modules have an explicit role; the worker scheduler imports only the same authority closure', () => {
     const { authority, worker, modules } = sourceRoleInventory();
     assert.deepEqual(worker, workerRuntimeModuleClosure());
-    assert.equal(worker.length, authority.length + 1);
-    assert.equal(modules.find((row) => row.name === 'src/runtime.js').role, 'scheduler');
+    const scheduler = ['src/runtime.js', 'src/runtime-frame.js', 'src/runtime-qa.js', 'src/runtime-session.js'];
+    assert.equal(worker.length, authority.length + scheduler.length);
+    for (const name of scheduler) {
+        assert.equal(modules.find((row) => row.name === name).role, 'scheduler');
+        assert.ok(!authority.includes(name));
+        assert.ok(worker.includes(name));
+    }
     assert.equal(modules.find((row) => row.name === 'src/combat-vfx.js').role, 'presentation');
     assert.equal(modules.find((row) => row.name === 'src/landscape.js').role, 'offline-authoring');
     assert.ok(!authority.includes('src/runtime.js'));

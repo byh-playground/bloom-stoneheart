@@ -46,6 +46,7 @@ const PRESENTATION = new Set([
 ]);
 const OFFLINE = new Set(['src/landscape.js', 'src/mine-material.js', 'src/quarry-material.js']);
 const RUNTIME = 'src/runtime.js';
+const SCHEDULER = new Set([RUNTIME, 'src/runtime-frame.js', 'src/runtime-qa.js', 'src/runtime-session.js']);
 const slash = (p) => p.split(sep).join('/');
 
 function moduleImports(code, name) {
@@ -67,7 +68,7 @@ function moduleImports(code, name) {
 function collectModuleClosure(root, entries, runtimeEntry = false) {
     const visited = new Set();
     function visit(name, isEntry = false) {
-        if (name === RUNTIME && !(runtimeEntry && isEntry))
+        if (SCHEDULER.has(name) && (!runtimeEntry || (name === RUNTIME && !isEntry)))
             throw Error('Deterministic simulation imports scheduler runtime: ' + name);
         if (visited.has(name)) return;
         if (PRESENTATION.has(name) || OFFLINE.has(name) || /^src\/(?:presentation|render|browser|ui)\//.test(name))
@@ -117,13 +118,17 @@ export function sourceRoleInventory(root = ROOT) {
         }
     }
     claim(authority, 'deterministic');
-    claim([RUNTIME], 'scheduler');
+    claim(SCHEDULER, 'scheduler');
     claim(PRESENTATION, 'presentation');
     claim(OFFLINE, 'offline-authoring');
     const actual = projectJavaScript(root);
     for (const name of actual) if (!roles.has(name)) throw Error('Unclassified source module: ' + name);
     for (const name of roles.keys()) if (!actual.includes(name)) throw Error('Missing declared source module: ' + name);
-    if (worker.length !== authority.length + 1 || authority.some((name) => !worker.includes(name)))
+    if (
+        worker.length !== authority.length + SCHEDULER.size ||
+        authority.some((name) => !worker.includes(name)) ||
+        [...SCHEDULER].some((name) => !worker.includes(name))
+    )
         throw Error('Worker import closure differs from deterministic authority plus scheduler adapter');
     return { authority, worker, modules: actual.map((name) => ({ name, role: roles.get(name) })) };
 }
