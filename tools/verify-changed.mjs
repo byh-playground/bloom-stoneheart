@@ -6,6 +6,7 @@ import { verifyReviewedGameKit082Debt } from './preview-gamekit-082-lint-debt.mj
 import { verifyReviewedHudDebt } from './preview-hud-lint-debt.mjs';
 import { verifyReviewedAbsorptionDebt } from './preview-absorption-lint-debt.mjs';
 import { verifyReviewedSolidIndexDebt } from './preview-solid-index-lint-debt.mjs';
+import { verifyReviewedSnakeLossDebt } from './preview-snake-loss-lint-debt.mjs';
 
 const base = process.env.BASE_SHA;
 if (!/^[0-9a-f]{40}$/.test(base ?? '')) throw Error('BASE_SHA must be an actual commit SHA');
@@ -40,6 +41,8 @@ if (process.argv.includes('--preview-reviewed-absorption-debt'))
     strictLint = await verifyReviewedAbsorptionDebt(base, strictLint);
 if (process.argv.includes('--preview-reviewed-solid-index-debt'))
     strictLint = await verifyReviewedSolidIndexDebt(base, strictLint);
+if (process.argv.includes('--preview-reviewed-snake-loss-debt'))
+    strictLint = await verifyReviewedSnakeLossDebt(base, strictLint);
 if (strictLint.length)
     execFileSync(process.execPath, ['tools/lint.mjs', ...strictLint], {
         stdio: 'inherit',

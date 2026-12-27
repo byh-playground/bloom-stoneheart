@@ -43,7 +43,8 @@
         "current/mineral-lock-cue.test.mjs",
         "current/actor-face-readout.test.mjs",
         "current/local-hit-display-clock.test.mjs",
-        "current/solid-ordinal-index.test.mjs"
+        "current/solid-ordinal-index.test.mjs",
+        "current/snake-authored-loss-admission.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -88,7 +89,8 @@
         "current/mineral-lock-cue.test.mjs",
         "current/actor-face-readout.test.mjs",
         "current/local-hit-display-clock.test.mjs",
-        "current/solid-ordinal-index.test.mjs"
+        "current/solid-ordinal-index.test.mjs",
+        "current/snake-authored-loss-admission.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -186,7 +188,8 @@
                     "current/bare-core-clearance.test.mjs",
                     "current/bare-core-tube-clearance.test.mjs",
                     "current/behavior-dry-motion.test.mjs",
-                    "current/solid-ordinal-index.test.mjs"
+                    "current/solid-ordinal-index.test.mjs",
+                    "current/snake-authored-loss-admission.test.mjs"
                 ]
             },
             {

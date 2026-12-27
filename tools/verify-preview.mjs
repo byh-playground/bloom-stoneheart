@@ -31,6 +31,8 @@ const currentAimName =
     'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
 const currentAttachmentFile = 'current/attachment-batch-lifecycle.test.mjs';
 const currentAttachmentHash = 'ab91ac60de2dcc20e342042dfef2e49c473c25f326b75ad2cc4b7ff3a77307e6';
+const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
+const currentSnakeLossHash = '4c683a8ba159d05011d449c9e710925a356a04a2f8d1536a7eaa46dc5cee9b6b';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
 const currentGrowthHash = 'c4e534094c6cd6978396e7635998c43dc7f880fe9a070b9bc4bf412fda344252';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
@@ -89,8 +91,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 44 ||
-    new Set(manifest.current).size !== 44 ||
+    manifest.current.length !== 45 ||
+    new Set(manifest.current).size !== 45 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -125,6 +127,12 @@ if (
     sha(entry(currentGrowthFile)) !== currentGrowthHash
 )
     fail('Current physical batch geometry contract inventory changed');
+if (
+    !manifest.current.includes(currentSnakeLossFile) ||
+    !manifest.contracts.includes(currentSnakeLossFile) ||
+    sha(entry(currentSnakeLossFile)) !== currentSnakeLossHash
+)
+    fail('Current authored snake loss physical regression source changed');
 for (const [file, hash] of Object.entries(historicalAimCoverageHashes)) {
     if (
         !manifest.legacyAimCoverageWitnesses.includes(file) ||
@@ -146,6 +154,7 @@ const matching = new Set(),
     passedAttachment = new Set(),
     passedGrowth = new Set(),
     passedAim = new Set(),
+    passedSnakeLoss = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -164,6 +173,7 @@ for await (const event of stream) {
         if (rel(d.file) === currentAttachmentFile) passedAttachment.add(d.name);
         if (rel(d.file) === currentGrowthFile) passedGrowth.add(d.name);
         if (rel(d.file) === currentAimFile) passedAim.add(d.name);
+        if (rel(d.file) === currentSnakeLossFile) passedSnakeLoss.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -210,12 +220,14 @@ if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
     unexpected.push('Missing passing actual finite tube boundary regression');
 if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
 if (passedGrowth.size !== 8) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
+if (passedSnakeLoss.size !== 3)
+    unexpected.push('Missing passing actual authored snake loss admission and recovery contracts');
 if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 130 ||
-    final.passed !== 128 ||
+    final.tests !== 133 ||
+    final.passed !== 131 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
