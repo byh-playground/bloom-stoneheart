@@ -15,7 +15,8 @@
         "current/core-loss-coherent.test.mjs",
         "current/actor-contact.test.mjs",
         "current/articulated-slot-stability.test.mjs",
-        "current/attachment-lifecycle-tube.test.mjs",
+        "current/attachment-batch-lifecycle.test.mjs",
+        "current/attachment-batch-geometry.test.mjs",
         "current/camera-depth.test.mjs",
         "current/mature-biped-graph.test.mjs",
         "current/mine-aperture.test.mjs",
@@ -56,6 +57,7 @@
         "current/core-loss-coherent.test.mjs",
         "current/actor-contact.test.mjs",
         "current/articulated-slot-stability.test.mjs",
+        "current/attachment-batch-geometry.test.mjs",
         "current/camera-depth.test.mjs",
         "current/mature-biped-graph.test.mjs",
         "current/mine-aperture.test.mjs",
@@ -183,7 +185,8 @@
                 "owner": "Rock authority / attachment",
                 "applicability": "Current typed authority, support identity and actual paid / retained transitions",
                 "files": [
-                    "current/attachment-lifecycle-tube.test.mjs",
+                    "current/attachment-batch-lifecycle.test.mjs",
+                    "current/attachment-batch-geometry.test.mjs",
                     "current/retained-layer.test.mjs",
                     "current/rock-ownership-columns.test.mjs",
                     "current/rock-role-columns.test.mjs",
@@ -225,10 +228,10 @@
             "historical": "Pinned revision / provenance witnesses; some also appear in current as intentionally retained contracts. Original files immutable; not necessarily runnable against current APIs/assets.",
             "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points.",
             "legacyMotionWitnesses": "Original three exact current-era motion files archived in place and executed separately, preserving all assertions and known nonpasses. No xfail or suppression.",
-            "legacyAttachmentWitnesses": "Original attachment lifecycle route preserved byte-for-byte. Forms 2/3 use pre-boundary-correction invalid heading; two explicit original leap/land nonpasses are historical; run unchanged and report separately.",
+            "legacyAttachmentWitnesses": "Original single-slot attachment lifecycle routes preserved byte-for-byte, including pre-tube headings and explicit one-reservation-per-owner assertion from 0.236.0. Current multi-slot rule intentionally supersedes one-owner exclusivity; run both unchanged and report separately.",
             "legacyAimCoverageWitnesses": "Original exact current-behavior aimed reversal fixture is preserved, including its absent target interval and original coverage failure, executed separately. A new same-setting earlier real reverse exercises both directions without changing the game."
         },
-        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle-tube, as before. Full npm test includes all current acceptance, including physical floor/support nonpasses.",
+        "contractGroupApplicability": "Current contracts remain ordered current subset excluding attachment-batch-lifecycle (long real four-form route). Full npm test includes all current acceptance, including physical floor/support nonpasses.",
         "historicalMotionBaseline": {
             "revision": "v396-coherent-prerepo",
             "suite": "legacyMotionWitnesses (historical v396 full current baseline counts; old file subset separately replayed)",
@@ -286,15 +289,16 @@
             ]
         },
         "knownBaseline": {
-            "revision": "hud-view-and-raster-isolation",
+            "revision": "repair-backed-multi-slot-absorption",
             "suite": "current",
-            "tests": 106,
-            "pass": 104,
+            "tests": 114,
+            "pass": 112,
             "fail": 2,
             "skipped": 0,
             "evidence": [
                 "v404 controlled real behavior fixture, original smoke issue #1; actual v403 native all four movement and true foot gap diagnostics",
-                "Same current spider and rival fixture, ordinary t30 reverse instead of t43 after target loss; actual signed-direction tangent 98.2677/33.1044wu (>20wu core diameter), aim direction .9865/.7546, aim error .0329/.2577, foreign depth and sustained true slide zero. Actual support mismatch remains separately failing."
+                "Same current spider and rival fixture, ordinary t30 reverse instead of t43 after target loss; actual signed-direction tangent 98.2677/33.1044wu (>20wu core diameter), aim direction .9865/.7546, aim error .0329/.2577, foreign depth and sustained true slide zero. Actual support mismatch remains separately failing.",
+                "Native actual safe stock route same six applied ticks194/249/262/274/311/351, no chip both, distinct five incoming real rocks and three physical paid arrivals same t298, current all-form typed ownership and actual voluntary sacrifice/rebuild; exact old single-slot fixture remains historical."
             ],
             "failures": [
                 {
@@ -345,6 +349,9 @@
         "current/quad-support-motion.test.mjs",
         "current/spider-strafe.test.mjs"
     ],
-    "legacyAttachmentWitnesses": ["current/attachment-lifecycle.test.mjs"],
+    "legacyAttachmentWitnesses": [
+        "current/attachment-lifecycle.test.mjs",
+        "current/attachment-lifecycle-tube.test.mjs"
+    ],
     "legacyAimCoverageWitnesses": ["current/behavior-spider-strafe.test.mjs"]
 }

@@ -24,3 +24,7 @@
 ## 형식화된 원본 기준과 임시 린트 진단
 
 실제 변경 파일 전체의 Prettier와 기본 ESLint를 실행한다. 기존 legacy 31개 파일의 공통 구조 진단은 원본 그대로 172개, 동일 원본을 실제 현재 Prettier 정책으로 형식화한 상태 175개, 이관 후보 175개이다. 기존 compact 코드에서 형식화로 드러난 3개 line-limit과 23개의 명시적 함수/파일 line metric 증가를 실제 원인(결정론 수학 import·명시 연산 및 동일 정책 줄바꿈)과 분리해 `tools/preview-gamekit-082-lint-receipt.json`에 원본·동일 형식 원본·후보 보고서/파일 SHA 전체를 고정한다. 정규화한 기존 함수/룰을 재사용할 수 없거나 cognitive complexity가 증가하면 차단하며, 다른 파일 및 새 책임 모듈은 일반 strict 적용. `strict-changed` 및 `strict-full-lint-diagnostic`은 그대로 FAIL이며 이 승인된 기반·후보의 예외를 다른 PR에 자동 적용하지 않는다. 구조 책임 분리는 별도 검증 후보로 이어진다.
+
+## 0.237.0 권위 규칙 경계
+
+GameKit 0.82.0 및 DetMath 1은 그대로다. 다중 결합 예약으로 실제 흡수 순서와 생태가 달라지는 별도 제품 minor 및 권위 입출력 식별자 `stoneheart-sim-2-math-1`을 사용한다. 이전 `stoneheart-math-1` 기록은 기존 불변 제품에서만 해석한다. [결합 예약](absorption-reservation.md).

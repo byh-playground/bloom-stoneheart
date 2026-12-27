@@ -1,27 +1,20 @@
+import { rampRockAcceleration } from './slope-mineral.js';
+import { integrateLooseProposals } from './loose-motion-integration.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
-import { rockPoint } from './rock-motion-columns.js';
+import { AbsorptionReservationCoordinator } from './absorption-reservation-coordinator.js';
 import {
     ARTICULATED_RECEIVER_ARRIVAL,
     articulatedGrowthZone,
     articulatedReceivingTarget,
 } from './gallery-articulation.js';
-import { DT, advanceReference, referenceTick, timeBlend, timeTravel } from './time.js';
+import { advanceReference, referenceTick } from './time.js';
 import { FORM, createSnakeIntakeGeometry, snakeIntake } from './rig.js';
 import { MATERIAL_MASS as MASS } from './mineral-material.js';
-import { SPENT_GRAVITY } from './spent-release.js';
-import {
-    receiverAnchor,
-    receiverIdentity,
-    advanceMagnetArrival,
-    boundedMagnetStep,
-    releaseMagnet,
-} from './magnetic-arrival.js';
-import { actualContactReentry, reservationMayAcquire, startingReservation } from './magnetic-reservation.js';
-import { canAttractWorld, faultAt } from './fault-site.js';
-import { fluidVelocity, looseWaterState, waterAt } from './water-physics.js';
+import { receiverIdentity } from './magnetic-arrival.js';
+import { actualContactReentry, reservationMayAcquire } from './magnetic-reservation.js';
+import { canAttractWorld } from './fault-site.js';
+import { looseWaterState, waterAt } from './water-physics.js';
 import { idSlice } from './owner-id-table.js';
-import { rampRockAcceleration } from './slope-mineral.js';
-import { resolveLooseBank } from './loose-contact.js';
 import { usesDryPrimaryAppend, usesLocalInsertion } from './snake-insertion.js';
 import { usesGalleryShellJoint } from './snake-shell-joint.js';
 import { coreRadius } from './world-display-shared.js';
@@ -42,13 +35,63 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
         socket,
     } = api;
     const motions = [],
-        intakeGeometry = new Map(),
-        receiverGeometry = new Map();
+        intakeGeometry = new Map();
+    const receiving = createReceivingLookup.call(this, socket, radius);
+    if (this.phase === 0 && referenceTick(this.t) < 60) return;
+    const fitScope = createFitScope.call(this, BIPED_FIT_PASS, Valley);
+    const attractionBounds = collectAttractionBounds.call(this, attractionRange);
+    const magneticProposals = [],
+        reservations = new Map();
+    collectMagneticProposals.call(this, {
+        attractionBounds,
+        canAbsorbRock,
+        canRepair,
+        coreStage,
+        d,
+        fitScope,
+        heartPose,
+        intakeGeometry,
+        magneticProposals,
+        oldGalleryPoses,
+        radius,
+        receiving,
+        reservations,
+        socket,
+    });
+    const coordinator = new AbsorptionReservationCoordinator(this, {
+        oldGalleryPoses,
+        oldActors,
+        heartPose,
+        coreStage,
+        socket,
+        canRepair,
+    });
+    coordinator.admit(reservations);
+    integrateLooseProposals.call(this, {
+        coordinator,
+        coreStage,
+        heartPose,
+        magneticProposals,
+        motions,
+        oldActors,
+        oldParts,
+        priorAnchor,
+        socket,
+    });
+    if (fitScope) {
+        fitScope.open = false;
+        fitScope.owners.clear();
+    }
+    return { motions, receiving, coordinator };
+}
+
+function createReceivingLookup(socket, radius) {
     // Owner pose/slots are immutable during loose-motion proposal. Cache
     // prospective geometry by actual topology, material and active rig;
     // ordered contacts can change the shape and invalidate that owner cache.
+    const receiverGeometry = new Map();
     const receiverApi = { socket, radius, materialMass: (k) => MASS[k] };
-    const receiving = (a, r) => {
+    return (a, r) => {
         let q = receiverGeometry.get(a.id),
             key =
                 a.ids.join(',') +
@@ -74,18 +117,20 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
         if (!q.targets.has(kind)) q.targets.set(kind, articulatedReceivingTarget(this, a, r, receiverApi));
         return q.targets.get(kind);
     };
-    if (this.phase === 0 && referenceTick(this.t) < 60) return;
+}
+function createFitScope(BIPED_FIT_PASS, Valley) {
     // Actor poses and ownership cannot change during the loose-motion proposal
     // pass. A real center/segment union is a conservative broad phase only;
     // original exact distance, actor order, side effects and tie rules remain.
-    const fitScope =
-        this.phase === 1 &&
+    return this.phase === 1 &&
         this.canAttachSpace === Valley.prototype.canAttachSpace &&
         this.veins.filter === Array.prototype.filter &&
         this.barriers.filter === Array.prototype.filter
-            ? { [BIPED_FIT_PASS]: this, open: true, owners: new Map() }
-            : null;
-    const attractionBounds = this.actors.map((a) => {
+        ? { [BIPED_FIT_PASS]: this, open: true, owners: new Map() }
+        : null;
+}
+function collectAttractionBounds(attractionRange) {
+    return this.actors.map((a) => {
         let minX = a.x,
             maxX = a.x,
             minY = a.y,
@@ -104,43 +149,7 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
             Math.max(1, Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY), reach) * Number.EPSILON * 16;
         return { a, reach, minX: minX - pad, maxX: maxX + pad, minY: minY - pad, maxY: maxY + pad };
     });
-    const magneticProposals = [],
-        reservations = new Map();
-    collectMagneticProposals.call(this, {
-        attractionBounds,
-        canAbsorbRock,
-        canRepair,
-        coreStage,
-        d,
-        fitScope,
-        heartPose,
-        intakeGeometry,
-        magneticProposals,
-        oldGalleryPoses,
-        radius,
-        receiving,
-        reservations,
-        socket,
-    });
-    const admitted = admitReservations.call(this, { oldGalleryPoses, reservations });
-    integrateLooseProposals.call(this, {
-        admitted,
-        coreStage,
-        heartPose,
-        magneticProposals,
-        motions,
-        oldActors,
-        oldParts,
-        priorAnchor,
-        socket,
-    });
-    if (fitScope) {
-        fitScope.open = false;
-        fitScope.owners.clear();
-    }
-    return { motions, receiving };
 }
-
 function collectMagneticProposals({
     attractionBounds,
     canAbsorbRock,
@@ -341,213 +350,5 @@ function collectMagneticProposals({
             }
         }
         magneticProposals.push({ r, start, rockFloor, rockFluid, to, pickup });
-    }
-}
-
-function admitReservations({ oldGalleryPoses, reservations }) {
-    const admitted = new Map();
-    if (this.phase === 1)
-        for (const [id, list] of reservations) {
-            list.sort((a, b) => +b.continuing - +a.continuing || a.distance - b.distance || a.r.id - b.r.id);
-            for (const q of list) {
-                // Actual preview is the same admission as real ordered TOI. An
-                // impossible socket is never permitted to begin/continue drawing.
-                if (
-                    (q.continuing && q.r.magnetArrival?.reservation) ||
-                    this.magneticAdmission(q.to, q.r, q.pickup, q.pickup, oldGalleryPoses.get(id), true)
-                ) {
-                    admitted.set(id, q);
-                    break;
-                }
-            }
-        }
-    return admitted;
-}
-
-function integrateLooseProposals({
-    admitted,
-    coreStage,
-    heartPose,
-    magneticProposals,
-    motions,
-    oldActors,
-    oldParts,
-    priorAnchor,
-    socket,
-}) {
-    for (const proposal of magneticProposals) {
-        const { r, start, rockFloor, rockFluid } = proposal;
-        let { to, pickup } = proposal,
-            magnetic = null;
-        if (this.phase === 1 && to && admitted.get(to.id)?.r !== r) {
-            to = null;
-            pickup = null;
-        }
-        if (!this.rockMotion.shot[r.id] && !this.rockMotion.spent[r.id]) {
-            if (to) {
-                // A legitimate magnetic acquisition cancels the original
-                // ballistic witness before changing its velocity. Pickup is
-                // still subject to the normal repair and attachment rules.
-                r.debrisImpact = null;
-                const s = pickup ?? socket(to, to.ids.length, !!this.rockMotion.special[r.id]);
-                pickup = s;
-                const dx = s.x - this.rockMotion.x[r.id],
-                    dy = s.y - this.rockMotion.y[r.id],
-                    dz = s.z - this.rockMotion.z[r.id],
-                    f = 13 + coreStage(to) * 0.75;
-                if (this.phase === 1) {
-                    const parent = receiverAnchor(to, s),
-                        prior = parent < 0 ? oldActors[to.id] : oldParts.getInto(parent, priorAnchor),
-                        current = parent < 0 ? heartPose(to) : rockPoint(this, this.rocks[parent]),
-                        anchorDelta =
-                            prior && current
-                                ? { x: current.x - prior.x, y: current.y - prior.y, z: current.z - prior.z }
-                                : null;
-                    const priorMagnet = r.magnetArrival;
-                    magnetic = advanceMagnetArrival(r, s, {
-                        owner: to.id,
-                        key: receiverIdentity(to, s, r, this.rockMotion),
-                        tick: this.t,
-                        f,
-                        anchorDelta,
-                        trackTarget: !s.pending,
-                        motion: this.rockMotion,
-                    });
-                    startingReservation(r, magnetic, priorMagnet, admitted.get(to.id).window, DT, this.rockMotion);
-                } else {
-                    this.rockMotion.vx[r.id] += (dx * f - this.rockMotion.vx[r.id]) * timeBlend(0.35);
-                    this.rockMotion.vy[r.id] += (dy * f - this.rockMotion.vy[r.id]) * timeBlend(0.35);
-                    this.rockMotion.vz[r.id] += (dz * f - this.rockMotion.vz[r.id]) * timeBlend(0.35);
-                }
-                this.rockMotion.claim[r.id] = to.id;
-            } else {
-                if (this.phase === 1) releaseMagnet(r, undefined, this.rockMotion);
-                this.rockMotion.claim[r.id] = -1;
-                this.rockMotion.vz[r.id] -= 400 * DT;
-            }
-        } else {
-            if (r.magnetArrival) delete r.magnetArrival;
-            this.rockMotion.vz[r.id] -= (this.rockMotion.spent[r.id] ? SPENT_GRAVITY : 180) * DT;
-        }
-        if (this.phase === 1 && !to) this.rockMotion.vy[r.id] += rampRockAcceleration(this, r, rockFloor) * DT;
-        const terminalFluid =
-            magnetic &&
-            rockFluid?.immersion > 0 &&
-            (pickup?.articulatedReceiver || pickup?.insertion || (pickup?.wrap && usesGalleryShellJoint(this, to))) &&
-            DetMath.hypot(
-                pickup.x - this.rockMotion.x[r.id],
-                pickup.y - this.rockMotion.y[r.id],
-                pickup.z - this.rockMotion.z[r.id],
-            ) <= 6;
-        const preFluidStep = terminalFluid
-                ? { vx: this.rockMotion.vx[r.id], vy: this.rockMotion.vy[r.id], vz: this.rockMotion.vz[r.id] }
-                : null,
-            preFluidEnd = terminalFluid ? { ...magnetic.endVelocity } : null;
-        if (rockFluid)
-            fluidVelocity(
-                r,
-                rockFluid,
-                DT,
-                this.rockMotion.shot[r.id] && !this.rockMotion.spent[r.id] ? 180 : SPENT_GRAVITY,
-                !to,
-                this.rockMotion,
-            );
-        if (magnetic) {
-            // Apply the same medium impulse/drag to the analytic end velocity;
-            // the step-average velocity above is solely the actual swept path.
-            if (rockFluid) fluidVelocity(magnetic.endVelocity, rockFluid, DT, 400, false);
-            // Existing strict receiver terminal authority counters actual fluid
-            // impulse on a damped approach, not an arbitrary arrival correction.
-            if (terminalFluid) {
-                const dx = preFluidStep.vx - this.rockMotion.vx[r.id],
-                    dy = preFluidStep.vy - this.rockMotion.vy[r.id],
-                    dz = preFluidStep.vz - this.rockMotion.vz[r.id],
-                    ex = preFluidEnd.vx - magnetic.endVelocity.vx,
-                    ey = preFluidEnd.vy - magnetic.endVelocity.vy,
-                    ez = preFluidEnd.vz - magnetic.endVelocity.vz,
-                    f = Math.min(
-                        1,
-                        timeTravel(35) / (Math.max(DetMath.hypot(dx, dy, dz), DetMath.hypot(ex, ey, ez)) || 1),
-                    );
-                this.rockMotion.vx[r.id] += dx * f;
-                this.rockMotion.vy[r.id] += dy * f;
-                this.rockMotion.vz[r.id] += dz * f;
-                magnetic.endVelocity.vx += ex * f;
-                magnetic.endVelocity.vy += ey * f;
-                magnetic.endVelocity.vz += ez * f;
-            }
-            if (boundedMagnetStep(r, pickup, DT, this.rockMotion))
-                magnetic.endVelocity = { ...magnetic.targetVelocity };
-        } else if (
-            to &&
-            (pickup?.articulatedReceiver || pickup?.insertion || (pickup?.wrap && usesGalleryShellJoint(this, to)))
-        ) {
-            const dx = pickup.x - this.rockMotion.x[r.id],
-                dy = pickup.y - this.rockMotion.y[r.id],
-                dz = pickup.z - this.rockMotion.z[r.id],
-                L = DetMath.hypot(dx, dy, dz);
-            // Terminal magnetic capture is a bounded velocity correction, never a position snap.
-            // The same swept physical arrival and link validation still decide ownership.
-            if (L <= 6) {
-                const ux = dx / DT - this.rockMotion.vx[r.id],
-                    uy = dy / DT - this.rockMotion.vy[r.id],
-                    uz = dz / DT - this.rockMotion.vz[r.id],
-                    c = DetMath.hypot(ux, uy, uz),
-                    s = Math.min(1, timeTravel(35) / (c || 1));
-                this.rockMotion.vx[r.id] += ux * s;
-                this.rockMotion.vy[r.id] += uy * s;
-                this.rockMotion.vz[r.id] += uz * s;
-            }
-        }
-        r.prevX = this.rockMotion.x[r.id];
-        this.rockMotion.x[r.id] += this.rockMotion.vx[r.id] * DT;
-        this.rockMotion.y[r.id] += this.rockMotion.vy[r.id] * DT;
-        this.rockMotion.z[r.id] += this.rockMotion.vz[r.id] * DT;
-        if (magnetic)
-            this.rockMotion.setLinear(r.id, magnetic.endVelocity.vx, magnetic.endVelocity.vy, magnetic.endVelocity.vz);
-        if (faultAt(this, start.x, start.y, 4) || faultAt(this, this.rockMotion.x[r.id], this.rockMotion.y[r.id], 4)) {
-            const from = Math.max(start.z, this.rockMotion.z[r.id]),
-                before = this.groundSupportAt(start.x, start.y, start.z),
-                after = this.groundSupportAt(this.rockMotion.x[r.id], this.rockMotion.y[r.id], from);
-            // A lower rock cannot pop up to the bank by crossing the sheer side.
-            if (after.z > from + 3 && !(after.kind === 'ramp' && after.z - before.z < 5.5)) {
-                if (this.phase === 1 && !this.rockMotion.shot[r.id] && !r.debrisImpact)
-                    resolveLooseBank(this, r, start, before, from);
-                else {
-                    this.rockMotion.x[r.id] = start.x;
-                    this.rockMotion.y[r.id] = start.y;
-                    this.rockMotion.vx[r.id] *= -0.14;
-                    this.rockMotion.vy[r.id] *= -0.14;
-                }
-                r.debrisImpact = null;
-            }
-            if (!this.rockMotion.shot[r.id] && !r.debrisImpact && this.rockMotion.z[r.id] < -0.1) {
-                for (const v of this.veins)
-                    if (
-                        v.support &&
-                        v.state &&
-                        this.rockMotion.z[r.id] >= v.base &&
-                        this.rockMotion.z[r.id] < v.height + 3 &&
-                        DetMath.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) < v.size + 3 &&
-                        DetMath.hypot(start.x - v.x, start.y - v.y) >= v.size + 3
-                    ) {
-                        this.rockMotion.x[r.id] = start.x;
-                        this.rockMotion.y[r.id] = start.y;
-                        this.rockMotion.vx[r.id] *= -0.14;
-                        this.rockMotion.vy[r.id] *= -0.14;
-                        break;
-                    }
-            }
-        }
-        motions.push({
-            r,
-            start,
-            end: { x: this.rockMotion.x[r.id], y: this.rockMotion.y[r.id], z: this.rockMotion.z[r.id] },
-            to,
-            pickup,
-            magnetic,
-            wasShot: this.rockMotion.shot[r.id] > 0,
-            debris: r.debrisImpact,
-        });
     }
 }

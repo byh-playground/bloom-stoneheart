@@ -36,11 +36,11 @@ import {
     chooseInsertion,
 } from './snake-insertion.js';
 import { physicalSnakeContact } from './snake-contact-solver.js';
+import { snakeParentSource } from './owned-geometry-access.js';
 // Shared articulated locomotion. Foot anchors and spine positions live in the
 // simulation, not renderer time. Rock ownership is unchanged.
 const hypot = DetMath.hypot,
-    clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
-    TAU = Math.PI * 2;
+    clamp = (x, l, h) => Math.max(l, Math.min(h, x));
 export const FORM = { BIPED: 0, QUAD: 1, SPIDER: 2, SNAKE: 3 };
 export const feetWanted = (a) => (a.form === 1 ? 4 : a.form === 2 ? 8 : 2);
 export const footSlots = (a) => (a.form === 3 ? 2 : feetWanted(a));
@@ -1942,15 +1942,15 @@ export function constrainRigSupport(a, mx = 0, my = 0, w = null) {
 // Geometry is independent of which real loose serial approaches it.
 // Caller may keep this only during the same immutable loose-motion pass;
 // ownership and terrain changes after contact must create a new plan.
-export function createSnakeIntakeGeometry(w, a) {
+export function createSnakeIntakeGeometry(w, a, view = null) {
     if (a.snakeLoss) return null;
-    if (usesDryPrimaryAppend(w, a) || usesLocalInsertion(w, a)) return createInsertionGeometry(w, a);
+    if (usesDryPrimaryAppend(w, a) || usesLocalInsertion(w, a)) return createInsertionGeometry(w, a, view);
     const n = a.ids.length,
         k = snakeContactScale(a),
         segments = a.rig?.segments || [],
         spacing = a.rig?.spacing ?? 14 * k,
         byParent = new Map();
-    const entries = segments.map((p, j) => ({ j, p: w.rocks[a.ids[j]] ?? p }));
+    const entries = segments.map((p, j) => ({ j, p: snakeParentSource(w, a.ids[j], p, view) }));
     function candidates(j) {
         if (byParent.has(j)) return byParent.get(j);
         const result = [];
@@ -1994,10 +1994,10 @@ export function createSnakeIntakeGeometry(w, a) {
     }
     return { entries, candidates, spacing };
 }
-export function snakeIntake(w, a, rock, geometry = null) {
+export function snakeIntake(w, a, rock, geometry = null, view = null) {
     if (a.snakeLoss && !rockSpecial(w, rock)) return pendingSnakePickup(w, a, rock, snakeFreeRank);
     if (!rockSpecial(w, rock) && (usesDryPrimaryAppend(w, a) || usesLocalInsertion(w, a)))
-        return chooseInsertion(w, a, rock, geometry);
+        return chooseInsertion(w, a, rock, geometry, view);
     const n = a.ids.length,
         k = snakeContactScale(a),
         segments = a.rig?.segments || [];
@@ -2061,7 +2061,7 @@ export function snakeIntake(w, a, rock, geometry = null) {
     if (n >= 12 && segments.length >= 12 && !rockSpecial(w, rock)) {
         // Choose from the local receiving link and its immediate neighbours.
         // A far-tail spare slot is not a valid magnetic destination.
-        const g = geometry ?? createSnakeIntakeGeometry(w, a);
+        const g = geometry ?? createSnakeIntakeGeometry(w, a, view);
         const nearby = g.entries
             .map((v) => {
                 const actual = w.rocks[v.p.id] === v.p,

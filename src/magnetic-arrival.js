@@ -9,17 +9,7 @@ const xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
 // damping is analytic in elapsed seconds, not a frame-specific speed cap.
 export const magnetFrequency = (f) => Math.sqrt(-DetMath.log(0.65) * REFERENCE_TPS * f);
 export function receiverIdentity(a, s, r, motion = null) {
-    const role = s.pending
-        ? 'pending'
-        : s.dryAppend
-          ? 'append'
-          : s.insertion
-            ? 'insertion'
-            : s.wrap
-              ? 'wrap'
-              : s.articulatedReceiver
-                ? 'articulated'
-                : 'ordinary';
+    const role = receiverRole(s);
     const topology = a.ids.join(',') + '/' + (a.footIds?.join(',') ?? '');
     return [
         a.id,
@@ -38,6 +28,19 @@ export function receiverIdentity(a, s, r, motion = null) {
         s.wrap?.angle ?? '',
         s.role ?? '',
     ].join('|');
+}
+function receiverRole(s) {
+    return s.pending
+        ? 'pending'
+        : s.dryAppend
+          ? 'append'
+          : s.insertion
+            ? 'insertion'
+            : s.wrap
+              ? 'wrap'
+              : s.articulatedReceiver
+                ? 'articulated'
+                : 'ordinary';
 }
 export function receiverAnchor(a, s) {
     if (s.wrap?.parent !== undefined) return s.wrap.parent;
@@ -64,25 +67,30 @@ export function releaseMagnet(r, state = r.magnetArrival, motion = null) {
               (motion ? motion.vz[r.id] : r.vz) * dz) /
           d
         : 0;
-    if (
-        !(motion?.shot ? motion.shot[r.id] : r.shot) &&
-        !(motion?.spent ? motion.spent[r.id] : r.spent) &&
-        (motion?.owner ? motion.owner[r.id] : r.owner) < 0 &&
-        inward > 0
-    ) {
+    if (canReleaseMagneticMotion(r, motion) && inward > 0) {
         const f = 1 - DetMath.exp(-2 * state.omega * DT),
             t = (inward * f) / d;
-        if (motion) {
-            motion.vx[r.id] -= dx * t;
-            motion.vy[r.id] -= dy * t;
-            motion.vz[r.id] -= dz * t;
-        } else {
-            r.vx -= dx * t;
-            r.vy -= dy * t;
-            r.vz -= dz * t;
-        }
+        removeInwardVelocity(r, motion, dx, dy, dz, t);
     }
     delete r.magnetArrival;
+}
+function removeInwardVelocity(r, motion, dx, dy, dz, t) {
+    if (motion) {
+        motion.vx[r.id] -= dx * t;
+        motion.vy[r.id] -= dy * t;
+        motion.vz[r.id] -= dz * t;
+    } else {
+        r.vx -= dx * t;
+        r.vy -= dy * t;
+        r.vz -= dz * t;
+    }
+}
+function canReleaseMagneticMotion(r, motion) {
+    return (
+        !(motion?.shot ? motion.shot[r.id] : r.shot) &&
+        !(motion?.spent ? motion.spent[r.id] : r.spent) &&
+        (motion?.owner ? motion.owner[r.id] : r.owner) < 0
+    );
 }
 export function boundedMagnetStep(r, target, dt = DT, motion = null) {
     const dx = target.x - (motion?.x ? motion.x[r.id] : r.x),
@@ -120,7 +128,7 @@ export function boundedMagnetStep(r, target, dt = DT, motion = null) {
 export function advanceMagnetArrival(
     r,
     target,
-    { owner, key, tick, f, anchorDelta = null, trackTarget = true, dt = DT, motion = null },
+    { owner, key, tick, f, anchorDelta = null, trackTarget = true, dt = DT, motion = null, future = null },
 ) {
     const prev = r.magnetArrival,
         continuous = !!(
@@ -132,12 +140,7 @@ export function advanceMagnetArrival(
         ),
         omega = magnetFrequency(f);
     if (prev && !continuous) releaseMagnet(r, prev, motion);
-    const start =
-            continuous && trackTarget && finite(prev.target)
-                ? prev.target
-                : finite(anchorDelta)
-                  ? { x: target.x - anchorDelta.x, y: target.y - anchorDelta.y, z: target.z - anchorDelta.z }
-                  : xyz(target),
+    const start = arrivalStart(continuous, trackTarget, prev, anchorDelta, target),
         decay = DetMath.exp(-omega * dt),
         targetVelocity = {},
         endVelocity = {};
@@ -168,6 +171,69 @@ export function advanceMagnetArrival(
         targetVelocity,
         endVelocity: clipped ? { ...targetVelocity } : endVelocity,
     };
+    if (future) state.future = future;
     r.magnetArrival = state;
     return state;
+}
+
+function arrivalStart(continuous, trackTarget, prev, anchorDelta, target) {
+    return continuous && trackTarget && finite(prev.target)
+        ? prev.target
+        : finite(anchorDelta)
+          ? { x: target.x - anchorDelta.x, y: target.y - anchorDelta.y, z: target.z - anchorDelta.z }
+          : xyz(target);
+}
+
+// A prospective successor may become the ordinary current receiver only
+// after its exact prefix really pays and native admission is revalidated.
+export function rebaseMagnetArrival(r, state, key, future = null) {
+    if (r.magnetArrival !== state || !state.future || !state.reservation) return false;
+    state.key = key;
+    state.reservation.key = key;
+    if (future) state.future = future;
+    else delete state.future;
+    return true;
+}
+
+export function promoteMagnetArrival(r, state, key) {
+    return rebaseMagnetArrival(r, state, key);
+}
+
+// Predict only the ordering of prospective arrivals from the same critically
+// damped relative-coordinate equation. A linear target-motion witness is an
+// estimate, never a contact or a movement command; native TOI still decides.
+export function predictedArrivalTicks(r, target, { owner, key, tick, f, anchorDelta, window, motion, dt = DT }) {
+    const prior = r.magnetArrival;
+    const continuous =
+        prior && prior.owner === owner && prior.key === key && prior.tick === tick - 1 && motion.claim[r.id] === owner;
+    const omega = magnetFrequency(f),
+        start =
+            continuous && finite(prior.target)
+                ? prior.target
+                : finite(anchorDelta)
+                  ? { x: target.x - anchorDelta.x, y: target.y - anchorDelta.y, z: target.z - anchorDelta.z }
+                  : target,
+        ex = start.x - motion.x[r.id],
+        ey = start.y - motion.y[r.id],
+        ez = start.z - motion.z[r.id],
+        ux = motion.vx[r.id] - (target.x - start.x) / dt,
+        uy = motion.vy[r.id] - (target.y - start.y) / dt,
+        uz = motion.vz[r.id] - (target.z - start.z) / dt;
+    const e = H(ex, ey, ez),
+        u = H(ux, uy, uz);
+    if (!Number.isFinite(e) || !Number.isFinite(u) || !(omega > 0 && window > 0 && dt > 0)) return Infinity;
+    // Scalar envelope upper bound: no arbitrary maximum travel or iteration
+    // cap is introduced. The directional equation below finds first entry.
+    let upper = dt;
+    while ((e + (omega * e + u) * upper) * DetMath.exp(-omega * upper) > window) upper *= 2;
+    const steps = Math.ceil(upper / dt) + 1;
+    for (let i = 1; i <= steps; i++) {
+        const t = i * dt,
+            decay = DetMath.exp(-omega * t),
+            x = (ex + (omega * ex - ux) * t) * decay,
+            y = (ey + (omega * ey - uy) * t) * decay,
+            z = (ez + (omega * ez - uz) * t) * decay;
+        if (H(x, y) <= window && Math.abs(z) <= window) return i;
+    }
+    return steps;
 }

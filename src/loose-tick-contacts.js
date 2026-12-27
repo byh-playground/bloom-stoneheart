@@ -1,28 +1,82 @@
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, assignRockPose, setRockOffset, setRockOffsetXYZ } from './rock-motion-columns.js';
-import { ARTICULATED_RECEIVER_ARRIVAL, articulatedGrowthZone } from './gallery-articulation.js';
+import { nextOrderedContact } from './loose-contact-discovery.js';
 import { coreRadius, clamp } from './world-display-shared.js';
-import { idFilter, idSlice, moveLastOwnerId } from './owner-id-table.js';
-import { receiverIdentity } from './magnetic-arrival.js';
+import { idSlice, moveLastOwnerId } from './owner-id-table.js';
 import { rememberMagneticFailure } from './magnetic-reservation.js';
 import { stoneRegion } from './rig.js';
 import { supportedByWater } from './water-physics.js';
-import { usesGalleryShellJoint } from './snake-shell-joint.js';
 // One ordered actual time-of-impact transaction for loose acquisition,
 // active projectiles, debris and ramming. Same physical event ordering as
 // the previous authority tick; every proposal is revalidated at its real hit.
 export function resolveLooseTickContacts(
-    { motions, receiving },
+    { motions, receiving, coordinator },
     { oldActors, oldCenters, oldGalleryPoses, oldParts, tickPoses },
     api,
 ) {
     const { actorWaterState, arcTOI, canRepair, contactRadius, d, heartPose, partSize, radius, socket } = api;
+    const newPart = tickPoses.attach;
+    const { lerp, shapeA, shapeB, swept, shapeFor } = createContactTrajectory.call(this, {
+        oldActors,
+        oldParts,
+        newPart,
+        arcTOI,
+        heartPose,
+        partSize,
+    });
+    let lo = 0;
+    const spent = new Set(),
+        snakeAttached = new Set();
+    const discovery = {
+        canRepair,
+        coordinator,
+        contactRadius,
+        d,
+        motions,
+        oldCenters,
+        radius,
+        receiving,
+        shapeA,
+        shapeB,
+        shapeFor,
+        snakeAttached,
+        socket,
+        spent,
+        swept,
+    };
+    const commitContext = {
+        actorWaterState,
+        newPart,
+        oldGalleryPoses,
+        partSize,
+        snakeAttached,
+        socket,
+        heartPose,
+        spent,
+    };
+    for (let iteration = 0; iteration <= motions.length + DetMath.pow(this.actors.length, 2); iteration++) {
+        const best = nextOrderedContact.call(this, lo, discovery);
+        if (!best) break;
+        lo = best.t;
+        if (best.m.ram) {
+            commitRam.call(this, best, d);
+            continue;
+        }
+        const r = best.m.r,
+            hit = lerp(best.m.start, best.m.end, best.t);
+        spent.add(r.id);
+        if (best.kind === -3 || best.kind === -4) commitIronDebris.call(this, best, r, hit);
+        else if (best.kind === 1) commitPaidAttachment.call(this, best, r, hit, commitContext);
+        else commitProjectile.call(this, best, r, hit, commitContext);
+    }
+}
+
+function createContactTrajectory({ oldActors, oldParts, newPart, arcTOI, heartPose, partSize }) {
     const lerp = (u, v, t) => ({
-            x: u.x + (v.x - u.x) * t,
-            y: u.y + (v.y - u.y) * t,
-            z: u.z + (v.z - u.z) * t,
-        }),
-        newPart = tickPoses.attach;
+        x: u.x + (v.x - u.x) * t,
+        y: u.y + (v.y - u.y) * t,
+        z: u.z + (v.z - u.z) * t,
+    });
     const makeShape = () => ({
             old: null,
             end: null,
@@ -66,206 +120,7 @@ export function resolveLooseTickContacts(
         out.h = rad * 0.95;
         return out;
     };
-    let lo = 0;
-    const spent = new Set(),
-        snakeAttached = new Set();
-    const discovery = {
-        canRepair,
-        contactRadius,
-        d,
-        motions,
-        oldCenters,
-        radius,
-        receiving,
-        shapeA,
-        shapeB,
-        shapeFor,
-        snakeAttached,
-        socket,
-        spent,
-        swept,
-    };
-    const commitContext = {
-        actorWaterState,
-        newPart,
-        oldGalleryPoses,
-        partSize,
-        snakeAttached,
-        socket,
-        heartPose,
-        spent,
-    };
-    for (let iteration = 0; iteration <= motions.length + DetMath.pow(this.actors.length, 2); iteration++) {
-        const best = nextOrderedContact.call(this, lo, discovery);
-        if (!best) break;
-        lo = best.t;
-        if (best.m.ram) {
-            commitRam.call(this, best, d);
-            continue;
-        }
-        const r = best.m.r,
-            hit = lerp(best.m.start, best.m.end, best.t);
-        spent.add(r.id);
-        if (best.kind === -3 || best.kind === -4) commitIronDebris.call(this, best, r, hit);
-        else if (best.kind === 1) commitPaidAttachment.call(this, best, r, hit, commitContext);
-        else commitProjectile.call(this, best, r, hit, commitContext);
-    }
-}
-
-// Finds the next actual ordered contact. Invalidated claims retain their original immediate invalidation.
-function nextOrderedContact(
-    lo,
-    {
-        canRepair,
-        contactRadius,
-        d,
-        motions,
-        oldCenters,
-        radius,
-        receiving,
-        shapeA,
-        shapeB,
-        shapeFor,
-        snakeAttached,
-        socket,
-        spent,
-        swept,
-    },
-) {
-    let best = null;
-    const offer = (kind, t, m, a, part = -1, b = null) => {
-        if (t < lo - 1e-8 || t > 1 || !Number.isFinite(t)) return;
-        let h = { kind, t, m, a, part, b, rock: m.r.id, actor: a?.id ?? -1 };
-        if (
-            !best ||
-            t < best.t - 1e-7 ||
-            (Math.abs(t - best.t) < 1e-7 &&
-                (kind < best.kind ||
-                    (kind === best.kind &&
-                        (h.rock < best.rock || (h.rock === best.rock && part >= 0 && best.part < 0)))))
-        )
-            best = h;
-    };
-    for (const m of motions) {
-        const { r, start, end, to, wasShot, debris } = m;
-        if (spent.has(r.id) || this.rockMotion.owner[r.id] >= 0) continue;
-        if (debris && this.validIronDebris(r, debris)) {
-            const rad = debris.radius;
-            const contact = this.veinPartSweep(start, end, rad);
-            if (contact) offer(-3, contact.t, m, null, -1, contact);
-            for (const o of this.barriers) {
-                if (o.broken || d(start, o) > o.r + rad + d(start, end)) continue;
-                const h = o.r * (o.kind ? 0.52 : 0.68),
-                    c = { x: o.x, y: o.y, z: h / 2 };
-                offer(-4, swept(start, end, c, c, o.r + rad, h / 2 + rad * 0.95, lo), m, null, -1, o);
-            }
-            const floor = this.groundSupportAt(end.x, end.y, Math.max(start.z, end.z)).z + Math.max(3, rad * 0.95);
-            if (end.z <= floor && end.z < start.z)
-                offer(-4, Math.max(0, (start.z - floor) / (start.z - end.z)), m, null);
-        } else if (wasShot && this.rockMotion.shot[r.id]) {
-            for (const a of this.actors) {
-                if (
-                    !a.life ||
-                    a.id === this.rockMotion.from[r.id] ||
-                    r.hitActors?.has(a.id) ||
-                    d(rockPoint(this, r), a) > contactRadius(a) * 3 + 50 + d(start, end)
-                )
-                    continue;
-                for (const part of [-1, ...a.ids]) {
-                    const sh = shapeFor(a, part, lo, shapeA);
-                    if (!sh) continue;
-                    offer(0, swept(start, end, sh.old, sh.end, sh.r + 5, sh.h + 4, lo), m, a, part);
-                }
-            }
-            for (const o of this.barriers) {
-                if (o.broken || DetMath.hypot(end.x - o.x, end.y - o.y) > o.r + 7 + d(start, end)) continue;
-                const h = o.r * (o.kind ? 0.52 : 0.68);
-                const c = { x: o.x, y: o.y, z: h / 2 };
-                offer(-1, swept(start, end, c, c, o.r + 5, h / 2 + 4, lo), m, null, -1, o);
-            }
-            if (this.phase === 1)
-                for (const v of this.veins) {
-                    if (!v.state || d(end, v) > v.size + 6 + d(start, end)) continue;
-                    // The rendered mineral mound's solid footprint and height.
-                    const base = v.support ? v.base : 0,
-                        height = v.height - base;
-                    const c = { x: v.x, y: v.y, z: base + height / 2 };
-                    offer(-2, swept(start, end, c, c, v.size + 5, height / 2 + 4, lo), m, null, -1, v);
-                }
-            const ground = this.groundSupportAt(end.x, end.y, Math.max(start.z, end.z)).z + 3;
-            if (end.z <= ground && start.z > ground) offer(-1, (start.z - ground) / (start.z - end.z), m, null);
-        } else if (
-            to &&
-            canRepair(to) &&
-            this.rockMotion.claim[r.id] === to.id &&
-            !(to.form === 3 && snakeAttached.has(to.id))
-        ) {
-            const prospective = articulatedGrowthZone(this, to, radius),
-                s = prospective
-                    ? receiving(to, r)
-                    : to.form === 3 && !this.rockMotion.special[r.id]
-                      ? m.pickup
-                      : socket(to, to.ids.length, !!this.rockMotion.special[r.id]);
-            if (!s) continue;
-            if (
-                this.phase === 1 &&
-                (m.magnetic?.key !== receiverIdentity(to, s, r, this.rockMotion) ||
-                    !Object.is(s.x, m.pickup.x) ||
-                    !Object.is(s.y, m.pickup.y) ||
-                    !Object.is(s.z, m.pickup.z))
-            ) {
-                this.rockMotion.claim[r.id] = -1;
-                continue;
-            }
-            const old =
-                m.magnetic?.continuous && m.magnetic.key === receiverIdentity(to, s, r, this.rockMotion)
-                    ? m.magnetic.previous
-                    : {
-                          x: s.x + oldCenters[to.id].x - to.x,
-                          y: s.y + oldCenters[to.id].y - to.y,
-                          z: s.z,
-                      };
-            offer(
-                1,
-                s.articulatedReceiver || s.insertion || (s.wrap && usesGalleryShellJoint(this, to))
-                    ? swept(start, end, s, s, ARTICULATED_RECEIVER_ARRIVAL, ARTICULATED_RECEIVER_ARRIVAL, lo)
-                    : swept(start, end, old, s, 6, 6, lo),
-                m,
-                to,
-            );
-        }
-    }
-    // Ramming, mineral pickup and shots share the same sorted physical timeline.
-    for (const ram of this.actors) {
-        if (
-            !ram.life ||
-            !(ram.roll || (ram.form === 1 && ram.evade && DetMath.hypot(ram.vx, ram.vy) > 200)) ||
-            !ram.rammed
-        )
-            continue;
-        for (const b of this.actors) {
-            if (
-                ram === b ||
-                !b.life ||
-                ram.rammed.has(b.id) ||
-                d(ram, b) > (contactRadius(ram) + contactRadius(b)) * 2.6
-            )
-                continue;
-            const m = { r: { id: -2 - ram.id }, ram };
-            for (const mine of ram.form === 1
-                ? idFilter(ram.ids, (id) => [2, 3, 8, 9].includes(this.rockMotion.region[id]))
-                : [-1, ...ram.ids]) {
-                const s = shapeFor(ram, mine, lo, shapeA);
-                if (!s) continue;
-                for (const id of [-1, ...b.ids]) {
-                    const q = shapeFor(b, id, lo, shapeB);
-                    if (!q) continue;
-                    offer(0, swept(s.old, s.end, q.old, q.end, s.r + q.r, s.h + q.h, lo), m, b, id);
-                }
-            }
-        }
-    }
-    return best;
+    return { lerp, shapeA, shapeB, swept, shapeFor };
 }
 
 function commitRam(best, d) {
