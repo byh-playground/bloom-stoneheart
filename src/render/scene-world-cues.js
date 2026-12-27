@@ -10,32 +10,6 @@ function edgeIntersection(dx, dy, px, py, left, right, top, bottom) {
         dy > 0 ? (bottom - py) / dy : dy < 0 ? (top - py) / dy : Infinity,
     );
 }
-export function paintLockCue({ lock, S, p, zoom, ring, stroke, ell, poly }) {
-    // Paint the seal after the actor layer: the player can stand on this exact rock.
-    if (lock) {
-        const [rx, ry] = S(lock.x, lock.y, lock.z),
-            q = Math.max(1, zoom),
-            dx = rx < S(p.x, p.y)[0] ? -1 : 1,
-            x = rx + dx * 16 * q,
-            y = ry - 12 * q,
-            c = [0.95, 0.9, 0.73, 1];
-        ring(rx, ry, 8 * q, pigment[lock.k], 0.75);
-        stroke(rx + dx * 3 * q, ry - 3 * q, x - dx * 4 * q, y + 2 * q, 0.7 * q, [0.9, 0.83, 0.62, 0.78]);
-        ell(x, y, 7.1 * q, 7.1 * q, [0.045, 0.06, 0.052, 0.92]);
-        stroke(x - 2 * q, y, x - 2 * q, y - 3.2 * q, 0.7 * q, c);
-        stroke(x - 2 * q, y - 3.2 * q, x + 2 * q, y - 3.2 * q, 0.7 * q, c);
-        stroke(x + 2 * q, y - 3.2 * q, x + 2 * q, y, 0.7 * q, c);
-        poly(
-            [
-                [x - 3.3 * q, y - q],
-                [x + 3.3 * q, y - q],
-                [x + 3.3 * q, y + 3.3 * q],
-                [x - 3.3 * q, y + 3.3 * q],
-            ],
-            c,
-        );
-    }
-}
 export function paintUnlockCue({ f, unlocked, events, phaseAge, sceneMs, S, zoom, w, ell, ring, draw, stroke, poly }) {
     // In the prequel there is no HUD. Show the very same mineral that the rival
     // actually unlocked beside its living core, then let the real first pickup

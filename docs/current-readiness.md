@@ -1,6 +1,6 @@
 # 현재 공개 미리보기 상태
 
-초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.237.0(GameKit 0.82.0, 권위 `stoneheart-sim-2-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
+초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.237.1(GameKit 0.82.0, 권위 `stoneheart-sim-2-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
 
 - 최근 공개 검증: 91개 중 87 통과, 기존 실패 4개. 현행 동작 분류에서는 104개 중 102 통과, 계획/실제 접지와 실제 바닥 관통 2건만 명시적으로 비차단 허용한다. 원본 네 실패는 별도의 역사적 엄격 CI로 유지하며 전체 strict 결과는 여전히 실패다.
 - v405 신규 3개 제어 시험 모두 통과: 원래 원형 경계와 단조 접선 이동, 실제 겹친 bare-core 네 체형의 정상 입력 탈출 및 새 침투 방지, 불법 도약의 희생/비용 원자적 거부와 유효한 방향 보존. 제어 시험은 실제 네이티브 유저 선택이나 모든 이동 성공을 증명하지 않는다.
@@ -20,3 +20,5 @@
 HUD presentation / initial display-tail evidence: [hud-performance.md](hud-performance.md). Current test inventory adds two passing HUD contracts; the same two physical floor/support failures remain open.
 
 0.237.0 현재 다중 결합 예약과 실제 수복 비용 검증은 [결합 예약](absorption-reservation.md) 참조. 구 단일 슬롯 계약은 원본 그대로 별도 실행하며 물리 바닥/접촉 2개 기존 실패는 비차단 이슈로 남는다.
+
+0.237.1: 일반 광맥과 잠긴 낱알 표시의 잘못된 귀속을 [실제 화면 검증](mineral-lock-cue.md)으로 바로잡았다. 권위와 GameKit 버전은 그대로 유지되며 기존 물리 바닥/접촉 2건은 열린 채로 남긴다.

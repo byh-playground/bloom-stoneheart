@@ -3,6 +3,7 @@ import { clamp, MINERAL } from '../world-display-shared.js';
 import { pigment } from '../mineral-look.js';
 import { barrierKey, barrierSprites } from '../barrier-look.js';
 import { paintMiningFace } from '../mining-vfx.js';
+import { veinSpriteCenterY, veinSpriteWidth, veinSpriteHeight } from './mineral-sprite-layout.js';
 function veinState(a, { f, p, zoom, fadeById, events, sceneMs, ageMs, authoredMs, phaseAge, miningVfx }) {
     const r = a.size * zoom,
         opacity = fadeById.get(a.id) ?? 1,
@@ -32,28 +33,12 @@ function paintVeinBody(a, x, y, state, { ell, drawTallRelief, drawFracturedVein,
     // Grounded bedrock with visible strata. No decorative copy survives depletion.
     ell(x, y, r * 1.02, r * 0.45, [0.022, 0.042, 0.035, 0.48]);
     const bump = strike && !actualMineFace ? Math.sin(age * 1.2) * Math.max(0, 1 - age / 7) * 1.8 * zoom : 0;
-    if (tall) {
-        // Top = actual world height; bottom = projected ground footprint.
-        const height = physicalHeight * zoom,
-            foot = r * 0.66;
-        drawTallRelief(
-            'vein-tall-' + a.k + '-' + damage + '-' + (a.id % 2),
-            x + bump,
-            y + (foot - height) * 0.5,
-            r * 2.18,
-            height + foot,
-            opacity,
-        );
-    } else
-        drawFracturedVein(
-            'vein-' + a.k + '-' + damage,
-            x + bump,
-            y - r * 0.55,
-            r * 2.45,
-            r * 2.08,
-            opacity,
-            actualMineFace,
-        );
+    const centerY = veinSpriteCenterY(y, r, physicalHeight, tall, zoom),
+        width = veinSpriteWidth(r, tall),
+        height = veinSpriteHeight(r, physicalHeight, tall, zoom);
+    if (tall)
+        drawTallRelief('vein-tall-' + a.k + '-' + damage + '-' + (a.id % 2), x + bump, centerY, width, height, opacity);
+    else drawFracturedVein('vein-' + a.k + '-' + damage, x + bump, centerY, width, height, opacity, actualMineFace);
 }
 function paintVeinCracks(x, y, state, { zoom, stroke }) {
     const { r, opacity, physicalHeight, tall, fraction, col } = state;
