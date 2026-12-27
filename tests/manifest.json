@@ -2,7 +2,7 @@
     "current": [
         "architecture-20hz.mjs",
         "current/runtime-20hz.test.mjs",
-        "current/time-rate-physical.test.mjs",
+        "current/behavior-time-rate-physical.test.mjs",
         "v235-combat-vfx.mjs",
         "v241-sacrifice-vfx.mjs",
         "v244-mining-vfx.mjs",
@@ -19,11 +19,11 @@
         "current/camera-depth.test.mjs",
         "current/mature-biped-graph.test.mjs",
         "current/mine-aperture.test.mjs",
-        "current/quad-support-motion.test.mjs",
+        "current/behavior-quad-support-motion.test.mjs",
         "current/quarry-region.test.mjs",
         "current/retained-layer.test.mjs",
         "current/snake-spring.test.mjs",
-        "current/spider-strafe.test.mjs",
+        "current/behavior-spider-strafe.test.mjs",
         "current/runtime-diagnostics.test.mjs",
         "current/quad-retreat-recovery.test.mjs",
         "current/rock-ownership-columns.test.mjs",
@@ -35,12 +35,13 @@
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
         "current/bare-core-clearance.test.mjs",
-        "current/visual-floor-dpr.test.mjs"
+        "current/visual-floor-dpr.test.mjs",
+        "current/behavior-dry-motion.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
         "current/runtime-20hz.test.mjs",
-        "current/time-rate-physical.test.mjs",
+        "current/behavior-time-rate-physical.test.mjs",
         "v235-combat-vfx.mjs",
         "v241-sacrifice-vfx.mjs",
         "v244-mining-vfx.mjs",
@@ -56,11 +57,11 @@
         "current/camera-depth.test.mjs",
         "current/mature-biped-graph.test.mjs",
         "current/mine-aperture.test.mjs",
-        "current/quad-support-motion.test.mjs",
+        "current/behavior-quad-support-motion.test.mjs",
         "current/quarry-region.test.mjs",
         "current/retained-layer.test.mjs",
         "current/snake-spring.test.mjs",
-        "current/spider-strafe.test.mjs",
+        "current/behavior-spider-strafe.test.mjs",
         "current/runtime-diagnostics.test.mjs",
         "current/quad-retreat-recovery.test.mjs",
         "current/rock-ownership-columns.test.mjs",
@@ -72,7 +73,8 @@
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
         "current/bare-core-clearance.test.mjs",
-        "current/visual-floor-dpr.test.mjs"
+        "current/visual-floor-dpr.test.mjs",
+        "current/behavior-dry-motion.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -131,7 +133,7 @@
     "note": "Historical original files are preserved untouched, including exact revision provenance and known failures. Current runner includes ported geometry contracts even when presently failing; no expected-failure suppression.",
     "taxonomy": {
         "version": 1,
-        "policy": "Metadata only: current/contracts/historical arrays remain the sole runner selection. Known failures are observed baseline diagnoses, never xfail, skip, retry, or pass overrides. Historical overlap may still be an applicable current contract. Owners identify code domains, not individuals.",
+        "policy": "Metadata only: current/contracts and historical/legacyMotionWitnesses are explicit runner selections. Actual current failures unchanged assertions; original historical witness files immutable and executed separately. No xfail, skip, retry, or false pass.",
         "currentCategories": [
             {
                 "id": "architecture-runtime",
@@ -148,11 +150,11 @@
             {
                 "id": "mixed-motion",
                 "owner": "Locomotion / physical solver",
-                "applicability": "Current physical invariants plus explicit revision-specific scenario witnesses; see known failures",
+                "applicability": "Current physical behavior invariants; original fixed-distance/exact ordinal/mixed endpoint witnesses separately executed.",
                 "files": [
-                    "current/time-rate-physical.test.mjs",
-                    "current/quad-support-motion.test.mjs",
-                    "current/spider-strafe.test.mjs"
+                    "current/behavior-time-rate-physical.test.mjs",
+                    "current/behavior-quad-support-motion.test.mjs",
+                    "current/behavior-spider-strafe.test.mjs"
                 ]
             },
             {
@@ -167,7 +169,8 @@
                     "current/mature-biped-graph.test.mjs",
                     "current/snake-spring.test.mjs",
                     "current/quad-retreat-recovery.test.mjs",
-                    "current/bare-core-clearance.test.mjs"
+                    "current/bare-core-clearance.test.mjs",
+                    "current/behavior-dry-motion.test.mjs"
                 ]
             },
             {
@@ -214,11 +217,13 @@
         ],
         "historicalApplicability": {
             "historical": "Pinned revision / provenance witnesses; some also appear in current as intentionally retained contracts. Original files immutable; not necessarily runnable against current APIs/assets.",
-            "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points."
+            "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points.",
+            "legacyMotionWitnesses": "Original three exact current-era motion files archived in place and executed separately, preserving all assertions and known nonpasses. No xfail or suppression."
         },
-        "knownBaseline": {
+        "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle, as before. Full npm test includes all current acceptance, including physical floor/support and aimed-coverage nonpasses.",
+        "historicalMotionBaseline": {
             "revision": "v396-coherent-prerepo",
-            "suite": "current",
+            "suite": "legacyMotionWitnesses (historical v396 full current baseline counts; old file subset separately replayed)",
             "tests": 82,
             "pass": 78,
             "fail": 4,
@@ -272,6 +277,53 @@
                 }
             ]
         },
-        "contractGroupApplicability": "Original contracts group is the ordered current subset excluding current/attachment-lifecycle.test.mjs. This pre-existing selection is unchanged; npm test is the complete current gate, including attachment lifecycle."
-    }
+        "knownBaseline": {
+            "revision": "v404 behavior-current controlled, retained in current v0.235.0 source",
+            "suite": "current",
+            "tests": 101,
+            "pass": 98,
+            "fail": 3,
+            "skipped": 0,
+            "evidence": [
+                "v404 controlled real behavior fixture, original smoke issue #1; actual v403 native all four movement and true foot gap diagnostics"
+            ],
+            "failures": [
+                {
+                    "file": "current/behavior-dry-motion.test.mjs",
+                    "test": "OPEN physical floor debt: actual all-owned spheres and core are nonpenetrating on exact dry bank plane",
+                    "assertion": "actual sphere-floor penetration remains a physical defect",
+                    "category": "current-physical-floor-debt",
+                    "owner": "Locomotion / physical solver",
+                    "observed": "Controlled forms/n: [0,16],[0,40],[2,40],[3,16],[3,40], real owned sphere penetration; max spider n40 5.261wu and snake n40 4.768wu. Different native low-growth routes not proof debt absent.",
+                    "meaning": "Actual floor geometry is not universally nonpenetrating; strict current nonpass.",
+                    "next": "Coherent actual radius terrain contact/whole-body solve, no phantom support or post-commit clamp."
+                },
+                {
+                    "file": "current/behavior-dry-motion.test.mjs",
+                    "test": "OPEN physical support debt: actual attached foot contact geometry agrees with planned support without flag-only improvement",
+                    "assertion": "logical planted cannot stand in for true sphere-floor contact; actual unsupported intervals retained",
+                    "category": "current-physical-support-debt",
+                    "owner": "Locomotion / physical solver",
+                    "observed": "Controlled biped/quad/spider n16/n40, actual planted false and unsupported ticks; real native spider/quad gaps 1.935/1.581wu. Native quad t231 same-XY true radius target reach40.5304 > existing39.7962.",
+                    "meaning": "Logical planned support does not certify actual contact; strict current nonpass.",
+                    "next": "Couple real radius/contact constraints with root/gait and feasible replant, preserve existing legal movement."
+                },
+                {
+                    "file": "current/behavior-spider-strafe.test.mjs",
+                    "test": "OPEN coverage: same real spider fixture must exercise aimed movement in both commanded lateral directions",
+                    "assertion": "fixture has no eligible enemy during second command; not evidence of sustained aim or steering failure",
+                    "category": "current-aimed-reversal-coverage",
+                    "owner": "Locomotion / combat authority",
+                    "observed": "Available .95s, mean direction .984 and aim error .033 pass, second direction eligible target duration0.",
+                    "meaning": "Actual fixture cannot prove aimed movement both ways; strict coverage nonpass, not proof steering is broken.",
+                    "next": "Current actual controlled eligible opponent scenario both directions, no lower quality thresholds."
+                }
+            ]
+        }
+    },
+    "legacyMotionWitnesses": [
+        "current/time-rate-physical.test.mjs",
+        "current/quad-support-motion.test.mjs",
+        "current/spider-strafe.test.mjs"
+    ]
 }

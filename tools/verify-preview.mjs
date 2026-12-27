@@ -6,11 +6,15 @@ import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const manifest = JSON.parse(readFileSync(resolve(root, 'tests/manifest.json'), 'utf8'));
-const baselineHashes = {
+const historicalHashes = {
     'current/time-rate-physical.test.mjs': 'be90f97d271a7efff3c089c6de5fe00e8dcf04dc5f76314407375e4e98899ced',
     'current/quad-support-motion.test.mjs': '3362cc1d4011b9f67717d7e3947ce4a5cf1f002f631ed11c48c50599c90bacac',
     'current/spider-strafe.test.mjs': 'e3b444dc0e0c96673fcf056394b880746e1736e68e3137ff442b960ac454443f',
+};
+const baselineHashes = {
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
+    'current/behavior-dry-motion.test.mjs': 'a32c2573e33fee2f93f428a322a640edcb88f40b16b58a163cc4b93f1fa4832b',
+    'current/behavior-spider-strafe.test.mjs': '4c6834259f6018cf798ae219d4ee1ccc4145152ed2f08c6e452c61fe7a7d1283',
 };
 const critical = 'current/bare-core-clearance.test.mjs';
 const criticalNames = new Set([
@@ -18,39 +22,49 @@ const criticalNames = new Set([
     'controlled ordinary bare roots of all four forms escape actual prior overlap by requested movement with no new penetration',
     'controlled static launch authority rejects known invalid circle trajectory without any sacrifice; clear heading remains available',
 ]);
-const expression = (x) => 'The expression evaluated to a falsy value: ' + x;
 const known = [
     [
-        'current/time-rate-physical.test.mjs',
-        'all forms actual same-ID normal travel over three seconds uses real finite sockets and supports',
-        152,
-        16,
-        'form 2 travel 336.69172787760704',
-        false,
+        'current/behavior-dry-motion.test.mjs',
+        'OPEN physical floor debt: actual all-owned spheres and core are nonpenetrating on exact dry bank plane',
+        307,
+        12,
+        'actual sphere-floor penetration remains a physical defect',
+        [
+            [0, 16],
+            [0, 40],
+            [2, 40],
+            [3, 16],
+            [3, 40],
+        ],
+        [],
+        'deepStrictEqual',
     ],
     [
-        'current/quad-support-motion.test.mjs',
-        'real quad forelimb supports upper body load, same serial shot/impact, retreat and no foreign sphere penetration',
-        136,
+        'current/behavior-dry-motion.test.mjs',
+        'OPEN physical support debt: actual attached foot contact geometry agrees with planned support without flag-only improvement',
+        334,
         12,
-        expression('assert.ok(q.a.x < 1350 && q.a.y > 500)'),
-        false,
+        'logical planted cannot stand in for true sphere-floor contact; actual unsupported intervals retained',
+        [
+            [0, 16],
+            [0, 40],
+            [1, 16],
+            [1, 40],
+            [2, 16],
+            [2, 40],
+        ],
+        [],
+        'deepStrictEqual',
     ],
     [
-        'current/spider-strafe.test.mjs',
-        'actual eight-foot spider keeps the same existing aim hysteresis while independent native input strafes, reverses and exits',
-        236,
+        'current/behavior-spider-strafe.test.mjs',
+        'OPEN coverage: same real spider fixture must exercise aimed movement in both commanded lateral directions',
+        325,
         12,
-        expression('assert.ok(side.length > 20)'),
+        'fixture has no eligible enemy during second command; not evidence of sustained aim or steering failure',
         false,
-    ],
-    [
-        'current/spider-strafe.test.mjs',
-        'alternate earlier actual input retains strict anchor contact and exposes nominal-to-real floor touchdown separately',
-        298,
-        12,
-        expression('assert.ok(w && w.old.gap > 2 && w.d < 0.2)'),
-        undefined,
+        true,
+        '==',
     ],
 ];
 const fail = (message) => {
@@ -62,11 +76,17 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 36 ||
-    new Set(manifest.current).size !== 36 ||
+    manifest.current.length !== 37 ||
+    new Set(manifest.current).size !== 37 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
-    fail('Initial preview current/contract inventory changed');
+    fail('Current preview inventory changed');
+for (const [file, hash] of Object.entries(historicalHashes)) {
+    if (!manifest.legacyMotionWitnesses.includes(file) || manifest.current.includes(file) || sha(entry(file)) !== hash)
+        fail('Immutable original motion witness changed or removed: ' + file);
+}
+if (manifest.legacyMotionWitnesses.length !== Object.keys(historicalHashes).length)
+    fail('Original motion witness inventory changed');
 for (const [file, hash] of Object.entries(baselineHashes)) {
     if (!manifest.current.includes(file) || !manifest.contracts.includes(file) || sha(entry(file)) !== hash)
         fail('Preview witness source changed or removed: ' + file);
@@ -95,15 +115,15 @@ for await (const event of stream) {
         cause = e?.cause,
         message = normalized(cause?.message ?? e?.message);
     const match = known.findIndex(
-        ([path, name, line, col, msg, actual]) =>
+        ([path, name, line, col, msg, actual, expected, operator]) =>
             path === file &&
             name === d.name &&
             e?.failureType === 'testCodeFailure' &&
             cause?.code === 'ERR_ASSERTION' &&
-            cause.expected === true &&
-            Object.is(cause.actual, actual) &&
-            cause.operator === '==' &&
-            normalized(cause.message) === msg &&
+            JSON.stringify(cause.expected) === JSON.stringify(expected) &&
+            JSON.stringify(cause.actual) === JSON.stringify(actual) &&
+            cause.operator === operator &&
+            normalized(cause.message.split('\n')[0]) === msg &&
             String(cause.stack).includes(pathToFileURL(entry(path)).href + ':' + line + ':' + col),
     );
     const report = {
@@ -127,23 +147,28 @@ if (files.size !== expectedFiles.size || [...expectedFiles].some((x) => !files.h
             [...files].filter((x) => !expectedFiles.has(x)).join(', '),
     );
 if (matching.size !== known.length || failures.length !== known.length)
-    unexpected.push('Original known failure set changed; review the explicit preview exception');
+    unexpected.push('Current known failure set changed; review the explicit preview exception');
 if ([...criticalNames].some((name) => !passedCritical.has(name)))
     unexpected.push('Missing passing actual bare-core regression');
 if (
     !final ||
-    final.tests !== 91 ||
-    final.passed !== 87 ||
-    final.failed !== 4 ||
+    final.tests !== 101 ||
+    final.passed !== 98 ||
+    final.failed !== 3 ||
     final.cancelled ||
     final.skipped ||
     final.todo
 )
-    unexpected.push('Initial full current suite counts changed');
+    unexpected.push('Full current suite counts changed');
 const summary = {
     strictCurrent: 'FAIL',
-    previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_4_EXPLICIT_NONBLOCKING_FAILURES',
+    previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_3_EXPLICIT_NONBLOCKING_FAILURES',
     counts: final,
+    legacyMotionWitnesses: {
+        originalFileHashesVerified: true,
+        separateStrictRun: 'npm run test:legacy-motion-witnesses',
+        files: manifest.legacyMotionWitnesses,
+    },
     failures,
     unexpected,
 };

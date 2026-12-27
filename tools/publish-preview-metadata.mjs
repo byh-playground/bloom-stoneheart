@@ -24,7 +24,7 @@ const nightly = 'nightly-' + timestamp + '-' + commit.slice(0, 12);
 const info = JSON.parse(readFileSync(resolve(source, 'bloom-game.json'), 'utf8'));
 if (Object.hasOwn(info, 'nightly')) throw Error('Nightly belongs only in published manifest');
 const status = JSON.parse(readFileSync(resolve(source, 'release/preview-verification.json'), 'utf8'));
-if (status.previewGate !== 'PASS_WITH_4_EXPLICIT_NONBLOCKING_FAILURES') throw Error('Preview gate not accepted');
+if (status.previewGate !== 'PASS_WITH_3_EXPLICIT_NONBLOCKING_FAILURES') throw Error('Preview gate not accepted');
 const pkg = JSON.parse(readFileSync(resolve(source, 'package.json'), 'utf8'));
 const lock = JSON.parse(readFileSync(resolve(source, 'gamekit.lock.json'), 'utf8'));
 const files = ['index.html', 'gamekit-release.json', 'asset-manifest.json', 'gamekit.lock.json', 'package.json'];
