@@ -35,6 +35,7 @@ const PRESENTATION = new Set([
     'src/region-readout.js',
     'src/render-topology.js',
     'src/render.js',
+    'src/render/actor-face-readout.js',
     'src/render/actor-ground-effects.js',
     'src/render/actor-joints.js',
     'src/render/actor-owned-painter.js',
