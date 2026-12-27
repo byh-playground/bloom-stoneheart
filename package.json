@@ -21,7 +21,8 @@
         "audit:simulation": "node tools/audit-simulation.mjs",
         "test:taxonomy": "node tools/test-taxonomy.mjs",
         "test:legacy-motion-witnesses": "node tools/test.mjs legacyMotionWitnesses",
-        "test:legacy-attachment-witnesses": "node tools/test.mjs legacyAttachmentWitnesses"
+        "test:legacy-attachment-witnesses": "node tools/test.mjs legacyAttachmentWitnesses",
+        "test:legacy-aim-coverage-witnesses": "node tools/test.mjs legacyAimCoverageWitnesses"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",

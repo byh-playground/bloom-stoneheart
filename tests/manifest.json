@@ -23,7 +23,7 @@
         "current/quarry-region.test.mjs",
         "current/retained-layer.test.mjs",
         "current/snake-spring.test.mjs",
-        "current/behavior-spider-strafe.test.mjs",
+        "current/behavior-spider-strafe-current.test.mjs",
         "current/runtime-diagnostics.test.mjs",
         "current/quad-retreat-recovery.test.mjs",
         "current/rock-ownership-columns.test.mjs",
@@ -62,7 +62,7 @@
         "current/quarry-region.test.mjs",
         "current/retained-layer.test.mjs",
         "current/snake-spring.test.mjs",
-        "current/behavior-spider-strafe.test.mjs",
+        "current/behavior-spider-strafe-current.test.mjs",
         "current/runtime-diagnostics.test.mjs",
         "current/quad-retreat-recovery.test.mjs",
         "current/rock-ownership-columns.test.mjs",
@@ -135,7 +135,7 @@
     "note": "Historical original files are preserved untouched, including exact revision provenance and known failures. Current runner includes ported geometry contracts even when presently failing; no expected-failure suppression.",
     "taxonomy": {
         "version": 1,
-        "policy": "Metadata only: current/contracts and historical/legacyMotionWitnesses are explicit runner selections. Actual current failures unchanged assertions; original historical witness files immutable and executed separately. No xfail, skip, retry, or false pass.",
+        "policy": "Metadata only: current/contracts and historical/legacyMotionWitnesses/legacyAttachmentWitnesses/legacyAimCoverageWitnesses are explicit runner selections. Actual current failures unchanged assertions; original historical witness files immutable and executed separately. No xfail, skip, retry, or false pass.",
         "currentCategories": [
             {
                 "id": "architecture-runtime",
@@ -156,7 +156,7 @@
                 "files": [
                     "current/behavior-time-rate-physical.test.mjs",
                     "current/behavior-quad-support-motion.test.mjs",
-                    "current/behavior-spider-strafe.test.mjs"
+                    "current/behavior-spider-strafe-current.test.mjs"
                 ]
             },
             {
@@ -222,7 +222,8 @@
             "historical": "Pinned revision / provenance witnesses; some also appear in current as intentionally retained contracts. Original files immutable; not necessarily runnable against current APIs/assets.",
             "historicalNativeScripts": "Archived browser/native QA scripts; require matching historical checkout, actual local assets and driver; excluded from portable default by original manifest, never release entry points.",
             "legacyMotionWitnesses": "Original three exact current-era motion files archived in place and executed separately, preserving all assertions and known nonpasses. No xfail or suppression.",
-            "legacyAttachmentWitnesses": "Original attachment lifecycle route preserved byte-for-byte. Forms 2/3 use pre-boundary-correction invalid heading; two explicit original leap/land nonpasses are historical; run unchanged and report separately."
+            "legacyAttachmentWitnesses": "Original attachment lifecycle route preserved byte-for-byte. Forms 2/3 use pre-boundary-correction invalid heading; two explicit original leap/land nonpasses are historical; run unchanged and report separately.",
+            "legacyAimCoverageWitnesses": "Original exact current-behavior aimed reversal fixture is preserved, including its absent target interval and original coverage failure, executed separately. A new same-setting earlier real reverse exercises both directions without changing the game."
         },
         "contractGroupApplicability": "Current contracts remain the ordered current subset excluding attachment-lifecycle-tube, as before. Full npm test includes all current acceptance, including physical floor/support and aimed-coverage nonpasses.",
         "historicalMotionBaseline": {
@@ -282,14 +283,15 @@
             ]
         },
         "knownBaseline": {
-            "revision": "8361621 + bare-core tube boundary/current controlled",
+            "revision": "1b8627e + actual aimed reversal coverage/current controlled",
             "suite": "current",
             "tests": 104,
-            "pass": 101,
-            "fail": 3,
+            "pass": 102,
+            "fail": 2,
             "skipped": 0,
             "evidence": [
-                "v404 controlled real behavior fixture, original smoke issue #1; actual v403 native all four movement and true foot gap diagnostics"
+                "v404 controlled real behavior fixture, original smoke issue #1; actual v403 native all four movement and true foot gap diagnostics",
+                "Same current spider and rival fixture, ordinary t30 reverse instead of t43 after target loss; actual signed-direction tangent 98.2677/33.1044wu (>20wu core diameter), aim direction .9865/.7546, aim error .0329/.2577, foreign depth and sustained true slide zero. Actual support mismatch remains separately failing."
             ],
             "failures": [
                 {
@@ -311,7 +313,17 @@
                     "observed": "Controlled biped/quad/spider n16/n40, actual planted false and unsupported ticks; real native spider/quad gaps 1.935/1.581wu. Native quad t231 same-XY true radius target reach40.5304 > existing39.7962.",
                     "meaning": "Logical planned support does not certify actual contact; strict current nonpass.",
                     "next": "Couple real radius/contact constraints with root/gait and feasible replant, preserve existing legal movement."
-                },
+                }
+            ]
+        },
+        "historicalAimCoverageBaseline": {
+            "revision": "1b8627e original aimed reversal t43",
+            "suite": "legacyAimCoverageWitnesses",
+            "tests": 4,
+            "pass": 3,
+            "fail": 1,
+            "skipped": 0,
+            "failures": [
                 {
                     "file": "current/behavior-spider-strafe.test.mjs",
                     "test": "OPEN coverage: same real spider fixture must exercise aimed movement in both commanded lateral directions",
@@ -330,5 +342,6 @@
         "current/quad-support-motion.test.mjs",
         "current/spider-strafe.test.mjs"
     ],
-    "legacyAttachmentWitnesses": ["current/attachment-lifecycle.test.mjs"]
+    "legacyAttachmentWitnesses": ["current/attachment-lifecycle.test.mjs"],
+    "legacyAimCoverageWitnesses": ["current/behavior-spider-strafe.test.mjs"]
 }
