@@ -1712,7 +1712,7 @@ export class Valley {
         let i = a.ids.indexOf(id);
         if (i < 0) return null;
         let r = this.rocks[id];
-        beginSnakeLoss(this, a, partSize);
+        beginSnakeLoss(this, a, partSize, id);
         syncBipedSlots(a);
         syncArticulatedSlots(a);
         // Actual geometry exists before real removal. Its scale/maturity stays

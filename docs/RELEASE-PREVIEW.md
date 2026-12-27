@@ -49,3 +49,5 @@ GameKit 0.82.0 권위 이관의 별도 버전 경계와 기존·새 기록 비�
 HUD preview adds two current presentation contracts; 106 tests, 104 pass and the same two explicitly documented physical failures. Exact one-base main-only structural receipt (7 to 3); strict diagnostics stay visible. See [HUD verification](hud-performance.md).
 
 현재 다중 결합 예약 규칙은 실제 기하/수복/소유권 검증을 강화하고 이전 단일 예약 검사를 별도 역사 기록으로 보존한다. 현재 114개 검사 중 112개 통과, 동일한 바닥/접촉 두 실제 실패는 엄격 기록한다. 자세한 권위와 검증 범위는 [결합 예약](absorption-reservation.md).
+
+Authored snake loss preview adds three current tests (133 total, 131 pass and the same two explicitly known physical failures). Exact two-file preexisting lint receipt; new contact-policy owner and current regression are strict. See [verification](authored-snake-loss.md).

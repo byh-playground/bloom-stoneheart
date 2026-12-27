@@ -24,25 +24,14 @@ import { faultAt, canAttractWorld } from './fault-site.js';
 // by compacting the inventory array. Ordinary dry only; existing wet system
 // remains untouched until this physical transition is verified.
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep, flatPoint } from './authored-flat-transaction.js';
+import { SnakeLossContactPolicy } from './snake-loss-contact-policy.js';
 const H = DetMath.hypot,
     xyz = (p) => ({ x: p.x, y: p.y, z: p.z }),
     D = (a, b) => H(a.x - b.x, a.y - b.y, a.z - b.z),
     mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }),
     bend = (x) => DetMath.atan2(DetMath.sin(x), DetMath.cos(x));
-export function beginSnakeLoss(w, a, partSize) {
-    if (
-        a.snakeLoss ||
-        a.form !== 3 ||
-        !a.physicalFlat ||
-        a.rig?.authoredPhysical ||
-        a.faultMotion ||
-        a.air ||
-        a.roll ||
-        a.rollAngle ||
-        Math.abs(a.z) > 1e-6 ||
-        !a.ids.length
-    )
-        return;
+export function beginSnakeLoss(w, a, partSize, removedId) {
+    if (!SnakeLossContactPolicy.accepts(w, a, removedId)) return;
     const parts = {},
         solids = authoredFlatSolids(w);
     for (let j = 0; j < a.ids.length; j++) {
@@ -216,7 +205,7 @@ function targetPose(w, a, api, solids, heading) {
         const turn = i ? 0.78 : 0.85,
             desired = base + Math.max(-turn, Math.min(turn, bend(want - base))),
             rad = radius(i),
-            z = Math.max(9 * k, rad);
+            z = SnakeLossContactPolicy.primaryCenterZ(a, k, rad);
         let chosen = null;
         for (const angle of [
             desired,
