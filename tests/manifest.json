@@ -34,7 +34,8 @@
         "current/rock-timed-columns.test.mjs",
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
-        "current/bare-core-clearance.test.mjs"
+        "current/bare-core-clearance.test.mjs",
+        "current/visual-floor-dpr.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -70,7 +71,8 @@
         "current/rock-timed-columns.test.mjs",
         "current/rock-offset-columns.test.mjs",
         "current/rock-spent-shed-columns.test.mjs",
-        "current/bare-core-clearance.test.mjs"
+        "current/bare-core-clearance.test.mjs",
+        "current/visual-floor-dpr.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -190,7 +192,8 @@
                 "files": [
                     "current/camera-depth.test.mjs",
                     "current/mine-aperture.test.mjs",
-                    "current/quarry-region.test.mjs"
+                    "current/quarry-region.test.mjs",
+                    "current/visual-floor-dpr.test.mjs"
                 ]
             },
             {

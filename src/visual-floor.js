@@ -3,8 +3,8 @@ import { CameraFeel } from './gamekit/camera-feel.js';
 import { ParticleSystem } from './gamekit/particles.js';
 import { PostProcess2D, resolveVisualFloorPreset } from './gamekit/rendering.js';
 
-// Visual floor wiring: the canonical form every new game starts from.
-// This file is copied as-is; the scene in main.js is what a game replaces.
+// Visual floor wiring: StoneHeart scene positions and hit tests are CSS pixels.
+// GameKit rasterizes into an actual backing-pixel render target.
 // It owns the tier preset, the linear post-process target, the particle and
 // blob-shadow budgets, and the display-only camera feel, so the defaults
 // (med preset, bloom, dust/sparks, contact shadow, shake) are on before any
@@ -20,13 +20,34 @@ import { PostProcess2D, resolveVisualFloorPreset } from './gamekit/rendering.js'
 //   judgement does not move while the screen shakes.
 // - paperTexture stays at the preset value 0. The paper overlay is an
 //   opt-in finish a game enables deliberately, not a default look.
-const IDENTITY = [1, 0, 0, 1, 0, 0];
+// The exact same affine map feeds vectors/meshes and particles/shadows.
+export function composeCssScene(feel, feelOut, base, transform, view, width, height, pixelRatio) {
+    feel.displayTransformInto(base, transform, {
+        centerX: width / pixelRatio / 2,
+        centerY: height / pixelRatio / 2,
+        pixelRatio,
+        feelOut,
+    });
+    // Compose the backing-pixel -> clip projection from GameKit's display
+    // transform, so the two paths cannot independently drift.
+    view[0] = (2 / width) * transform[0];
+    view[1] = (-2 / height) * transform[1];
+    view[2] = 0;
+    view[3] = (2 / width) * transform[2];
+    view[4] = (-2 / height) * transform[3];
+    view[5] = 0;
+    view[6] = (2 / width) * transform[4] - 1;
+    view[7] = (-2 / height) * transform[5] + 1;
+    view[8] = 1;
+    return transform;
+}
 
 export function createVisualFloor(device, { tier = 'med', reducedMotion = false } = {}) {
     // Platform signals are read by the game and passed in; modules stay
     // DOM-free. Reduced motion starts with shake disabled.
-    const feel = new CameraFeel({ seed: 7, maxRotation:0, maxOffsetX:7,maxOffsetY:5, enabled: !reducedMotion });
+    const feel = new CameraFeel({ seed: 7, maxRotation: 0, maxOffsetX: 7, maxOffsetY: 5, enabled: !reducedMotion });
     const feelOut = {};
+    const base = [1, 0, 0, 1, 0, 0];
     const transform = new Array(6);
     const view = new Float32Array(9);
     let preset = null;
@@ -67,6 +88,10 @@ export function createVisualFloor(device, { tier = 'med', reducedMotion = false 
             });
             const nextWidth = Math.round(cssWidth * preset.dpr);
             const nextHeight = Math.round(cssHeight * preset.dpr);
+            // Backing dimensions are rounded independently. Use actual ratios
+            // rather than requested DPR so the last CSS pixel reaches the edge.
+            base[0] = nextWidth / cssWidth;
+            base[3] = nextHeight / cssHeight;
             if (nextWidth === width && nextHeight === height && post) {
                 return { width, height, preset };
             }
@@ -92,16 +117,7 @@ export function createVisualFloor(device, { tier = 'med', reducedMotion = false 
             particles.update(dtMs);
             device.bindRenderTarget(post.target);
             device.clear({ color: clearColor });
-            const centerX = width / preset.dpr / 2;
-            const centerY = height / preset.dpr / 2;
-            feel.displayTransformInto(IDENTITY, transform, {
-                centerX,
-                centerY,
-                pixelRatio: preset.dpr,
-                feelOut,
-            });
-            feel.displayScreenViewInto(width, height, view, { pixelRatio: preset.dpr, feelOut });
-            return transform;
+            return composeCssScene(feel, feelOut, base, transform, view, width, height, preset.dpr);
         },
         // Floor pass: after the ground, before actors, in one batch.
         drawShadows() {

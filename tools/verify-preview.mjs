@@ -62,8 +62,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 35 ||
-    new Set(manifest.current).size !== 35 ||
+    manifest.current.length !== 36 ||
+    new Set(manifest.current).size !== 36 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Initial preview current/contract inventory changed');
@@ -132,8 +132,8 @@ if ([...criticalNames].some((name) => !passedCritical.has(name)))
     unexpected.push('Missing passing actual bare-core regression');
 if (
     !final ||
-    final.tests !== 86 ||
-    final.passed !== 82 ||
+    final.tests !== 90 ||
+    final.passed !== 86 ||
     final.failed !== 4 ||
     final.cancelled ||
     final.skipped ||
