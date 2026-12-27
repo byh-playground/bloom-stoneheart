@@ -69,16 +69,7 @@ export {
     coreScale,
     coreRadius,
 } from './world-display-shared.js';
-import {
-    DT,
-    REF_TICK,
-    referenceTick,
-    tickDeadline,
-    advanceReference,
-    timeRetain,
-    timeBlend,
-    timeTravel,
-} from './time.js';
+import { DT, REF_TICK, referenceTick, tickDeadline, timeRetain, timeBlend, timeTravel } from './time.js';
 export { DT } from './time.js';
 import { snakeCoreHeight } from './snake-core-geometry.js';
 import {
@@ -90,7 +81,7 @@ import {
 } from './snake-loss-reflow.js';
 import { authoredFlatSolids, flatSphereSweep, flatLinkSweep } from './authored-flat-transaction.js';
 import { preflightInitialSnake, commitInitialSnake } from './initial-snake-pose.js';
-import { actualVeinSpawnOccupied } from './vein-spawn-occupancy.js';
+import { createVein, validVein, mineTick, fractureVein, respawnVeins } from './vein-lifecycle.js';
 import { validJointShellArrival } from './snake-shell-joint.js';
 import {
     preserveRetainedLimb,
@@ -112,22 +103,20 @@ import {
     validDryAppendPlan,
 } from './snake-insertion.js';
 import { MATERIAL_MASS } from './mineral-material.js';
-import { appendGalleryShore, isGalleryShore } from './gallery-shore.js';
+import { appendGalleryShore } from './gallery-shore.js';
 import { bodyWaterState, waterAt, supportedByWater } from './water-physics.js';
-import { appendSlopeSeam, isAuthoredSlopeSource, isSlopeShoulder, sampleSlopeShoulder } from './slope-mineral.js';
+import { appendSlopeSeam } from './slope-mineral.js';
 import { IRON_SADDLE, SHOVE_QUARRY } from './route-site.js';
-import { appendFaultScree, isAuthoredScreeSource } from './fault-scree.js';
+import { appendFaultScree } from './fault-scree.js';
 import {
     FAULT_SITE,
     GALLERY_SITE,
-    GALLERY_REEF,
     faultAt,
     groundSupportWorld,
     canAttractWorld,
     appendGallerySupports,
     FAULT_CONTACT_SKIN,
     appendFaultSupports,
-    reservedFault,
     stepFaultBody,
     resolveFaultLower,
 } from './fault-site.js';
@@ -167,12 +156,7 @@ import {
 } from './rig.js';
 import { SeededPRNG } from './gamekit/deterministic.js';
 import { SweptCircleContact } from './gamekit/geometry.js';
-// Physical deposit footprint and height. The starter passage retains low seams
-// regardless of material; deep-field pillars are tall enough to create cover
-// against full-grown golems. A respawn preserves the original deposit geometry.
-export function veinGeometry(k, x) {
-    return { size: 24, height: x <= 1100 || k === 0 ? 32.4 : k === 1 ? 72 : 108 };
-}
+export { veinGeometry } from './vein-lifecycle.js';
 export const REPAIR = Object.freeze({
     max: 12,
     cost: 1,
@@ -1423,351 +1407,19 @@ export class Valley {
         return r;
     }
     vein(x, y, k, hp = 16) {
-        const v = {
-            id: this.veins.length,
-            x,
-            y,
-            k,
-            hp,
-            maxHp: hp,
-            ...veinGeometry(k, x),
-            state: 1,
-            respawnAt: 0,
-            generation: 0,
-        };
-        this.veins.push(v);
-        return v;
+        return createVein(this, x, y, k, hp);
     }
     validVein(x, y, size, self = null, avoidActors = true, allowSlope = false) {
-        if (
-            this.gallery &&
-            !self?.support &&
-            reservedFault(GALLERY_SITE, x, y, size) &&
-            !isGalleryShore(self, x, y, size)
-        )
-            return false;
-        if (self?.support)
-            return (
-                ([FAULT_SITE, ...(this.gallery ? [GALLERY_SITE] : [])].some((s) =>
-                    s.centers.some((c) => c.x === x && c.y === y && c.size === size),
-                ) ||
-                    (this.reef &&
-                        x === GALLERY_REEF.x &&
-                        y === GALLERY_REEF.y &&
-                        size === GALLERY_REEF.size &&
-                        self.height === GALLERY_REEF.height)) &&
-                this.barriers.every((b) => b.broken || d(b, { x, y }) >= b.r + size) &&
-                this.veins.every((v) => v === self || v.support || !v.state || d(v, { x, y }) >= v.size + size)
-            );
-        const originalScree = isAuthoredScreeSource(self ?? {}) && x === self.x && y === self.y && size === self.size;
-        const shoulder =
-            (allowSlope || (self?.slopeSource === 1 && x === self.x && y === self.y)) &&
-            isSlopeShoulder(FAULT_SITE, x, y, size);
-        if (
-            !originalScree &&
-            !isAuthoredSlopeSource(self, x, y, size) &&
-            !shoulder &&
-            reservedFault(FAULT_SITE, x, y, size)
-        )
-            return false;
-        if (
-            x - size < 55 ||
-            x + size > W - 55 ||
-            y - size < 55 ||
-            y + size > H - 55 ||
-            (x < 1100 && Math.abs(y - 1200) + size + 8 > tunnelWidth(x))
-        )
-            return false;
-        return (
-            !this.barriers.some((b) => !b.broken && DetMath.hypot(x - b.x, y - b.y) < b.r + size + 12) &&
-            !this.veins.some((v) => v !== self && v.state && DetMath.hypot(x - v.x, y - v.y) < v.size + size + 22) &&
-            (!avoidActors ||
-                (this.actors.every((a) => !a.life || DetMath.hypot(x - a.x, y - a.y) > radius(a) + size + 180) &&
-                    (!self || !actualVeinSpawnOccupied(this, x, y, size, self, heartPose, coreRadius, scale))))
-        );
+        return validVein(this, x, y, size, self, avoidActors, allowSlope, VEIN_API);
     }
     mineTick(a, mx = 0, my = 0, preview = false) {
-        const clear = () => {
-            a.mineTarget = -1;
-            a.mineWind = 0;
-            a.mineHitZ = 18;
-        };
-        if (
-            !a.life ||
-            (a.footIds
-                ? countSupportIds(a.footIds) < 2 || this.projectile(a) < 0
-                : a.ids.length < Math.max(4, footSlots(a) + 1)) ||
-            a.air ||
-            a.roll ||
-            a.rollAngle ||
-            a.evade ||
-            a.recover ||
-            a.hit ||
-            a.wind ||
-            a.aim >= 0
-        ) {
-            clear();
-            return;
-        }
-        let best = null,
-            dist = Infinity;
-        // Mining contact considers the actual owned pose, not the nominal actor
-        // radius. Its geometry is immutable throughout this target scan. Cache
-        // exact per-part radius lazily, and reject only fully disjoint XY bounds.
-        let mineralParts = null,
-            minX = Infinity,
-            minY = Infinity,
-            maxX = -Infinity,
-            maxY = -Infinity;
-        const reachesTall = (v) => {
-            if (mineralParts === null) {
-                mineralParts = [];
-                for (let j = 0; j < a.ids.length; j++) {
-                    const id = a.ids[j],
-                        r = this.rocks[id],
-                        rad = partSize(a, id, j) * 0.48;
-                    if (this.rockMotion.owner[r.id] !== a.id) continue;
-                    mineralParts.push({ r, rad });
-                    const pad = rad + 8 + 1e-7;
-                    minX = Math.min(minX, this.rockMotion.x[r.id] - pad);
-                    minY = Math.min(minY, this.rockMotion.y[r.id] - pad);
-                    maxX = Math.max(maxX, this.rockMotion.x[r.id] + pad);
-                    maxY = Math.max(maxY, this.rockMotion.y[r.id] + pad);
-                }
-            }
-            if (
-                v.x < minX - v.size - 1e-7 ||
-                v.x > maxX + v.size + 1e-7 ||
-                v.y < minY - v.size - 1e-7 ||
-                v.y > maxY + v.size + 1e-7
-            )
-                return false;
-            return mineralParts.some(
-                ({ r, rad }) =>
-                    DetMath.hypot(
-                        Math.max(0, dRock(this, r, v) - v.size),
-                        Math.max(0, -this.rockMotion.z[r.id], this.rockMotion.z[r.id] - v.height) / 0.95,
-                    ) <=
-                    rad + 8,
-            );
-        };
-        for (const v of this.veins) {
-            if (!v.state) continue;
-            let dd = d(a, v);
-            // A walkable support is also a finite ore source. Only deliberate lower
-            // side approach against its physical wall invokes existing auto-mining;
-            // pausing on a bridge does not silently eat the route under the player.
-            // AI shares the same intent/contact test. Ordinary auto-mining unchanged.
-            if (v.support) {
-                const intent = DetMath.hypot(mx, my),
-                    toward = ((v.x - a.x) * mx + (v.y - a.y) * my) / (Math.max(0.001, dd) * Math.max(0.001, intent));
-                if (
-                    a.z > v.height - 8 ||
-                    a.z < v.base - 2 ||
-                    !a.grounded ||
-                    intent < 0.16 ||
-                    toward < 0.68 ||
-                    DetMath.hypot(a.vx, a.vy) > 40 ||
-                    dd > radius(a) + v.size + 8
-                )
-                    continue;
-            }
-            if (dd > radius(a) + v.size + 12 && (v.height < 72 || !reachesTall(v))) continue;
-            if (!canAbsorb(a, v)) {
-                if (!preview && !a.id && !(a.seenLocks & (1 << v.k))) {
-                    a.seenLocks |= 1 << v.k;
-                    this.event('locked', v.x, v.y, a.id, v.k);
-                    Object.assign(this.events.at(-1), { vein: v.id, rock: -1 });
-                }
-                continue;
-            }
-            if (dd < dist) {
-                dist = dd;
-                best = v;
-            }
-        }
-        if (!best) {
-            clear();
-            return;
-        }
-        a.mineHitZ = best.support
-            ? clamp(a.z + Math.min(28, Math.max(12, scale(a.ids.length) * 17)), best.base + 6, best.height)
-            : 18;
-        if (a.mineTarget !== best.id || !a.mineWind) {
-            a.mineTarget = best.id;
-            a.mineWind = 11;
-            return;
-        }
-        a.mineWind = advanceReference(a.mineWind);
-        if (a.mineWind) return;
-        const n = Math.min(4, 2 + Math.floor(Math.sqrt(a.mass) / 5));
-        const dx = (a.x - best.x) / (dist || 1),
-            dy = (a.y - best.y) / (dist || 1);
-        if (preview) {
-            if (best.hp <= n) clear();
-            return;
-        }
-        if (!this.fractureVein(best, a.id, n, dx, dy, 'mine', a.mineHitZ)) return;
-        if (!best.state) clear();
+        return mineTick(this, a, mx, my, preview, VEIN_API);
     }
-    // All extraction is finite, including accidental combat impacts. Material
-    // unlock still governs absorption (and deliberate automatic mining).
     fractureVein(v, who, requested, dx, dy, cause, hitZ = 18) {
-        if (!v.state || v.hp <= 0) return 0;
-        const n = Math.min(v.hp, Math.max(0, Math.floor(requested))),
-            ids = [],
-            serials = [];
-        const len = DetMath.hypot(dx, dy);
-        if (len < 0.001) {
-            dx = 1;
-            dy = 0;
-        } else {
-            dx /= len;
-            dy /= len;
-        }
-        for (let i = 0; i < n; i++) {
-            const phi = (i - (n - 1) / 2) * 0.46 + (this.phase === 1 ? DetMath.sin((v.maxHp - v.hp) * 1.21) * 0.37 : 0),
-                ux = dx * DetMath.cos(phi) - dy * DetMath.sin(phi),
-                uy = dy * DetMath.cos(phi) + dx * DetMath.sin(phi),
-                r = this.rock(v.x + ux * v.size, v.y + uy * v.size, v.k);
-            if (!r) break;
-            this.rockMotion.z[r.id] = v.support
-                ? Math.max(v.base + 8, Math.min(8, hitZ))
-                : Math.min(v.height, Math.max(14, hitZ - 4) + (i % 2) * 4);
-            const impulse = 55 + (this.phase === 1 ? 13 * DetMath.sin((v.maxHp - v.hp + i) * 2.39996) : 0);
-            this.rockMotion.vx[r.id] = ux * impulse;
-            this.rockMotion.vy[r.id] = uy * impulse;
-            this.rockMotion.vz[r.id] = 76 + i * 7;
-            ids.push(r.id);
-            serials.push(r.serial);
-        }
-        if (!ids.length) return 0;
-        v.hp -= ids.length;
-        this.event('mine', v.x, v.y, who, v.id);
-        Object.assign(this.events.at(-1), {
-            mat: v.k,
-            hp: v.hp,
-            maxHp: v.maxHp,
-            pieces: ids.length,
-            generation: v.generation,
-            rockIds: ids,
-            rockSerials: serials,
-            hitX: v.x + dx * v.size,
-            hitY: v.y + dy * v.size,
-            hitZ: clamp(hitZ, v.support ? v.base : 0, v.height),
-            cause,
-        });
-        if (v.hp <= 0) {
-            v.state = 0;
-            if (v.support) {
-                for (const a of this.actors) {
-                    if (a.faultMotion || faultAt(this, a.x, a.y, 30)) {
-                        const floor = this.groundSupportAt(a.x, a.y, a.z);
-                        a.groundZ = floor.z;
-                        a.groundId = floor.id;
-                        if (a.z > floor.z + 0.015) {
-                            a.grounded = 0;
-                            a.contactCount = 0;
-                            a.traction = 0;
-                        }
-                        for (const id of a.ids) {
-                            const r = this.rocks[id];
-                            if (
-                                r &&
-                                this.rockMotion.planted[r.id] &&
-                                this.groundSupportAt(
-                                    this.rockMotion.x[r.id],
-                                    this.rockMotion.y[r.id],
-                                    this.rockMotion.z[r.id],
-                                ).id !== v.id &&
-                                DetMath.hypot(this.rockMotion.x[r.id] - v.x, this.rockMotion.y[r.id] - v.y) <= v.size
-                            ) {
-                                const q = this.groundSupportAt(
-                                    this.rockMotion.x[r.id],
-                                    this.rockMotion.y[r.id],
-                                    this.rockMotion.z[r.id],
-                                );
-                                if (q.z < a.z - 8) {
-                                    this.rockMotion.planted[r.id] = 0;
-                                    const f = a.gait?.feet?.find((f) => f?.id === id);
-                                    if (f) f.invalid = true;
-                                    const f2 = a.rig?.legs?.find((f) => f?.id === id);
-                                    if (f2) f2.planted = false;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            v.respawnAt = v.support ? Number.MAX_SAFE_INTEGER : tickDeadline(this.t, 150 + Math.floor(rnd(this) * 151));
-            this.event('veinBreak', v.x, v.y, -1, v.id);
-            Object.assign(this.events.at(-1), {
-                mat: v.k,
-                generation: v.generation,
-                cause,
-            });
-        }
-        return ids.length;
+        return fractureVein(this, v, who, requested, dx, dy, cause, hitZ, VEIN_API);
     }
     respawnVeins() {
-        for (const v of this.veins) {
-            if (v.support || v.state || this.t < v.respawnAt) continue;
-            let ok = false;
-            for (let attempt = 0; attempt < 32; attempt++) {
-                // One finite slope resource population, no special spawn timer or
-                // player-interaction trigger. The existing world RNG picks the site;
-                // ordinary world candidates and existing safety checks still apply.
-                const vacancy =
-                    this.phase === 1 && v.k === 1 && !this.veins.some((s) => s !== v && s.state && s.slopeSource);
-                const shoulder =
-                    attempt < 3 && vacancy && rnd(this) < 0.35
-                        ? sampleSlopeShoulder(FAULT_SITE, v.size, rnd(this), rnd(this), rnd(this))
-                        : null;
-                const x = shoulder?.x ?? 1130 + rnd(this) * (W - 1260),
-                    y = shoulder?.y ?? 150 + rnd(this) * (H - 300);
-                if (d(v, { x, y }) < 350 || !this.validVein(x, y, v.size, v, true, !!shoulder)) continue;
-                v.x = x;
-                v.y = y;
-                v.slopeSource = +!!shoulder;
-                ok = true;
-                break;
-            }
-            if (!ok) {
-                v.respawnAt = tickDeadline(this.t, 60);
-                continue;
-            }
-            v.state = 1;
-            v.hp = v.maxHp;
-            v.generation++;
-            v.respawnAt = 0;
-            // A newly exposed ordinary vein has loose rubble at its edges. Debit actual
-            // stored rock from the new source so bare travelers always have a recovery route.
-            if (v.k === 0) {
-                const ids = [];
-                for (let i = 0; i < 4 && v.hp > 1; i++) {
-                    const phi = (i * TAU) / 4,
-                        r = this.rock(
-                            v.x + DetMath.cos(phi) * (v.size + 20),
-                            v.y + DetMath.sin(phi) * (v.size + 20),
-                            0,
-                        );
-                    if (!r) break;
-                    v.hp--;
-                    ids.push(r.id);
-                }
-                if (ids.length) {
-                    this.event('veinShed', v.x, v.y, -1, v.id);
-                    Object.assign(this.events.at(-1), {
-                        mat: 0,
-                        generation: v.generation,
-                        hp: v.hp,
-                        rockIds: ids,
-                    });
-                }
-            }
-            this.event('veinSpawn', v.x, v.y, -1, v.id);
-            Object.assign(this.events.at(-1), { mat: v.k, generation: v.generation });
-        }
+        return respawnVeins(this, VEIN_API);
     }
 
     give(a, n, k) {
@@ -4944,6 +4596,7 @@ const ACTOR_INTENT_API = Object.freeze({
 
 const OWNED_POSE_API = Object.freeze({ partSize, heartPose, socket, d, radius });
 
+const VEIN_API = Object.freeze({ d, dRock, partSize, radius, canAbsorb, rnd, heartPose, TAU });
 const ACTOR_REPAIR_API = Object.freeze({ REPAIR, repairMax, coreStage, dRock, heartPose, canAbsorbMaterial });
 
 const ACTOR_ROOT_MOTION_API = Object.freeze({

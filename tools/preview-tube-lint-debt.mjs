@@ -9,6 +9,8 @@ import { resolve } from 'node:path';
 const RECEIPT = 'tools/preview-tube-lint-receipt.json';
 const BASE = '83616219151ad33549fd7243e7f10f0ae6940b42';
 const FILE = 'src/world.js';
+const VEIN_BASE = '9dff8a51c0aa68e34c3ad750fff08d731ad053fd';
+const VEIN_RECEIPT = 'tools/preview-vein-lint-receipt.json';
 const normalize = (s) => s.replaceAll('\r\n', '\n');
 const sha = (s) => createHash('sha256').update(normalize(s)).digest('hex');
 const gitSource = (commit) => execFileSync('git', ['show', `${commit}:${FILE}`], { encoding: 'utf8' });
@@ -66,13 +68,33 @@ export function assertNonworse(before, after, sourceBefore, sourceAfter) {
         available.splice(i, 1);
     }
 }
-export async function makeReviewedReceipt() {
-    const before = gitSource(BASE),
+async function makeWorldReceipt(base) {
+    const before = gitSource(base),
         after = readFileSync(FILE, 'utf8');
     const beforeReport = await reportSource(before),
         afterReport = await reportSource(after);
     assertNonworse(beforeReport, afterReport, before, after);
-    return { base: BASE, path: FILE, beforeSha256: sha(before), afterSha256: sha(after), beforeReport, afterReport };
+    return { base, path: FILE, beforeSha256: sha(before), afterSha256: sha(after), beforeReport, afterReport };
+}
+export async function makeReviewedReceipt() {
+    return makeWorldReceipt(BASE);
+}
+export async function makeReviewedVeinReceipt() {
+    return makeWorldReceipt(VEIN_BASE);
+}
+export async function verifyReviewedVeinDebt(base, files) {
+    if (base !== VEIN_BASE || !files.includes('src/vein-lifecycle.js') || !files.includes(FILE)) return files;
+    const receipt = JSON.parse(readFileSync(VEIN_RECEIPT, 'utf8')),
+        actual = await makeReviewedVeinReceipt();
+    if (!same(receipt, actual)) throw Error('Reviewed exact vein lint receipt changed');
+    if (actual.beforeReport.bloom.length !== 46 || actual.afterReport.bloom.length !== 41)
+        throw Error('Reviewed vein structural reduction changed');
+    console.log('PREVIEW_ONLY_EXISTING_LEGACY_VEIN_DEBT', FILE, 'base:', VEIN_BASE, '46 -> 41');
+    for (const row of actual.afterReport.bloom) console.log(row.ruleId, row.line, row.column, row.message);
+    console.log(
+        'Strict changed-file lint remains FAIL; new vein module separately strict and all inherited actual diagnostics nonworsened.',
+    );
+    return files.filter((p) => p !== FILE);
 }
 export async function verifyReviewedTubeDebt(base, files) {
     if (base !== BASE || !files.includes(FILE)) return files;
