@@ -132,8 +132,8 @@ if ([...criticalNames].some((name) => !passedCritical.has(name)))
     unexpected.push('Missing passing actual bare-core regression');
 if (
     !final ||
-    final.tests !== 90 ||
-    final.passed !== 86 ||
+    final.tests !== 91 ||
+    final.passed !== 87 ||
     final.failed !== 4 ||
     final.cancelled ||
     final.skipped ||
