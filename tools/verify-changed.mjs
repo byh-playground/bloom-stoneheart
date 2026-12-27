@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { verifyReviewedTubeDebt } from './preview-tube-lint-debt.mjs';
+import { verifyReviewedTubeDebt, verifyReviewedVeinDebt } from './preview-tube-lint-debt.mjs';
 import { verifyReviewedGameKit082Debt } from './preview-gamekit-082-lint-debt.mjs';
 
 const base = process.env.BASE_SHA;
@@ -31,6 +31,7 @@ let strictLint = process.argv.includes('--preview-existing-tube-debt')
     : lint;
 if (process.argv.includes('--preview-reviewed-gamekit-082'))
     strictLint = await verifyReviewedGameKit082Debt(base, strictLint);
+if (process.argv.includes('--preview-reviewed-vein-debt')) strictLint = await verifyReviewedVeinDebt(base, strictLint);
 if (strictLint.length)
     execFileSync(process.execPath, ['tools/lint.mjs', ...strictLint], {
         stdio: 'inherit',
