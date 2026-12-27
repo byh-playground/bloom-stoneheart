@@ -39,7 +39,8 @@
         "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs",
-        "current/hud-dom.test.mjs"
+        "current/hud-dom.test.mjs",
+        "current/mineral-lock-cue.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -80,7 +81,8 @@
         "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
         "current/behavior-dry-motion.test.mjs",
-        "current/hud-dom.test.mjs"
+        "current/hud-dom.test.mjs",
+        "current/mineral-lock-cue.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -205,7 +207,8 @@
                     "current/mine-aperture.test.mjs",
                     "current/quarry-region.test.mjs",
                     "current/visual-floor-dpr.test.mjs",
-                    "current/hud-dom.test.mjs"
+                    "current/hud-dom.test.mjs",
+                    "current/mineral-lock-cue.test.mjs"
                 ]
             },
             {

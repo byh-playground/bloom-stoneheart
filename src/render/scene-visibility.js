@@ -1,22 +1,10 @@
-import { MINERAL } from '../world-display-shared.js';
+import { selectLockedMineral } from './mineral-lock-cue.js';
 import { tickTime } from '../time.js';
 import { barrierSprites, barrierKey, barrierOcclusion } from '../barrier-look.js';
 import { veinOcclusion, fadeOcclusion } from '../vein-occlusion.js';
 import { PROJECTION_Y as PY } from '../camera-depth.js';
-export function selectMineralCues(f, p, stones, events, sceneMs, ageMs, authoredMs) {
-    // One marker only: a real, grounded, next-tier rock near the player's actual path.
-    const nextMat = MINERAL.findIndex((m) => m.stage === p.coreStage + 1);
-    let lock = null,
-        closest = 115 ** 2;
-    if (f.phase === 1 && p.life && nextMat >= 0)
-        for (const r of stones) {
-            if (r.k !== nextMat || r.special || r.spent || r.shot || r.z > 12) continue;
-            const d = (r.x - p.x) ** 2 + (r.y - p.y) ** 2;
-            if (d < closest) {
-                closest = d;
-                lock = r;
-            }
-        }
+export function selectMineralCues({ f, p, stones, events, sceneMs, ageMs, authoredMs, ...visibility }) {
+    const lock = selectLockedMineral({ f, p, stones, ...visibility });
     const revealOwner = f.phase === 0 ? 1 : 0,
         revealActor = f.actors[revealOwner];
     const unlocks = events.filter(

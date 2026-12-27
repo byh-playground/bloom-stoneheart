@@ -6,19 +6,8 @@ import { bulkBipedKey, projectedSphereAspect } from '../bulk-biped-look.js';
 import { spentFx } from '../sacrifice-vfx.js';
 import { rockMotionFx, claimLocalFx, looseBodyCue } from '../combat-vfx.js';
 import { paintMinedFragment } from '../mining-vfx.js';
-function looseSize(a, zoom) {
-    return (
-        (a.spent && a.spentSize > 0
-            ? a.spentSize
-            : a.shot
-              ? 10
-              : a.shedSize > 0
-                ? a.shedSize
-                : a.special
-                  ? 18
-                  : 11 + 2 * (a.id % 3)) * zoom
-    );
-}
+import { paintLockedRockCue } from './mineral-lock-cue.js';
+import { looseSize, looseMaterialWidth, looseMaterialHeight } from './mineral-sprite-layout.js';
 function spentPart(a, j) {
     if (j < 0) return null;
     if (a.spentForm === 3) return a.spentSlot < 2 ? 'shoulder' : 'chest';
@@ -77,11 +66,12 @@ function paintUnlockRock(a, x, y, sz, { unlockMap, revealActor, ring, phaseAge }
     }
 }
 function paintShedMaterial(a, x, y, z, sz, { wetAlpha, zoom, drawWet }) {
-    const dims = regionAspect[a.shedRegion] || [1, 0.93],
+    const width = looseMaterialWidth(a, sz),
+        height = looseMaterialHeight(a, sz),
         texture = 'anatomy-' + MAT[a.k] + '-' + a.shedRegion,
         wet = wetAlpha(a.x, a.y, a.z, (sz / zoom) * 0.5);
-    drawWet(texture, x, y - z, sz * dims[0], sz * dims[1], wet);
-    return { fractureTexture: texture, fractureExtent: [sz * dims[0], sz * dims[1]], fractureAlpha: wet };
+    drawWet(texture, x, y - z, width, height, wet);
+    return { fractureTexture: texture, fractureExtent: [width, height], fractureAlpha: wet };
 }
 function paintDetachedMaterial(a, x, y, z, sz, { combatVfx, f, sceneMs, wetAlpha, zoom, drawWet }) {
     let fractureTexture = null,
@@ -106,8 +96,8 @@ function paintDetachedMaterial(a, x, y, z, sz, { combatVfx, f, sceneMs, wetAlpha
     }
     if (alpha < 1) {
         const texture = 'material-' + MAT[a.k],
-            width = sz * (a.k === 1 ? 1.36 : 1),
-            height = sz * (a.k === 1 ? 1.06 : 0.9);
+            width = looseMaterialWidth(a, sz),
+            height = looseMaterialHeight(a, sz);
         drawWet(texture, x, y - z, width, height, wet, 1 - alpha);
         if (alpha < 0.5) {
             fractureTexture = texture;
@@ -142,6 +132,7 @@ export function paintLooseRock(a, x, y, view) {
     paintUnlockRock(a, x, y, sz, view);
     const { fractureTexture, fractureExtent, fractureAlpha } = paintLooseMaterial(a, x, y, z, sz, view);
     claimLocalFx(combatVfx, a, sceneMs, S, sz, zoom, { poly, vis });
+    paintLockedRockCue(a, view);
     if (minedBirth) paintMinedFragment(minedBirth, a, sceneMs, S, zoom, { poly, stroke, ell, vis }, true);
     if (fractureTexture)
         looseBodyCue(combatVfx, a, sceneMs, S, fractureExtent, seatFacets.get(fractureTexture), fractureAlpha, {

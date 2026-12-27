@@ -19,13 +19,7 @@ import { queueActorPaint } from './render/actor-painter.js';
 import { selectMineralCues, updateVeinFades, updateBarrierFades } from './render/scene-visibility.js';
 import { createActorVisualContext } from './render/actor-visual-context.js';
 import { createMaterialPainters } from './render/scene-material-painters.js';
-import {
-    paintLockCue,
-    paintUnlockCue,
-    paintAimCue,
-    paintRecoveryCue,
-    paintThreatCues,
-} from './render/scene-world-cues.js';
+import { paintUnlockCue, paintAimCue, paintRecoveryCue, paintThreatCues } from './render/scene-world-cues.js';
 import { paintLeapLandingCue } from './render/leap-landing-cue.js';
 import { paintPrologue } from './render/prologue-painter.js';
 import { paintSceneEvents } from './render/scene-event-painter.js';
@@ -91,7 +85,7 @@ function beginScene(session, f, dt, events, recoveryTarget, deathPresentationMs)
     const topology = getRenderTopology(f),
         { stones, pieces, veins } = topology;
     const clock = createFrameClock(f),
-        { sceneMs, animationPhase, ageMs, authoredMs } = clock;
+        { sceneMs, animationPhase } = clock;
     const camera = frameCamera(f, dt, events, clock, pieces),
         { w, h, zoom, S, sites, wetSite, p } = camera;
     const trans = beginRenderSurface(canvas, ctx, fx, dt);
@@ -117,11 +111,20 @@ function beginScene(session, f, dt, events, recoveryTarget, deathPresentationMs)
     sacrificeVfx.update(f, events, sceneMs, floorAt);
     miningVfx.update(f, events, sceneMs, floorAt);
     const vis = (x, y, m = 75) => x > -m && x < w + m && y > -m && y < h + m;
-    const cue = selectMineralCues(f, p, stones, events, sceneMs, ageMs, authoredMs);
     const contactShadowIds = paintGroundShadows(f, fx, ctx, { S, vis, zoom, showFault, sites, floorAt, pieces });
     const entity = topology.entityOrder.slice().sort((u, v) => u.a.y - v.a.y);
     const fades = updateVeinFades(veins, p, pieces, session.veinFades, dt);
     const barriers = updateBarrierFades(f, p, pieces, session.barrierFades, dt);
+    const cue = selectMineralCues({
+        ...camera,
+        ...clock,
+        f,
+        stones,
+        veins,
+        barriers: f.barriers,
+        barrierLayouts: barriers.barrierLayouts,
+        events,
+    });
     const actorVisual = createActorVisualContext(f, pieces, zoom, dt, sceneMs, session.braceBlend);
     const view = {
         ...session,
@@ -182,7 +185,6 @@ function paintScene(view) {
     if (wakes.length) paintWaterMotion(wakes, sceneMs, S, zoom, stroke, ell);
     if (Number.isFinite(f.waterSurface))
         paintFloatingContacts(floatingSurfaceContacts(wetSite, f.waterSurface, stones, p), sceneMs, S, zoom, stroke);
-    paintLockCue(view);
     paintUnlockCue(view);
     paintAimCue(view);
     const recoveryCueRendered = paintRecoveryCue(view);
