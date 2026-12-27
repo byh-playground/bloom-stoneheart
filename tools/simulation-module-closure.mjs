@@ -24,6 +24,8 @@ const PRESENTATION = new Set([
     'src/head-look.js',
     'src/joint-hull-visibility.js',
     'src/main.js',
+    'src/hud-dom.js',
+    'src/hud-view.js',
     'src/mineral-look.js',
     'src/mining-motion.js',
     'src/mining-vfx.js',

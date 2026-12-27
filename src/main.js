@@ -4,15 +4,12 @@ import { createStonePresentation } from './stone-presentation.js';
 import { createStoneInput } from './stone-input.js';
 import { FramePacer } from './gamekit/simloop.js';
 import { tickTime } from './time.js';
-import { MAT, MINERAL } from './world-display-shared.js';
 import { version as gameVersion } from '../package.json';
 import { createRecoveryReadout } from './recovery-cue.js';
-import { createRegionReadout } from './region-readout.js';
-import { splitStoryGoal } from './story-goal.js';
-import { mineralName } from './mineral-look.js';
+import { HudView } from './hud-view.js';
 import { createSimulationHost } from './gamekit/simulation-host.js';
 import { renderer } from './render.js';
-import { SIZE, readPacked, readTick, rockAt } from './frame-read.js';
+import { SIZE, readPacked, readTick } from './frame-read.js';
 export async function startGame() {
     const $ = (id) => document.getElementById(id),
         can = $('game'),
@@ -20,7 +17,7 @@ export async function startGame() {
         diagnostic = new URLSearchParams(location.search).has('diagnostics'),
         lab = globalThis.STONE_FORM_LAB === true,
         formNames = ['이족', '사족', '거미', '뱀'];
-    const regionReadout = createRegionReadout(),
+    const hudView = new HudView($, document, formNames),
         recoveryReadout = createRecoveryReadout();
     const presentation = createStonePresentation(),
         pacer = new FramePacer({ minHz: 60 }),
@@ -38,10 +35,6 @@ export async function startGame() {
         last = performance.now(),
         events = [],
         ready = false,
-        bannerKind = '',
-        bannerEnd = 0,
-        unlockEvent = null,
-        firstNewPart = new Set(),
         lastTouch = null,
         gaps = [],
         lastRenderedAt = null,
@@ -76,7 +69,7 @@ export async function startGame() {
                 presentation.reset();
                 current = null;
                 hudTick = -1;
-                regionReadout.reset();
+                hudView.resetRegion();
                 recoveryReadout.reset();
                 return;
             }
@@ -100,22 +93,7 @@ export async function startGame() {
                     firstRender: null,
                 });
             }
-            if (e.who === 0 && e.type === 'unlock') {
-                if (unlockEvent?.tick === e.tick) {
-                    if (!unlockEvent.materials.includes(e.what)) unlockEvent.materials.push(e.what);
-                } else {
-                    unlockEvent = { tick: e.tick, materials: [e.what] };
-                    firstNewPart.clear();
-                }
-            } else if (
-                e.type === 'attach' &&
-                e.who === 0 &&
-                e.what !== 0 &&
-                !rockAt(current, e.what)?.special &&
-                unlockEvent?.materials.includes(e.mat)
-            ) {
-                firstNewPart.add(e.mat);
-            }
+            hudView.onEvent(e, current);
             events.push(e);
             if (events.length > 150) events.shift();
             if (diagnostic) {
@@ -192,14 +170,8 @@ export async function startGame() {
             deathReveal.reset();
             events = [];
             summary = [];
-            unlockEvent = null;
-            firstNewPart.clear();
-            regionReadout.reset();
+            hudView.reset();
             recoveryReadout.reset();
-            bannerKind = '';
-            bannerEnd = 0;
-            delete $('goal').dataset.reclaimed;
-            $('context-goal').hidden = true;
             f = current = null;
             hudTick = -1;
             presentation.reset();
@@ -275,162 +247,8 @@ export async function startGame() {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && playing && !dead) pause();
     });
-    const regionNames = ['빛바랜 갱도', '거인의 갈비뼈', '유리갈대 습지', '호박빛 채석장', '거인의 들판', '침수 갱도'];
     function hud(w, rebuild) {
-        let p = w.actors[0];
-        $('skip').hidden = !playing || w.phase !== 0;
-        $('hud').hidden = !started || w.phase === 0;
-        $('bar').classList.toggle('visible', !!(started && w.phase === 1));
-        $('count').textContent = p.n;
-        if (lab) {
-            $('lab-form').hidden = false;
-            $('lab-form').textContent = formNames[p.form || 0];
-        }
-        const repair = $('repair'),
-            value = p.repair,
-            max = p.repairMax;
-        repair.hidden = !(Number.isFinite(value) && max > 0);
-        if (!repair.hidden) {
-            const ratio = Math.max(0, Math.min(1, value / max));
-            repair.classList.toggle('charging', p.repairGain > 0);
-            repair.dataset.state = p.repairBlocked
-                ? 'blocked'
-                : value < 1
-                  ? 'empty'
-                  : !p.canRepair
-                    ? 'paused'
-                    : 'ready';
-            repair.setAttribute('aria-valuemax', String(max));
-            repair.setAttribute('aria-valuenow', String(Math.round(value * 10) / 10));
-            $('repair-track').style.setProperty('--repair-max', String(max));
-            $('repair-fill').style.transform = 'scaleX(' + ratio + ')';
-            $('repair-value').textContent = Math.floor(value + 1e-5);
-        }
-        const g = $('growth'),
-            power = p.corePower,
-            nextPower = p.coreNext,
-            gain = p.sacrificeGain ?? 0;
-        let upgradeReady = false;
-        g.hidden = !(Number.isFinite(power) && Number.isFinite(nextPower) && nextPower > 0);
-        if (!g.hidden) {
-            const ratio = Math.max(0, Math.min(1, power / nextPower)),
-                preview = Math.max(ratio, Math.min(1, (power + gain) / nextPower));
-            upgradeReady = !!(p.canLeap && gain > 0 && power + gain >= nextPower);
-            g.dataset.ready = String(upgradeReady);
-            g.setAttribute('aria-valuemax', String(nextPower));
-            g.setAttribute('aria-valuenow', String(Math.round(power * 10) / 10));
-            $('core-level').textContent = String(1 + (p.coreStage || 0));
-            $('growth-fill').style.transform = 'scaleX(' + ratio + ')';
-            $('growth-preview').style.transform = 'scaleX(' + preview + ')';
-            $('growth-value').textContent = Math.floor(power + 1e-5) + '/' + nextPower;
-        }
-        $('leap').dataset.growth = String(upgradeReady && (!p.leapLandingTicks || p.leapLandingBuild > 0));
-        const action = [
-            ['구르기', '⟳', '자동 투척'],
-            ['돌진', '⇢', '자동 발차기'],
-            ['옆걸음', '↔', '자동 다리치기'],
-            ['급가속', '»', '자동 꼬리치기'],
-        ][p.form || 0];
-        const button = $('roll');
-        if (button.dataset.actionForm !== String(p.form || 0)) {
-            button.dataset.actionForm = String(p.form || 0);
-            button.firstChild.textContent = action[1];
-            button.querySelector('small').textContent = action[0];
-            button.setAttribute('aria-label', action[0]);
-            document.querySelector('.hint').textContent = 'WASD 이동 · J ' + action[0] + ' · K 도약 · ' + action[2];
-        }
-        button.setAttribute('aria-disabled', String(!p.canRoll));
-        $('leap').setAttribute('aria-disabled', String(!p.canLeap));
-        const nextMineral = MINERAL.findIndex((m) => m.stage === p.coreStage + 1),
-            med = $('next-material');
-        med.hidden = nextMineral < 0;
-        if (nextMineral >= 0 && med.dataset.mat !== String(nextMineral)) {
-            med.dataset.mat = nextMineral;
-            $('min-icon').src =
-                nextMineral === 1 ? globalThis.STONE_ORE_ICON : globalThis.STONE_ASSETS['material-' + MAT[nextMineral]];
-            $('min-name').textContent = mineralName[nextMineral];
-        }
-        if (!w.phase) {
-            $('context-goal').hidden = true;
-            return;
-        }
-        const nowMs = tickTime(w.tick),
-            arrival = regionReadout.update(p, w.tick, { waterSiteId: w.waterSiteId });
-        const region = regionNames[arrival.region];
-        $('region').textContent = region;
-        if (arrival.changed && (bannerKind !== 'reclaimed' || nowMs >= bannerEnd)) {
-            $('banner').textContent = region;
-            bannerKind = 'region';
-            bannerEnd = nowMs + 1933;
-        }
-        if (w.reclaimed && !$('goal').dataset.reclaimed) {
-            $('goal').dataset.reclaimed = '1';
-            $('banner').textContent = '거인의 파편을 되찾았다';
-            bannerKind = 'reclaimed';
-            bannerEnd = nowMs + 3333;
-        }
-        const fresh = unlockEvent && w.tick >= unlockEvent.tick && nowMs - tickTime(unlockEvent.tick) < 2600;
-        if (fresh) {
-            $('banner').textContent =
-                unlockEvent.materials.length === 1
-                    ? mineralName[unlockEvent.materials[0]] + (firstNewPart.size ? ' · 첫 결합' : ' · 결속 해금')
-                    : unlockEvent.materials.map((k) => mineralName[k] + (firstNewPart.has(k) ? ' ✓' : '')).join(' · ') +
-                      (firstNewPart.size === unlockEvent.materials.length ? '' : ' 해금');
-            $('banner').dataset.unlock = '1';
-        } else if ($('banner').dataset.unlock) {
-            delete $('banner').dataset.unlock;
-            $('banner').textContent = region;
-            bannerEnd = 0;
-            bannerKind = '';
-        }
-        $('banner').classList.toggle('on', !!(nowMs < bannerEnd || fresh) && playing);
-        let storyText = null;
-        const wedge = rockAt(w, 0),
-            target = w.reclaimed ? w.actors.find((a) => a.rank === 72) : wedge;
-        const targetPt = target?.owner >= 0 ? w.actors[target.owner] : target;
-        if (!w.surface) {
-            $('goal').textContent = p.x < 360 ? '흩어진 돌을 모으기' : '갱도 밖으로  ›';
-        } else if (w.giantFelled) {
-            $('goal').textContent = '거인의 들판 · 자유 탐험';
-        } else if (targetPt) {
-            const dx = targetPt.x - p.x,
-                dy = targetPt.y - p.y,
-                ang = Math.atan2(dy, dx);
-            const glyph = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(ang / (Math.PI / 4)) + 8) % 8];
-            $('goal').textContent = (w.reclaimed ? '산맥 골렘  ' : '푸른 파편  ') + glyph;
-            if (w.reclaimed) storyText = $('goal').textContent;
-        }
-        if (upgradeReady && !p.air && p.life) {
-            $('goal').textContent =
-                p.leapLandingTicks > 0 && p.leapLandingBuild <= 0
-                    ? '◇ 광물 쪽으로'
-                    : MINERAL.some((m) => m.stage === p.coreStage + 1)
-                      ? '➶ 도약 · ' + mineralName[p.coreStage + 1] + ' 해금'
-                      : '➶ 도약해 심장 성장';
-        }
-        const mining = p.mineTarget >= 0 && (w.veins || []).find((v) => v.id === p.mineTarget && v.state === 1);
-        if (mining && p.life && !p.air && p.repair >= 1) $('goal').textContent = '◆ ' + mineralName[mining.k] + ' 채굴';
-        if (
-            (!upgradeReady || mining) &&
-            (p.repairBlocked || (!p.n && !w.surface) || mining) &&
-            p.repair < 1 &&
-            p.repairGain <= 0 &&
-            p.life
-        ) {
-            $('goal').textContent = '↗ 움직여 수복력 충전';
-        }
-        if (rebuild) {
-            const glyph = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][
-                (Math.round(Math.atan2(rebuild.y - p.y, rebuild.x - p.x) / (Math.PI / 4)) + 8) % 8
-            ];
-            $('goal').textContent = '◇ 재구성 ' + glyph;
-        }
-        const existingGoal = $('goal'),
-            contextual = $('context-goal');
-        const labels = splitStoryGoal(w, p, target, existingGoal.textContent, storyText);
-        existingGoal.textContent = labels.primary;
-        contextual.hidden = !labels.secondary;
-        if (labels.secondary) contextual.textContent = labels.secondary;
+        hudView.update(w, rebuild, { playing, started, lab });
         if (w.phase === 2 && !dead) {
             clear();
             go({ type: 'pause' });

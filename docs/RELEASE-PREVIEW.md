@@ -45,3 +45,5 @@
 공통 [프로젝트 관리 규칙](https://github.com/byh-playground/bloom-reference/blob/main/rules/project-management.md), [게임 매니페스트 규격](https://github.com/byh-playground/bloom-world/blob/main/playground/MANIFEST.md)을 적용한다. Nightly는 공통 불변 태그 워크플로에 의해 생성하며 Pages 게시본에만 동일 이름을 추가한다. 별도 Stable 승격은 검증된 실제 main SHA와 명시적 승인 후 수행한다.
 
 GameKit 0.82.0 권위 이관의 별도 버전 경계와 기존·새 기록 비교 원칙은 [GameKit provenance](gamekit-provenance.md)를 참조한다. 세 역사적 그룹은 원본 hash와 strict-run을 유지한다(이관 후보 이동 8/12, 부착 4/7, 조준 3/4). 새 현행 102/104 합격은 이 역사적 실패를 삭제하지 않는다.
+
+HUD preview adds two current presentation contracts; 106 tests, 104 pass and the same two explicitly documented physical failures. Exact one-base main-only structural receipt (7 to 3); strict diagnostics stay visible. See [HUD verification](hud-performance.md).

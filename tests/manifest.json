@@ -37,7 +37,8 @@
         "current/bare-core-clearance.test.mjs",
         "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
-        "current/behavior-dry-motion.test.mjs"
+        "current/behavior-dry-motion.test.mjs",
+        "current/hud-dom.test.mjs"
     ],
     "contracts": [
         "architecture-20hz.mjs",
@@ -76,7 +77,8 @@
         "current/bare-core-clearance.test.mjs",
         "current/bare-core-tube-clearance.test.mjs",
         "current/visual-floor-dpr.test.mjs",
-        "current/behavior-dry-motion.test.mjs"
+        "current/behavior-dry-motion.test.mjs",
+        "current/hud-dom.test.mjs"
     ],
     "historical": [
         "architecture-20hz.mjs",
@@ -199,7 +201,8 @@
                     "current/camera-depth.test.mjs",
                     "current/mine-aperture.test.mjs",
                     "current/quarry-region.test.mjs",
-                    "current/visual-floor-dpr.test.mjs"
+                    "current/visual-floor-dpr.test.mjs",
+                    "current/hud-dom.test.mjs"
                 ]
             },
             {
@@ -283,10 +286,10 @@
             ]
         },
         "knownBaseline": {
-            "revision": "33c9944 + GameKit v0.82 deterministic authority / 0.236.0",
+            "revision": "hud-view-and-raster-isolation",
             "suite": "current",
-            "tests": 104,
-            "pass": 102,
+            "tests": 106,
+            "pass": 104,
             "fail": 2,
             "skipped": 0,
             "evidence": [
