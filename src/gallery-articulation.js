@@ -329,7 +329,7 @@ export function dryLegacyContact(w, a, old, api, continuous, hold) {
         !w.barriers.some((v) => !v.broken && near(v, v.r, 0, v.r * (v.kind ? 0.52 : 0.68) + 4))
     )
         return null;
-    const env = contactEnvironment(w, { memo: true, solidOnly: true }),
+    const env = contactEnvironment(w, { solidIndex: true, memo: true, solidOnly: true }),
         sphere = validateArticulatedPose(env, old.rows, rows),
         capsule = validateArticulatedLinks(env, old.links, links);
     if (sphere.valid && capsule.valid) return null;
@@ -585,7 +585,7 @@ function tryPromoteArticulatedSupport(w, a, group, api) {
     if (!a.rig?.legs) return null;
     const { heartPose, coreRadius, socket, radius, scale, partSize } = api,
         old = captureGalleryPose(w, a, heartPose, coreRadius, scale),
-        env = contactEnvironment(w, { memo: true }),
+        env = contactEnvironment(w, { solidIndex: true, memo: true }),
         denials = [];
     const reject = (reason, detail) => {
         if (w.qaRetainedLimb) denials.push({ reason, ...detail });
@@ -1130,7 +1130,7 @@ export function solveGalleryArticulation(w, a, old, requested, api) {
         old.ids.some((id, j) => id !== a.ids[j])
     )
         return null;
-    const env = contactEnvironment(w, { memo: true, linkMemo: api.nativeLinkMemo === true }),
+    const env = contactEnvironment(w, { solidIndex: true, memo: true, linkMemo: api.nativeLinkMemo === true }),
         { heartPose, coreRadius, socket, radius, scale, actorContact } = api,
         committedPrevious = old.fields;
     const inherited = inheritedTorsoRecovery(w, a, old, socket),
@@ -1696,7 +1696,7 @@ export function articulatedReceivingTarget(w, a, r, api, env = null) {
         k = articulatedGeometryScale(p),
         pad = H(ARTICULATED_RECEIVER_ARRIVAL, ARTICULATED_RECEIVER_ARRIVAL) + 0.03,
         clearR = rad + pad;
-    env ??= contactEnvironment(w);
+    env ??= contactEnvironment(w, { solidIndex: true });
     let target;
     if (li >= 0 && !rockSpecial(w, r)) {
         const h = legHome(p, li),
@@ -1739,7 +1739,7 @@ export function planGalleryAttachment(w, a, r, hit, api) {
         return null;
     };
     const old = captureGalleryPose(w, a, heartPose, coreRadius, scale, view),
-        env = contactEnvironment(w, { memo: true }),
+        env = contactEnvironment(w, { solidIndex: true, memo: true }),
         p = prospectiveArticulatedState(w, a, r, materialMass);
     // A paid acquisition commits the actual target geometry only if its
     // prospective receiver and every retained shape fit that geometry.

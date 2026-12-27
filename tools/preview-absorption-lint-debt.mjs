@@ -67,11 +67,13 @@ async function report(path, source) {
         bloom: exact(await bloom.lintText(source, { filePath })),
     };
 }
-export async function makeReviewedAbsorptionReceipt() {
+export async function makeReviewedAbsorptionReceipt(afterRevision = null) {
     const files = [];
     for (const path of LEGACY) {
         const before = execFileSync('git', ['show', BASE + ':' + path], { encoding: 'utf8' }),
-            after = readFileSync(path, 'utf8');
+            after = afterRevision
+                ? execFileSync('git', ['show', afterRevision + ':' + path], { encoding: 'utf8' })
+                : readFileSync(path, 'utf8');
         const beforeReport = await report(path, before),
             afterReport = await report(path, after);
         try {

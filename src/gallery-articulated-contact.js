@@ -5,6 +5,7 @@ import { bankContacts } from './terrain-bank-contact.js';
 import { polyBankRows } from './terrain-bank-polyline.js';
 import { faultAt, terrainSites, FAULT_SITE, GALLERY_SITE, LEGACY_FAULT_SITE } from './fault-site.js';
 import { DrySurfaceScratch } from './dry-surface-scratch.js';
+import { SolidOrdinalIndex } from './solid-ordinal-index.js';
 const H = DetMath.hypot;
 export const CONTACT_SKIN = 0.12;
 const SKIN = CONTACT_SKIN;
@@ -20,6 +21,7 @@ const priorCache = new WeakMap();
 // is fresh, its solid list is a by-value immutable snapshot and its terrain
 // descriptors are immutable. No cache follows an actor into another tick.
 const linkResults = new WeakMap();
+const solidIndices = new WeakMap();
 const dryScratchByEnvironment = new WeakMap();
 const nativeLinkEnvironment = (w) =>
     w.canMemoInsertionGeometry?.() === true &&
@@ -29,7 +31,7 @@ const nativeLinkEnvironment = (w) =>
     w.veins.filter === Array.prototype.filter &&
     w.barriers.filter === Array.prototype.filter &&
     terrainSites(w).every((site) => site === FAULT_SITE || site === GALLERY_SITE || site === LEGACY_FAULT_SITE);
-export function contactEnvironment(w, { memo = false, solidOnly = false, linkMemo = false } = {}) {
+export function contactEnvironment(w, { memo = false, solidOnly = false, linkMemo = false, solidIndex = false } = {}) {
     const env = makeShellEnvironment(w);
     if (solidOnly) env.solidOnly = true;
     if (memo)
@@ -39,6 +41,11 @@ export function contactEnvironment(w, { memo = false, solidOnly = false, linkMem
             samples: new Map(),
             bankDistance: new Map(),
         });
+    if (solidIndex && nativeLinkEnvironment(w)) {
+        Object.freeze(env.solids);
+        for (const v of env.solids) Object.freeze(v);
+        solidIndices.set(env, new SolidOrdinalIndex(env.solids));
+    }
     if (memo && linkMemo && !solidOnly && nativeLinkEnvironment(w)) {
         Object.freeze(env.solids);
         for (const v of env.solids) Object.freeze(v);
@@ -110,8 +117,10 @@ function bankDepthRows(env, p, r) {
 function computeSphereSurfaceDepths(env, p, r) {
     const { w, solids } = env,
         out = new Map();
-    for (let i = 0; i < solids.length; i++) {
-        const v = solids[i];
+    const candidates = solidIndices.get(env)?.select(p, r);
+    for (let j = candidates?.start ?? 0, n = candidates?.end ?? solids.length; j < n; j++) {
+        const i = candidates ? candidates.ordinals[j] : j,
+            v = solids[i];
         if (Math.abs(p.x - v.x) > v.size + r || Math.abs(p.y - v.y) > v.size + r || p.z - r > v.top || p.z + r < v.base)
             continue;
         const q = cylinder(p, v, r);
