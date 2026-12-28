@@ -32,3 +32,5 @@ GameKit 0.82.0 및 DetMath 1은 그대로다. 다중 결합 예약으로 실제 
 0.238.0: [Authored snake loss contact policy](authored-snake-loss.md) changes authoritative physics only for a verified native dry authored damage transition. New authority identity stoneheart-sim-3-math-1; GameKit 0.82.0/DetMath 1 unchanged, old stoneheart-sim-2-math-1 recordings remain on their immutable artifact.
 
 0.239.0: [Ordinary snake flat handoff](ordinary-snake-flat-handoff.md) changes authoritative native dry ordinary n12 handoff only. New authority identity stoneheart-sim-4-math-1, GameKit 0.82.0 and DetMath 1 unchanged; older authority recordings require their immutable artifacts.
+
+0.240.0: [Short biped vein tangent](short-biped-vein-tangent.md) changes authoritative native dry short n1 biped walking fallback only. New authority identity stoneheart-sim-5-math-1; GameKit 0.82.0 and DetMath 1 unchanged; previous authority recordings require their immutable artifacts.
