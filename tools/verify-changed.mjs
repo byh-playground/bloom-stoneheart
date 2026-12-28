@@ -8,6 +8,7 @@ import { verifyReviewedAbsorptionDebt } from './preview-absorption-lint-debt.mjs
 import { verifyReviewedSolidIndexDebt } from './preview-solid-index-lint-debt.mjs';
 import { verifyReviewedSnakeLossDebt } from './preview-snake-loss-lint-debt.mjs';
 import { verifyReviewedOrdinaryHandoffDebt } from './preview-ordinary-handoff-lint-debt.mjs';
+import { verifyReviewedShortTangentDebt } from './preview-short-tangent-lint-debt.mjs';
 
 const base = process.env.BASE_SHA;
 if (!/^[0-9a-f]{40}$/.test(base ?? '')) throw Error('BASE_SHA must be an actual commit SHA');
@@ -46,6 +47,8 @@ if (process.argv.includes('--preview-reviewed-snake-loss-debt'))
     strictLint = await verifyReviewedSnakeLossDebt(base, strictLint);
 if (process.argv.includes('--preview-reviewed-ordinary-handoff-debt'))
     strictLint = await verifyReviewedOrdinaryHandoffDebt(base, strictLint);
+if (process.argv.includes('--preview-reviewed-short-tangent-debt'))
+    strictLint = await verifyReviewedShortTangentDebt(base, strictLint);
 if (strictLint.length)
     execFileSync(process.execPath, ['tools/lint.mjs', ...strictLint], {
         stdio: 'inherit',

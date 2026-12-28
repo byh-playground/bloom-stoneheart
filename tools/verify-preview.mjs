@@ -40,6 +40,16 @@ const ordinaryHandoffNames = new Set([
     'outer physical rollback restores the pre-handoff rig and true sole marker; accepted rig snapshots retain the marker',
     'actual loss, empty-body rig invalidation and runtime restart cannot leave a stale true sole marker',
 ]);
+const shortTangentFile = 'current/short-biped-vein-tangent.test.mjs';
+const shortTangentHash = '95e7cbdea0d10702e37633ab78d763735971bbe2da56f498ca92ac3b3392be8c';
+const shortTangentNames = new Set([
+    'one real retained biped stone clears a tall vein by a lawful final tangent, then stops without losing ownership',
+    'one-stone ordinary outward reversal and subsequent turn remain real swept movement',
+    'short vein fallback cannot tunnel through a true competing vein or barrier corner',
+    'final tangent proposal cannot cross a real foreign core even when the original vein trial was clear of it',
+    'short final tangent authority requires the real owned retained vein witness, stationary original pose and native dry domain',
+    'short vein tangent dry domain rejects actual fault and flooded-gallery envelope intersections even with stale dry flags',
+]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
 const currentSnakeLossHash = '4c683a8ba159d05011d449c9e710925a356a04a2f8d1536a7eaa46dc5cee9b6b';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
@@ -100,8 +110,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 46 ||
-    new Set(manifest.current).size !== 46 ||
+    manifest.current.length !== 47 ||
+    new Set(manifest.current).size !== 47 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -148,6 +158,12 @@ if (
     sha(entry(ordinaryHandoffFile)) !== ordinaryHandoffHash
 )
     fail('Current ordinary snake handoff physical regression source changed');
+if (
+    !manifest.current.includes(shortTangentFile) ||
+    !manifest.contracts.includes(shortTangentFile) ||
+    sha(entry(shortTangentFile)) !== shortTangentHash
+)
+    fail('Current short biped vein tangent physical regression source changed');
 for (const [file, hash] of Object.entries(historicalAimCoverageHashes)) {
     if (
         !manifest.legacyAimCoverageWitnesses.includes(file) ||
@@ -171,6 +187,7 @@ const matching = new Set(),
     passedAim = new Set(),
     passedSnakeLoss = new Set(),
     passedOrdinaryHandoff = new Set(),
+    passedShortTangent = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -191,6 +208,7 @@ for await (const event of stream) {
         if (rel(d.file) === currentAimFile) passedAim.add(d.name);
         if (rel(d.file) === currentSnakeLossFile) passedSnakeLoss.add(d.name);
         if (rel(d.file) === ordinaryHandoffFile) passedOrdinaryHandoff.add(d.name);
+        if (rel(d.file) === shortTangentFile) passedShortTangent.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -244,12 +262,17 @@ if (
     [...ordinaryHandoffNames].some((name) => !passedOrdinaryHandoff.has(name))
 )
     unexpected.push('Missing passing actual ordinary snake handoff, overlap, rollback and lifecycle contracts');
+if (
+    passedShortTangent.size !== shortTangentNames.size ||
+    [...shortTangentNames].some((name) => !passedShortTangent.has(name))
+)
+    unexpected.push('Missing passing actual short biped vein tangent and collision contracts');
 if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 138 ||
-    final.passed !== 136 ||
+    final.tests !== 144 ||
+    final.passed !== 142 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
@@ -261,6 +284,7 @@ const summary = {
     previewGate: unexpected.length ? 'FAIL' : 'PASS_WITH_2_EXPLICIT_NONBLOCKING_FAILURES',
     counts: final,
     ordinaryHandoffContracts: [...passedOrdinaryHandoff],
+    shortTangentContracts: [...passedShortTangent],
     legacyMotionWitnesses: {
         originalFileHashesVerified: true,
         separateStrictRun: 'npm run test:legacy-motion-witnesses',

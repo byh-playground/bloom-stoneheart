@@ -12,6 +12,7 @@ import { resolveActorIntent } from './actor-intent.js';
 import { advanceActorRootMotion } from './actor-root-motion.js';
 import { OrdinarySnakeFlatHandoff } from './ordinary-snake-flat-handoff.js';
 import { WalkingPoseSnapshot } from './walking-pose-snapshot.js';
+import { WalkingContactTangent } from './walking-contact-tangent.js';
 import {
     staticLeapTrajectory as traceStaticLeap,
     invalidLeapForecast,
@@ -3229,27 +3230,7 @@ export class Valley {
             'snakeReflow',
         ];
         let chosen = null;
-        const variants = [
-            [1, 0, false],
-            [1, 0, true],
-            [1, 0, true, requestedStep.x, requestedStep.y],
-            [0.5, 0, true, requestedStep.x, requestedStep.y],
-            [1, 0, false, requestedStep.x, requestedStep.y, true],
-            [0.5, 0, false, requestedStep.x, requestedStep.y, true],
-            [0.75, 0.75, false],
-            [0.5, 0, false],
-            [0.25, 0, true],
-            [0, 1, false],
-            [0, 0, true],
-        ];
-        if (first.hit?.kind === 'body' || first.hit?.kind === 'barrier') {
-            const h = first.hit,
-                k = requestedStep.x * h.nx + requestedStep.y * h.ny,
-                tx = requestedStep.x - Math.min(0, k) * h.nx,
-                ty = requestedStep.y - Math.min(0, k) * h.ny;
-            if (DetMath.hypot(tx, ty) > 1e-5)
-                variants.unshift([1, 0, false, tx, ty], [0.5, 0, false, tx, ty], [1, 0, true, tx, ty, true]);
-        }
+        const variants = WalkingContactTangent.orderedVariants(first, requestedStep);
         if (a.form === 2 && first.hit && DetMath.hypot(requestedStep.x, requestedStep.y) > 0.05) {
             // A broad spider may have a legal backwards root step but a
             // shoulder/leg plate rotates into the contact. Test a bounded
@@ -3335,6 +3316,20 @@ export class Valley {
             }
             if (failedTrials) failedTrials.push({ key, blocked, evaluatedFail: !blocked });
         }
+        chosen = WalkingContactTangent.shortVeinFallback(
+            this,
+            a,
+            old,
+            chosen,
+            first,
+            requestedStep,
+            mx,
+            my,
+            Valley.prototype.veinPartSweep,
+            radius,
+            make,
+            evaluate,
+        );
         const hit = first.hit,
             lost = chosen
                 ? 1 - DetMath.hypot(chosen.x - old.x, chosen.y - old.y) / Math.max(1e-5, DetMath.hypot(dx, dy))
