@@ -5,11 +5,13 @@ precision highp float;
 in float indexInMesh;
 in vec4 axisX,axisY,angles,fit,cut,tint;
 uniform mat3 projection;
+uniform vec3 plainStone;
 uniform highp sampler2D geometry;
 out vec2 uv;
 flat out vec3 direction;
 flat out vec4 material,rect;
-flat out float flank;
+out vec3 sideUV;
+flat out float wrap;
 vec4 readPoint(int i){return texelFetch(geometry,ivec2(i%1024,i/1024),0);}
 void main(){
     if(indexInMesh>=axisY.w){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -25,9 +27,19 @@ void main(){
     mat2 axes=mat2(normalize(vec2(axisX.x,axisY.x)),normalize(vec2(axisX.y,axisY.y)));
     direction=normalize(vec3(axes*(n.xy/fit.xy),n.z));
     uv=cut.xy+vec2(point.w,surface.w)*cut.zw;
-    flank=min(surface.z,pose[2].z-0.94);
-    material=tint;
-    rect=cut;
+    // Project the two flanks along their own axes to avoid stretching front texels.
+    vec2 plane=abs(surface.x)>abs(surface.y)
+        ?vec2(-sign(surface.x)*point.z,point.y)
+        :vec2(point.x,-sign(surface.y)*point.z);
+    bool head=tint.x<0.;
+    float layer=head?-tint.x-1.:tint.x;
+    vec3 origin=head?plainStone:vec3(cut.xy,layer);
+    vec2 sidePoint=vec2(0.52,0.53)+plane*0.69;
+    if(surface.z< -0.52)sidePoint=vec2(0.53,0.53)+point.xy*0.78;
+    sideUV=vec3(origin.xy+cut.zw*sidePoint,origin.z);
+    wrap=surface.z<0.?1.:(1.-smoothstep(0.36,0.66,surface.z))*smoothstep(0.04,0.52,1.-pose[2].z);
+    material=vec4(layer,tint.yzw);
+    rect=vec4(origin.xy,cut.zw);
 }`;
 const fragment = `#version 300 es
 precision highp float;
@@ -36,15 +48,16 @@ uniform sampler2DArray atlas;
 flat in vec4 material,rect;
 in vec2 uv;
 flat in vec3 direction;
-flat in float flank;
+in vec3 sideUV;
+flat in float wrap;
 out vec4 color;
 void main(){
     if(direction.z<=0.)discard;
     vec4 albedo=texture(atlas,vec3(uv,material.x));
-    // Keep alpha notches at rest. Exposed flanks sample inward along the same grain.
-    if(albedo.a<0.6 && flank<0.){
-        vec2 middle=rect.xy+rect.zw*0.5;
-        albedo=texture(atlas,vec3(mix(uv,middle,0.24),material.x));
+    if(wrap>0.){
+        vec4 stone=texture(atlas,sideUV);
+        if(stone.a<0.98)stone=texture(atlas,vec3(mix(sideUV.xy,rect.xy+rect.zw*0.5,0.35),sideUV.z));
+        albedo=mix(albedo,stone,wrap);
     }
     vec3 n=direction;
     float key=dot(n,normalize(vec3(-0.54,-0.77,0.6)));
@@ -101,7 +114,9 @@ export class StoneMeshes {
     }
     add(region, name, image) {
         if (!/^(?:spent-)?(?:native-rock|native-face|bulk-rock)-/.test(name) && name !== 'story-relic-jade') return;
-        const mesh = stoneGeometry(image, name.startsWith('native-face-'));
+        const mesh = stoneGeometry(image);
+        mesh.head = name.startsWith('native-face-');
+        if (name === 'native-rock-0-block') this.plain = region;
         mesh.first = this.length;
         mesh.count = mesh.vertices.length / 8;
         this.shapes.set(region, mesh);
@@ -131,7 +146,7 @@ export class StoneMeshes {
                     source: 'instance',
                 })),
             ],
-            uniforms: { atlas: '1i', geometry: '1i', projection: 'matrix3fv' },
+            uniforms: { atlas: '1i', geometry: '1i', projection: 'matrix3fv', plainStone: '3f' },
         });
         const buffer = dev.createVertexBuffer({ capacityBytes: this.longest * 4 });
         const instanceBuffer = dev.createVertexBuffer({ capacityBytes: this.instances.byteLength });
@@ -145,7 +160,15 @@ export class StoneMeshes {
             count: 0,
             instances: 0,
             textures: [dev.textureAtlas.texture, geometry],
-            uniforms: { atlas: 0, geometry: 1 },
+            uniforms: {
+                atlas: 0,
+                geometry: 1,
+                plainStone: [
+                    this.plain.x / this.plain.atlas.width,
+                    this.plain.y / this.plain.atlas.height,
+                    this.plain.layer,
+                ],
+            },
         };
     }
     flush() {
@@ -193,7 +216,7 @@ export class StoneMeshes {
         out[i + 18] = region.width / a.width;
         out[i + 19] = region.height / a.height;
         const amount = Math.max(0, Math.min(1, (1 - wet) / 0.37));
-        out[i + 20] = region.layer;
+        out[i + 20] = mesh.head ? -region.layer - 1 : region.layer;
         out[i + 21] = alpha * (1 - 0.13 * amount);
         out[i + 22] = amount;
         out[i + 23] = ctx.whiteFlash ? 1 : 0;

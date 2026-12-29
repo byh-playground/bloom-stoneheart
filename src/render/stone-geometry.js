@@ -52,7 +52,7 @@ function bridge(out, outer, inner) {
         face(out, outer[i], inner[j], inner[i]);
     }
 }
-export function stoneGeometry(image, isHead = false) {
+export function stoneGeometry(image) {
     const edge = rim(image),
         n = edge.length;
     const cx = edge.reduce((s, p) => s + p.x, 0) / n,
@@ -69,16 +69,14 @@ export function stoneGeometry(image, isHead = false) {
                     y = cy + (p.y - cy) * scale,
                     z = h * side * depth;
                 bounds.push(x - 0.5, y - 0.5, z);
-                // Use a clean stone patch above the eyes for the back of a head.
-                const reverse = side < 0 && isHead;
-                return { x, y, z, u: reverse ? cx + (x - cx) * 0.55 : x, v: reverse ? cy - 0.18 + (y - cy) * 0.26 : y };
+                return { x, y, z, u: x, v: y };
             });
             return side === 1 ? row : row.reverse();
         };
         const equator = ring(1, 0),
             bevel = ring(0.87, 0.55),
             cap = ring(0.51, 0.91);
-        const peak = { x: cx, y: cy, z: side * depth, u: cx, v: cy - (side < 0 && isHead ? 0.18 : 0) };
+        const peak = { x: cx, y: cy, z: side * depth, u: cx, v: cy };
         bounds.push(cx - 0.5, cy - 0.5, peak.z);
         bridge(vertices, equator, bevel);
         bridge(vertices, bevel, cap);

@@ -9,9 +9,9 @@ function cut() {
         for (let x = 4 + Math.abs(y - 32); x < 60; x++) data.set([180, 170, 100, 255], 4 * (x + y * 64));
     return { width: 64, height: 64, data };
 }
-test('closed mineral solid, consistent normals, original front UVs and separate rear head UVs', () => {
+test('closed mineral solid, consistent normals, original front UVs and rear surfaces', () => {
     const source = cut(),
-        v = stoneGeometry(source, true).vertices;
+        v = stoneGeometry(source).vertices;
     assert.deepEqual(source, cut());
     const edges = new Map();
     let front = 0,
@@ -28,7 +28,7 @@ test('closed mineral solid, consistent normals, original front UVs and separate 
                 assert.ok(Math.abs(v[j + 1] + 0.5 - v[j + 7]) < 1e-6);
             } else {
                 rear++;
-                assert.ok(v[j + 7] < 0.5);
+                assert.ok(v[j + 2] <= 0);
             }
         }
         for (let k = 0; k < 3; k++) {
@@ -77,4 +77,6 @@ test('stone batch covers loose, equipped, spent, face and relic geometry, leaves
     ])
         batch.add(name, name, cut());
     assert.equal(batch.shapes.size, 6);
+    assert.equal(batch.shapes.get('native-face-0-quarter-amber').head, true);
+    assert.equal(batch.plain, 'native-rock-0-block');
 });
