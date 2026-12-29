@@ -1,11 +1,12 @@
 import {
     WebGLDevice,
-    VectorContext,
+    configureRenderingContract,
     estimateTextureAtlasLayers,
     VECTOR_RENDERER_ATLAS_REGIONS,
 } from '../gamekit/rendering.js';
 import { prepareAtlasSources } from './atlas-sources.js';
-import { StoneMeshes } from './stone-mesh.js';
+import { FaultDeckDepth } from './fault-deck-depth.js';
+import { StoneRenderContext } from './stone-mesh.js';
 
 function linearLut() {
     return Array.from({ length: 256 }, (_, i) => {
@@ -53,10 +54,11 @@ function installAliases(regions, naturalAliases, seatFacets) {
 }
 
 export function createRenderAtlas(canvas, imgs) {
+    configureRenderingContract({ strict: true });
     const lut = linearLut();
     const { pics, terrain, seatFacets, naturalAliases } = prepareAtlasSources(imgs);
     pics.sort((a, b) => b.height - a.height || b.width - a.width);
-    const layers = estimateTextureAtlasLayers([...VECTOR_RENDERER_ATLAS_REGIONS, ...pics], {
+    const layers = estimateTextureAtlasLayers([...VECTOR_RENDERER_ATLAS_REGIONS, ...pics, { width: 1, height: 1 }], {
         width: 2048,
         height: 2048,
     });
@@ -67,10 +69,11 @@ export function createRenderAtlas(canvas, imgs) {
             stencil: false,
             textureAtlas: { width: 2048, height: 2048, layers, filter: 'linear' },
         }),
-        ctx = new VectorContext(dev);
-    const meshes = new StoneMeshes(dev);
+        ctx = new StoneRenderContext(dev);
+    const meshes = ctx.stones;
     const regions = uploadAtlasRows(dev, pics, lut, meshes);
     meshes.upload();
+    const faultDepth = new FaultDeckDepth(dev, pics);
     installAliases(regions, naturalAliases, seatFacets);
-    return { dev, ctx, meshes, regions, terrain, seatFacets };
+    return { dev, ctx, meshes, regions, terrain, seatFacets, faultDepth };
 }

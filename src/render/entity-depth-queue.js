@@ -39,16 +39,20 @@ function collectCrowdBounds(entity, f, pieces, S, vis, zoom, pieceSpan) {
 function hiddenPrequelEntity(f, kind, sceneMs, authoredMs) {
     return !f.phase && ((kind === 2 && sceneMs < authoredMs(41)) || (kind === 1 && sceneMs < authoredMs(50)));
 }
-function createCrowdPaintQueue() {
+function createCrowdPaintQueue(drawDepth) {
     let rows = [];
     function flush() {
-        for (const q of orderCrowdPaint(rows)) q.paint();
+        for (const q of orderCrowdPaint(rows)) {
+            if (drawDepth) drawDepth(q.depth, q.paint, q.layer, q.kind, q.actor);
+            else q.paint();
+        }
         rows = [];
     }
     function emitter(crowded, kind, a) {
         let ordinal = 0;
         return (depth, paint, layer = 'surface') => {
-            if (crowded || kind === 2) rows.push({ depth, paint, layer, kind, id: a.id, ordinal: ordinal++ });
+            if (crowded || kind === 2) rows.push({ depth, paint, layer, kind, id: a.id, ordinal: ordinal++, actor: a });
+            else if (drawDepth) drawDepth(depth, paint, layer, kind, a);
             else paint();
         };
     }
@@ -72,7 +76,7 @@ export function paintOrderedEntities(entity, f, view, paintNonActor, queueActor)
     const crowdBounds = collectCrowdBounds(entity, f, pieces, S, vis, zoom, pieceSpan);
     const groups = overlapGroups(crowdBounds);
     let crowdIndex = 0;
-    const { flush, emitter } = createCrowdPaintQueue();
+    const { flush, emitter } = createCrowdPaintQueue(view.drawDepth);
     for (let entityIndex = 0; entityIndex < entity.length; entityIndex++) {
         while (groups[crowdIndex] && entityIndex > groups[crowdIndex][1]) {
             flush();

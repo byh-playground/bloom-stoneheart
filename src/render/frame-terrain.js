@@ -1,8 +1,9 @@
 import { TILE, RES } from './atlas-sources.js';
-import { GALLERY_SITE, inFault, groundSupportAt, faultBoundsAtY } from '../fault-site.js';
+import { FAULT_SITE, GALLERY_SITE, inFault, groundSupportAt, faultBoundsAtY } from '../fault-site.js';
 import { drawWaterAtlas } from '../water-atlas.js';
 import { paintFlood, waterShade } from '../water-look.js';
 import { renderFault } from '../fault-render.js';
+import { paintGroundShadows } from './ground-shadows.js';
 
 function drawTerrainTiles(terrain, regions, ctx, S, w, h, zoom) {
     for (const tile of terrain) {
@@ -70,6 +71,8 @@ function paintFaultSites(f, p, sites, wetSite, dt, faultCuts, floorAt, view) {
             draw: site === GALLERY_SITE ? (name, ...args) => draw('gallery-' + name, ...args) : draw,
             regions: site === GALLERY_SITE ? galleryRegions : regions,
             waterLayer: makeWaterLayer(site, wetSite, f, view, faultCut),
+            depthDeck: site === FAULT_SITE ? view.faultDepth : null,
+            depthContext: site === FAULT_SITE ? view.depthContext : null,
         });
     }
 }
@@ -77,6 +80,50 @@ export function paintTerrain(f, dt, terrain, faultCuts, ctx, view) {
     const { p, sites, wetSite } = view;
     drawTerrainTiles(terrain, view.regions, ctx, view.S, view.w, view.h, view.zoom);
     const q = faultPresentation(f, sites, wetSite);
-    if (q.showFault) paintFaultSites(f, p, sites, wetSite, dt, faultCuts, q.floorAt, view);
+    if (q.showFault) paintFaultSites(f, p, sites, wetSite, dt, faultCuts, q.floorAt, { ...view, depthContext: ctx });
     return q;
+}
+
+// One presentation terrain pass: authoritative support shading/occlusion is
+// finished before any entity queues, and shares exactly the displayed view.
+export class FrameTerrainPass {
+    static draw(session, f, dt, events, camera, clock, primitives, pieces, rgb) {
+        const { canvas, ctx, fx, regions, terrain, faultCuts, galleryRegions, sacrificeVfx, miningVfx, faultDepth } =
+                session,
+            { w, h, zoom, S, sites, wetSite, p } = camera,
+            { sceneMs, animationPhase } = clock,
+            { poly, draw } = primitives;
+        faultDepth.begin(fx.view, canvas.width, canvas.height, w, h);
+        const terrainView = paintTerrain(f, dt, terrain, faultCuts, ctx, {
+                p,
+                sites,
+                wetSite,
+                S,
+                poly,
+                w,
+                h,
+                zoom,
+                rgb,
+                draw,
+                regions,
+                galleryRegions,
+                animationPhase,
+                faultDepth,
+            }),
+            { floorAt, showFault } = terrainView;
+        sacrificeVfx.update(f, events, sceneMs, floorAt);
+        miningVfx.update(f, events, sceneMs, floorAt);
+        const vis = (x, y, m = 75) => x > -m && x < w + m && y > -m && y < h + m,
+            contactShadowIds = paintGroundShadows(f, fx, ctx, {
+                S,
+                vis,
+                zoom,
+                showFault,
+                sites,
+                floorAt,
+                pieces,
+                faultDepth,
+            });
+        return { terrainView, vis, contactShadowIds };
+    }
 }
