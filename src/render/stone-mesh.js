@@ -1,8 +1,9 @@
+import { VectorContext } from '../gamekit/rendering.js';
 import { stoneGeometry, fitStone } from './stone-geometry.js';
 
 const vertex = `#version 300 es
 precision highp float;
-in float indexInMesh;
+in float indexInMesh,painterDepth;
 in vec4 axisX,axisY,angles,fit,cut,tint;
 uniform mat3 projection;
 uniform vec3 plainStone;
@@ -22,7 +23,8 @@ void main(){
     vec3 p=pose*point.xyz;
     vec3 local=vec3(p.xy*fit.xy+fit.zw,1.);
     vec3 clip=projection*vec3(dot(local,axisX.xyz),dot(local,axisY.xyz),1.);
-    gl_Position=vec4(clip.xy,-p.z,1.);
+    // Local z shapes the rotated solid. It is not measured in camera world units.
+    gl_Position=vec4(clip.xy,painterDepth < -1. ? -p.z : painterDepth,1.);
     vec3 n=pose*surface.xyz;
     mat2 axes=mat2(normalize(vec2(axisX.x,axisY.x)),normalize(vec2(axisX.y,axisY.y)));
     direction=normalize(vec3(axes*(n.xy/fit.xy),n.z));
@@ -101,7 +103,8 @@ function orient(pose, r, actor, sceneMs) {
     }
 }
 // Keep consecutive solids together, flushing only at intervening painted layers.
-const STRIDE = 24;
+const STRIDE = 25;
+const TERRAIN_TEST = Object.freeze({ test: true, write: false, func: 'lequal' });
 export class StoneMeshes {
     constructor(dev) {
         this.dev = dev;
@@ -139,6 +142,7 @@ export class StoneMeshes {
             instanceStride: STRIDE * 4,
             attributes: [
                 { name: 'indexInMesh', size: 1, offset: 0 },
+                { name: 'painterDepth', size: 1, offset: 96, source: 'instance' },
                 ...['axisX', 'axisY', 'angles', 'fit', 'cut', 'tint'].map((name, i) => ({
                     name,
                     size: 4,
@@ -187,10 +191,16 @@ export class StoneMeshes {
             this.dev.uploadVertices(call.buffer, this.indices);
             this.generation = this.dev.stats.restores;
         }
-        if (ctx.vector.count || call.instances * STRIDE === this.instances.length) {
+        const policy = ctx.depthTest ? TERRAIN_TEST : false;
+        if (
+            ctx.vector.count ||
+            (call.instances && call.depth !== policy) ||
+            call.instances * STRIDE === this.instances.length
+        ) {
             this.flush();
             ctx.flush('stoneMesh');
         }
+        call.depth = policy;
         const { pose, fit, instances: out } = this,
             m = ctx.vector.matrix;
         if (r) orient(pose, r, actor, sceneMs);
@@ -220,9 +230,32 @@ export class StoneMeshes {
         out[i + 21] = alpha * (1 - 0.13 * amount);
         out[i + 22] = amount;
         out[i + 23] = ctx.whiteFlash ? 1 : 0;
+        out[i + 24] = policy ? ctx.depth : -2;
         call.count = Math.max(call.count, mesh.count);
         call.instances++;
         call.uniforms.projection = ctx.vector.projection;
         return true;
+    }
+}
+
+// The game emits vector paths via fill(), all sprites via drawQuads() (including
+// drawRegion), and direct terrain/particle work only after flush(). Submit the
+// prior solid group before accepting the next kind of paint, not on every rock.
+export class StoneRenderContext extends VectorContext {
+    constructor(device) {
+        super(device);
+        this.stones = new StoneMeshes(device);
+    }
+    fill(rule) {
+        this.stones.flush();
+        return super.fill(rule);
+    }
+    drawQuads(options) {
+        this.stones.flush();
+        return super.drawQuads(options);
+    }
+    flush(reason) {
+        this.stones.flush();
+        return super.flush(reason);
     }
 }

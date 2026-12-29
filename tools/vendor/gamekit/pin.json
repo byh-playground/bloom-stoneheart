@@ -1,13 +1,13 @@
 {
     "browser-build.mjs": {
-        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.82.0/browser-build.mjs",
-        "sha256": "f9956035f57acd96e9df4af19487e93d3189faa1906289bc43be1d0f3f92b9b3",
-        "bytes": 18185
+        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/browser-build.mjs",
+        "sha256": "75563a89b3393da6a7df7aac6b8c828b48949695aff84821523a246a5ae3ed7a",
+        "bytes": 20625
     },
     "browser-loader.js": {
-        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.82.0/browser-loader.js",
-        "sha256": "2a9ad0639e3a0eb1a13d9a46f31467281bbb33ffb3be025151279f36852045ed",
-        "bytes": 4854
+        "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/browser-loader.js",
+        "sha256": "fa121a276a8804d54c6995df0fd156051403b77597d94b89963d1968caaf1e44",
+        "bytes": 5641
     },
     "lint-rules.js": {
         "repository": "byh-playground/bloom-gamekit",

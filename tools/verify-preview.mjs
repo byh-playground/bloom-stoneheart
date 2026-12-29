@@ -50,6 +50,15 @@ const shortTangentNames = new Set([
     'short final tangent authority requires the real owned retained vein witness, stationary original pose and native dry domain',
     'short vein tangent dry domain rejects actual fault and flooded-gallery envelope intersections even with stale dry flags',
 ]);
+const faultDepthFile = 'current/fault-deck-depth.test.mjs';
+const faultDepthHash = '3ca0c08abbb90d9978240823a3275bbd37e352c7ac9aea98a1ef228e585ef3ad';
+const faultDepthNames = new Set([
+    'all dry authored deck color samples have exactly one true depth; gallery receives no new map',
+    'actual opaque receiver is distinct from translucent cast; reveal requires real front-depth sphere occlusion',
+    'dry depth ordering uses real y+projection*z and same framebuffer sample under resize/shake',
+    'live damaged authored support sends its original crack geometry to the same real masked top receiver',
+    'GPU cutaway mask bounds are only the occluded sphere feather union, not a vertical corridor',
+]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
 const currentSnakeLossHash = '4c683a8ba159d05011d449c9e710925a356a04a2f8d1536a7eaa46dc5cee9b6b';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
@@ -110,8 +119,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 47 ||
-    new Set(manifest.current).size !== 47 ||
+    manifest.current.length !== 48 ||
+    new Set(manifest.current).size !== 48 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -179,6 +188,13 @@ for (const [file, hash] of Object.entries(baselineHashes)) {
         fail('Preview witness source changed or removed: ' + file);
 }
 
+if (
+    !manifest.current.includes(faultDepthFile) ||
+    !manifest.contracts.includes(faultDepthFile) ||
+    sha(entry(faultDepthFile)) !== faultDepthHash
+)
+    fail('Current fault depth contract inventory changed');
+
 const matching = new Set(),
     passedCritical = new Set(),
     passedTube = new Set(),
@@ -188,6 +204,7 @@ const matching = new Set(),
     passedSnakeLoss = new Set(),
     passedOrdinaryHandoff = new Set(),
     passedShortTangent = new Set(),
+    passedFaultDepth = new Set(),
     files = new Set(),
     failures = [],
     unexpected = [];
@@ -209,6 +226,7 @@ for await (const event of stream) {
         if (rel(d.file) === currentSnakeLossFile) passedSnakeLoss.add(d.name);
         if (rel(d.file) === ordinaryHandoffFile) passedOrdinaryHandoff.add(d.name);
         if (rel(d.file) === shortTangentFile) passedShortTangent.add(d.name);
+        if (rel(d.file) === faultDepthFile) passedFaultDepth.add(d.name);
     }
     if (event.type !== 'test:fail') continue;
     const file = rel(d.file),
@@ -267,12 +285,14 @@ if (
     [...shortTangentNames].some((name) => !passedShortTangent.has(name))
 )
     unexpected.push('Missing passing actual short biped vein tangent and collision contracts');
+if (passedFaultDepth.size !== faultDepthNames.size || [...faultDepthNames].some((name) => !passedFaultDepth.has(name)))
+    unexpected.push('Missing passing true fault surface depth contracts');
 if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 144 ||
-    final.passed !== 142 ||
+    final.tests !== 149 ||
+    final.passed !== 147 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
@@ -285,6 +305,7 @@ const summary = {
     counts: final,
     ordinaryHandoffContracts: [...passedOrdinaryHandoff],
     shortTangentContracts: [...passedShortTangent],
+    faultDepthContracts: [...passedFaultDepth],
     legacyMotionWitnesses: {
         originalFileHashesVerified: true,
         separateStrictRun: 'npm run test:legacy-motion-witnesses',

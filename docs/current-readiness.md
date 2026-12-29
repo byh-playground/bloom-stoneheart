@@ -1,6 +1,6 @@
 # 현재 공개 미리보기 상태
 
-초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.240.0(GameKit 0.82.0, 권위 `stoneheart-sim-5-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
+초기 공개 기준은 **v405 bare-core-clearance**이며 이후 DPR 보정(#2), 오프셋/중복 표현 책임 정리(#3)가 실제 공개되었다. 기존 공개 제품은 0.235.0이며, 현재 이관 후보는 0.240.1(GameKit 0.83.2, 권위 `stoneheart-sim-5-math-1`)이다. v369/v361b 및 더 이전 기록은 역사적 검증 스냅샷이며 현재 상태가 아니다.
 
 - 최근 공개 검증: 91개 중 87 통과, 기존 실패 4개. 현행 동작 분류에서는 104개 중 102 통과, 계획/실제 접지와 실제 바닥 관통 2건만 명시적으로 비차단 허용한다. 원본 네 실패는 별도의 역사적 엄격 CI로 유지하며 전체 strict 결과는 여전히 실패다.
 - v405 신규 3개 제어 시험 모두 통과: 원래 원형 경계와 단조 접선 이동, 실제 겹친 bare-core 네 체형의 정상 입력 탈출 및 새 침투 방지, 불법 도약의 희생/비용 원자적 거부와 유효한 방향 보존. 제어 시험은 실제 네이티브 유저 선택이나 모든 이동 성공을 증명하지 않는다.
@@ -34,3 +34,5 @@ HUD presentation / initial display-tail evidence: [hud-performance.md](hud-perfo
 0.239.0: [Ordinary snake flat handoff](ordinary-snake-flat-handoff.md). Scoped legacy n12 ground/finite-cylinder exit and subsequent true support; previous mature-shell late-capture experiment not included. Independent current route and native stress evidence, same two open physical debts.
 
 0.240.0: [Short biped vein tangent](short-biped-vein-tangent.md). 좁은 실제 지형 접촉에서 기존 물리 검증을 통과하는 접선 이동만 추가; 현행 142/144, 기존 실제 물리 실패 2건 유지. 실제 동일 입력 개인 PC A/B와 독립 실제 영상 검수는 제한된 이동 개선을 검증한다.
+
+0.240.1 건조 단층 실제 표면 깊이 및 제한된 주인공 가림 표현: [계약 및 검증 범위](fault-surface-depth.md). 일반 투명 합성이나 G4를 주장하지 않으며 실제 기존 물리 실패는 유지한다.
