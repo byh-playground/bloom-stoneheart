@@ -5,6 +5,7 @@ import {
     VECTOR_RENDERER_ATLAS_REGIONS,
 } from '../gamekit/rendering.js';
 import { prepareAtlasSources } from './atlas-sources.js';
+import { bakeStoneLight } from './stone-light.js';
 
 function linearLut() {
     return Array.from({ length: 256 }, (_, i) => {
@@ -17,6 +18,7 @@ function uploadAtlasSource(dev, v, lut, regions) {
     let c = v.source,
         g = c.getContext('2d', { willReadFrequently: true }),
         p = g.getImageData(0, 0, c.width, c.height);
+    bakeStoneLight(v.name, p);
     for (let i = 0; i < p.data.length; i += 4) {
         p.data[i] = lut[p.data[i]];
         p.data[i + 1] = lut[p.data[i + 1]];
