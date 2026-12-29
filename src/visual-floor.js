@@ -42,96 +42,133 @@ export function composeCssScene(feel, feelOut, base, transform, view, width, hei
     return transform;
 }
 
-export function createVisualFloor(device, { tier = 'med', reducedMotion = false } = {}) {
-    // Platform signals are read by the game and passed in; modules stay
-    // DOM-free. Reduced motion starts with shake disabled.
-    const feel = new CameraFeel({ seed: 7, maxRotation: 0, maxOffsetX: 7, maxOffsetY: 5, enabled: !reducedMotion });
-    const feelOut = {};
-    const base = [1, 0, 0, 1, 0, 0];
-    const transform = new Array(6);
-    const view = new Float32Array(9);
-    let preset = null;
-    let post = null;
-    let particles = null;
-    let shadows = null;
-    let width = 0;
-    let height = 0;
-
-    return {
-        feel,
-        get preset() {
-            return preset;
-        },
-        get width() {
-            return width;
-        },
-        get height() {
-            return height;
-        },
-        get particles() {
-            return particles;
-        },
-        get shadows() {
-            return shadows;
-        },
-        // Re-resolve the tier for the new CSS size and rebuild the post
-        // target. Particle/shadow budgets are fixed at construction, so
-        // those systems are recreated only when the tier budget actually
-        // changes (for example a resize crossing the high-tier cap);
-        // otherwise live particles survive the resize.
-        resize(cssWidth, cssHeight, devicePixelRatio) {
-            preset = resolveVisualFloorPreset(device, {
-                tier,
+export class StoneVisualFloor {
+    constructor(device, { tier = 'med', reducedMotion = false, faultDepth = null } = {}) {
+        this.device = device;
+        this.tier = tier;
+        this.faultDepth = faultDepth;
+        this.feel = new CameraFeel({ seed: 7, maxRotation: 0, maxOffsetX: 7, maxOffsetY: 5, enabled: !reducedMotion });
+        this.feelOut = {};
+        this.base = [1, 0, 0, 1, 0, 0];
+        this.transform = new Array(6);
+        this.view = new Float32Array(9);
+        this.preset = null;
+        this.post = null;
+        this.particles = null;
+        this.shadows = null;
+        this.depthShadows = null;
+        this.receiverShadows = null;
+        this.width = 0;
+        this.height = 0;
+    }
+    allocateShadows(preset) {
+        let shadows = null,
+            depthShadows = null,
+            receiverShadows = null;
+        try {
+            shadows = new BlobShadowBatch(this.device, { preset });
+            if (this.faultDepth) {
+                depthShadows = new BlobShadowBatch(this.device, { preset, depthAware: true });
+                receiverShadows = new BlobShadowBatch(this.device, {
+                    preset,
+                    depthAware: true,
+                    receiverTexture: this.faultDepth.atlas.texture,
+                    receiverOnly: true,
+                });
+            }
+            return { shadows, depthShadows, receiverShadows };
+        } catch (error) {
+            receiverShadows?.dispose();
+            depthShadows?.dispose();
+            shadows?.dispose();
+            throw error;
+        }
+    }
+    replaceShadows(next) {
+        this.receiverShadows?.dispose();
+        this.depthShadows?.dispose();
+        this.shadows?.dispose();
+        Object.assign(this, next);
+    }
+    resize(cssWidth, cssHeight, devicePixelRatio) {
+        const PRESET = resolveVisualFloorPreset(this.device, {
+                tier: this.tier,
                 width: cssWidth,
                 height: cssHeight,
                 devicePixelRatio,
-            });
-            const nextWidth = Math.round(cssWidth * preset.dpr);
-            const nextHeight = Math.round(cssHeight * preset.dpr);
-            // Backing dimensions are rounded independently. Use actual ratios
-            // rather than requested DPR so the last CSS pixel reaches the edge.
-            base[0] = nextWidth / cssWidth;
-            base[3] = nextHeight / cssHeight;
-            if (nextWidth === width && nextHeight === height && post) {
-                return { width, height, preset };
-            }
-            width = nextWidth;
-            height = nextHeight;
-            post?.dispose();
-            post = new PostProcess2D(device, { width, height, hdr: preset.hdr, bloomScale: preset.bloomScale });
-            if (!particles || particles.stats.capacity !== preset.particleLimit) {
-                particles?.dispose();
-                particles = new ParticleSystem(device, { preset });
-            }
-            if (!shadows || shadows.stats.capacity !== preset.shadowLimit) {
-                shadows?.dispose();
-                shadows = new BlobShadowBatch(device, { preset });
-            }
-            return { width, height, preset };
-        },
-        // Advance presentation time, bind the linear target, and return the
-        // display transform for the scene draw. Call inside the frame,
-        // after the context beginFrame.
-        beginScene(dtMs, clearColor) {
-            feel.update(dtMs, feelOut);
-            particles.update(dtMs);
-            device.bindRenderTarget(post.target);
-            device.clear({ color: clearColor });
-            return composeCssScene(feel, feelOut, base, transform, view, width, height, preset.dpr);
-        },
-        // Floor pass: after the ground, before actors, in one batch.
-        drawShadows() {
-            shadows.draw(view);
-        },
-        // After actors, still inside the linear target so sparks bloom.
-        drawParticles() {
-            particles.draw(view);
-        },
-        // Resolve to the screen. Per-hit parameters (chromaticAberration)
-        // are passed as overrides for that frame only.
-        endScene(overrides = {}) {
-            device.unbindRenderTarget(post.target);
-            post.resolve({ ...preset, ...overrides });
-        },
-    };
+            }),
+            WIDTH = Math.round(cssWidth * PRESET.dpr),
+            HEIGHT = Math.round(cssHeight * PRESET.dpr);
+        if (WIDTH === this.width && HEIGHT === this.height && this.post) {
+            this.preset = PRESET;
+            this.base[0] = WIDTH / cssWidth;
+            this.base[3] = HEIGHT / cssHeight;
+            return { width: WIDTH, height: HEIGHT, preset: PRESET };
+        }
+        const NEXT_POST = new PostProcess2D(this.device, {
+            width: WIDTH,
+            height: HEIGHT,
+            hdr: PRESET.hdr,
+            bloomScale: PRESET.bloomScale,
+            depth: !!this.faultDepth,
+        });
+        let nextParticles = null,
+            nextShadows = null;
+        try {
+            if (!this.particles || this.particles.stats.capacity !== PRESET.particleLimit)
+                nextParticles = new ParticleSystem(this.device, { preset: PRESET });
+            if (!this.shadows || this.shadows.stats.capacity !== PRESET.shadowLimit)
+                nextShadows = this.allocateShadows(PRESET);
+        } catch (error) {
+            nextParticles?.dispose();
+            NEXT_POST.dispose();
+            throw error;
+        }
+        this.post?.dispose();
+        this.post = NEXT_POST;
+        if (nextParticles) {
+            this.particles?.dispose();
+            this.particles = nextParticles;
+        }
+        if (nextShadows) this.replaceShadows(nextShadows);
+        this.width = WIDTH;
+        this.height = HEIGHT;
+        this.preset = PRESET;
+        this.base[0] = WIDTH / cssWidth;
+        this.base[3] = HEIGHT / cssHeight;
+        return { width: WIDTH, height: HEIGHT, preset: PRESET };
+    }
+    beginScene(dtMs, clearColor) {
+        this.feel.update(dtMs, this.feelOut);
+        this.particles.update(dtMs);
+        this.device.bindRenderTarget(this.post.target);
+        this.device.clear(this.faultDepth ? { color: clearColor, depth: 1 } : { color: clearColor });
+        return composeCssScene(
+            this.feel,
+            this.feelOut,
+            this.base,
+            this.transform,
+            this.view,
+            this.width,
+            this.height,
+            this.preset.dpr,
+        );
+    }
+    drawShadows(depthActive = false) {
+        if (depthActive) {
+            this.depthShadows.draw(this.view);
+            this.receiverShadows.draw(this.view);
+        } else this.shadows.draw(this.view);
+    }
+    drawParticles() {
+        this.particles.draw(this.view);
+    }
+    endScene(overrides = {}) {
+        this.device.unbindRenderTarget(this.post.target);
+        this.post.resolve({ ...this.preset, ...overrides });
+    }
+}
+// Existing public game adapter; the actual presentation resource owner is a class.
+export function createVisualFloor(device, options) {
+    return new StoneVisualFloor(device, options);
 }

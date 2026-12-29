@@ -11,8 +11,7 @@ import { loadAtlasImages } from './render/atlas-sources.js';
 import { createFrameCamera } from './render/frame-camera.js';
 import { beginRenderSurface, createFramePrimitives } from './render/frame-primitives.js';
 import { createFrameClock } from './render/frame-clock.js';
-import { paintTerrain } from './render/frame-terrain.js';
-import { paintGroundShadows } from './render/ground-shadows.js';
+import { FrameTerrainPass } from './render/frame-terrain.js';
 import { paintOrderedEntities } from './render/entity-depth-queue.js';
 import { paintNonActor } from './render/nonactor-painter.js';
 import { queueActorPaint } from './render/actor-painter.js';
@@ -29,6 +28,7 @@ function createSession(canvas, atlas) {
     const fx = createVisualFloor(dev, {
             tier: 'med',
             reducedMotion: matchMedia('(prefers-reduced-motion:reduce)').matches,
+            faultDepth: atlas.faultDepth,
         }),
         cam = new CameraViewport();
     const coreTrails = new Map();
@@ -79,38 +79,28 @@ function createSession(canvas, atlas) {
     };
 }
 function beginScene(session, f, dt, events, recoveryTarget, deathPresentationMs) {
-    const { canvas, ctx, fx, frameCamera, regions, terrain, faultCuts, galleryRegions, sacrificeVfx, miningVfx } =
-        session;
+    const { canvas, ctx, fx, frameCamera, regions, faultDepth } = session;
     const topology = getRenderTopology(f),
         { stones, pieces, veins } = topology;
     const clock = createFrameClock(f),
-        { sceneMs, animationPhase } = clock;
+        { sceneMs } = clock;
     const camera = frameCamera(f, dt, events, clock, pieces),
-        { w, h, zoom, S, sites, wetSite, p } = camera;
+        { zoom, p } = camera;
+    faultDepth.prepare(p, pieces[p.id], camera.S, zoom, canvas.width, canvas.height, camera.w, camera.h);
     const trans = beginRenderSurface(canvas, ctx, fx, dt, session.combatVfx);
     if (!trans) return;
     const primitives = createFramePrimitives(ctx, regions, sceneMs, zoom),
-        { poly, draw } = primitives;
-    const terrainView = paintTerrain(f, dt, terrain, faultCuts, ctx, {
-        p,
-        sites,
-        wetSite,
-        S,
-        poly,
-        w,
-        h,
-        zoom,
-        rgb,
-        draw,
-        regions,
-        galleryRegions,
-        animationPhase,
-    });
-    const { floorAt, showFault } = terrainView;
-    sacrificeVfx.update(f, events, sceneMs, floorAt);
-    miningVfx.update(f, events, sceneMs, floorAt);
-    const vis = (x, y, m = 75) => x > -m && x < w + m && y > -m && y < h + m;
-    const contactShadowIds = paintGroundShadows(f, fx, ctx, { S, vis, zoom, showFault, sites, floorAt, pieces });
+        { terrainView, vis, contactShadowIds } = FrameTerrainPass.draw(
+            session,
+            f,
+            dt,
+            events,
+            camera,
+            clock,
+            primitives,
+            pieces,
+            rgb,
+        );
     const entity = topology.entityOrder.slice().sort((u, v) => u.a.y - v.a.y);
     const fades = updateVeinFades(veins, p, pieces, session.veinFades, dt);
     const barriers = updateBarrierFades(f, p, pieces, session.barrierFades, dt);
@@ -173,13 +163,26 @@ function paintScene(view) {
     view.markIronCue = (q) => {
         view.ironCueRendered = q;
     };
+    view.faultDepth.beginEntities(view.ctx);
     paintOrderedEntities(
         entity,
         f,
-        { pieces, S, vis, zoom, pieceSpan, sceneMs, authoredMs },
+        {
+            pieces,
+            S,
+            vis,
+            zoom,
+            pieceSpan,
+            sceneMs,
+            authoredMs,
+            drawDepth: view.faultDepth.active
+                ? (depth, paint, layer, kind, a) => view.faultDepth.paintEntity(view.ctx, depth, paint, layer, kind, a)
+                : null,
+        },
         (kind, a, x, y) => paintNonActor(kind, a, x, y, view),
         (a, x, y, emit) => queueActorPaint(a, x, y, emit, view),
     );
+    view.faultDepth.endEntities(view.ctx);
     const wakes = waterMotion.update(wetSite, f.waterSurface, f, pieces);
     if (wakes.length) paintWaterMotion(wakes, sceneMs, S, zoom, stroke, ell);
     if (Number.isFinite(f.waterSurface))

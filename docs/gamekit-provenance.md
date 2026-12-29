@@ -34,3 +34,5 @@ GameKit 0.82.0 및 DetMath 1은 그대로다. 다중 결합 예약으로 실제 
 0.239.0: [Ordinary snake flat handoff](ordinary-snake-flat-handoff.md) changes authoritative native dry ordinary n12 handoff only. New authority identity stoneheart-sim-4-math-1, GameKit 0.82.0 and DetMath 1 unchanged; older authority recordings require their immutable artifacts.
 
 0.240.0: [Short biped vein tangent](short-biped-vein-tangent.md) changes authoritative native dry short n1 biped walking fallback only. New authority identity stoneheart-sim-5-math-1; GameKit 0.82.0 and DetMath 1 unchanged; previous authority recordings require their immutable artifacts.
+
+0.240.1: [건조 단층 표면 깊이](fault-surface-depth.md), official GameKit v0.83.2 immutable distribution eb594e0cbba8f239aa33574d4615737dd25927ca, manifest 990659e10339e153b4ca31fcf862d14b342dfe77. 13 official runtime modules exact, one reproducible packed-row interpolation adapter (no authority changes), two official browser build tools exact. Authority identity remains stoneheart-sim-5-math-1.

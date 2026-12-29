@@ -3,8 +3,10 @@ import {
     VectorContext,
     estimateTextureAtlasLayers,
     VECTOR_RENDERER_ATLAS_REGIONS,
+    configureRenderingContract,
 } from '../gamekit/rendering.js';
 import { prepareAtlasSources } from './atlas-sources.js';
+import { FaultDeckDepth } from './fault-deck-depth.js';
 
 function linearLut() {
     return Array.from({ length: 256 }, (_, i) => {
@@ -51,10 +53,11 @@ function installAliases(regions, naturalAliases, seatFacets) {
 }
 
 export function createRenderAtlas(canvas, imgs) {
+    configureRenderingContract({ strict: true });
     const lut = linearLut();
     const { pics, terrain, seatFacets, naturalAliases } = prepareAtlasSources(imgs);
     pics.sort((a, b) => b.height - a.height || b.width - a.width);
-    const layers = estimateTextureAtlasLayers([...VECTOR_RENDERER_ATLAS_REGIONS, ...pics], {
+    const layers = estimateTextureAtlasLayers([...VECTOR_RENDERER_ATLAS_REGIONS, ...pics, { width: 1, height: 1 }], {
         width: 2048,
         height: 2048,
     });
@@ -67,6 +70,7 @@ export function createRenderAtlas(canvas, imgs) {
         }),
         ctx = new VectorContext(dev);
     const regions = uploadAtlasRows(dev, pics, lut);
+    const faultDepth = new FaultDeckDepth(dev, pics);
     installAliases(regions, naturalAliases, seatFacets);
-    return { dev, ctx, regions, terrain, seatFacets };
+    return { dev, ctx, regions, terrain, seatFacets, faultDepth };
 }
