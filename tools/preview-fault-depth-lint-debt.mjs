@@ -7,6 +7,8 @@ import * as prettier from 'prettier';
 import { assertNonworse } from './preview-tube-lint-debt.mjs';
 
 const BASE = 'fbf706bd19bf14b014e7cc75155cfdfd2e5769f4';
+const MESH_BASE = '8a5b2ad9f3c37bab1ea3e4b2c8c215d8c4e30f8c';
+const BEFORE_BLOB = '871489ef398db85eb0ee6c39577fafc7deb7a326';
 const FILE = 'src/fault-render.js';
 const BLOB = '11cdb5e16c59b24e0235e41e12a3210e85e31d29';
 const RECEIPT = 'tools/preview-fault-depth-lint-receipt.json';
@@ -71,7 +73,9 @@ export async function makeReviewedFaultDepthReceipt(immutable = false) {
     };
 }
 export async function verifyReviewedFaultDepthDebt(base, files) {
-    if (base !== BASE || !REQUIRED.every((p) => files.includes(p))) return files;
+    if (![BASE, MESH_BASE].includes(base) || !REQUIRED.every((p) => files.includes(p))) return files;
+    if (execFileSync('git', ['rev-parse', base + ':' + FILE], { encoding: 'utf8' }).trim() !== BEFORE_BLOB)
+        throw Error('Exact pre-integration source blob changed');
     const expected = JSON.parse(readFileSync(RECEIPT, 'utf8')),
         actual = await makeReviewedFaultDepthReceipt();
     if (JSON.stringify(expected) !== JSON.stringify(actual)) throw Error('Exact fault depth lint receipt changed');

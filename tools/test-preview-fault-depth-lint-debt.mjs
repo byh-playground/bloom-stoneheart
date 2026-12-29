@@ -17,6 +17,9 @@ test('live fault depth receipt requires exact base and complete scope, exact sou
     if (createHash('sha256').update(readFileSync(receipt.path)).digest('hex') === receipt.afterSha256)
         assert.deepEqual(await verifyReviewedFaultDepthDebt(receipt.base, files), files.slice(1));
     else await assert.rejects(verifyReviewedFaultDepthDebt(receipt.base, files), /receipt source changed/);
+    const meshBase = '8a5b2ad9f3c37bab1ea3e4b2c8c215d8c4e30f8c';
+    if (createHash('sha256').update(readFileSync(receipt.path)).digest('hex') === receipt.afterSha256)
+        assert.deepEqual(await verifyReviewedFaultDepthDebt(meshBase, files), files.slice(1));
     assert.deepEqual(await verifyReviewedFaultDepthDebt('0'.repeat(40), files), files);
     assert.deepEqual(await verifyReviewedFaultDepthDebt(receipt.base, files.slice(0, -1)), files.slice(0, -1));
 });
