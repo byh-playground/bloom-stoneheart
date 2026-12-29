@@ -89,7 +89,7 @@ function beginScene(session, f, dt, events, recoveryTarget, deathPresentationMs)
         { w, h, zoom, S, sites, wetSite, p } = camera;
     const trans = beginRenderSurface(canvas, ctx, fx, dt, session.combatVfx);
     if (!trans) return;
-    const primitives = createFramePrimitives(ctx, regions, sceneMs, zoom),
+    const primitives = createFramePrimitives(ctx, regions, sceneMs, zoom, session.meshes),
         { poly, draw } = primitives;
     const terrainView = paintTerrain(f, dt, terrain, faultCuts, ctx, {
         p,
@@ -196,6 +196,7 @@ function paintScene(view) {
 function endScene(session, view, recoveryCueRendered) {
     const { ctx, fx, cam, coreTrails } = session;
     const { zoom, lock, composition, fadingVeins, fadingBarriers, ironCueRendered } = view;
+    session.meshes.flush();
     ctx.flush('actors');
     ctx.resetTransform();
     fx.drawParticles();
