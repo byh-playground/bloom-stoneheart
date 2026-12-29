@@ -42,6 +42,7 @@ const PRESENTATION = new Set([
     'src/render/actor-painter.js',
     'src/render/actor-visual-context.js',
     'src/render/atlas-bootstrap.js',
+    'src/render/stone-light.js',
     'src/render/atlas-sources.js',
     'src/render/core-atlas-art.js',
     'src/render/entity-depth-queue.js',
