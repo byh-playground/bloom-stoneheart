@@ -58,7 +58,7 @@ export function createMaterialPainters({
             ctx.rotate(Math.atan2((a.bodyY ?? a.fy) * PY, a.bodyX ?? a.fx));
             if (a.rollAngle) ctx.rotate(projectedRoll(a));
         }
-        drawWet('story-relic-jade', 0, 0, diam, diam, wetAlpha(r.x, r.y, r.z, (diam / zoom) * 0.5));
+        drawWet('story-relic-jade', 0, 0, diam, diam, wetAlpha(r.x, r.y, r.z, (diam / zoom) * 0.5), 1, r, a);
         ctx.restore();
     };
     const heart = (a, x, y, z, mining = null) => {
@@ -82,6 +82,9 @@ export function createMaterialPainters({
             z * (a.form === 3 ? 1.02 : 1),
             z * (a.form === 2 ? 0.9 : a.form === 3 ? 0.85 : 1),
             wetAlpha(a.coreX ?? a.x, a.coreY ?? a.y, a.hz, (z / zoom) * 0.5),
+            1,
+            a,
+            a,
         );
         ctx.restore();
     };

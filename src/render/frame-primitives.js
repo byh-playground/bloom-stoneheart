@@ -16,10 +16,11 @@ export function beginRenderSurface(canvas, ctx, fx, dt, combatVfx) {
     ctx.setTransform(...trans);
     return trans;
 }
-function spritePrimitives(ctx, regions) {
+function spritePrimitives(ctx, regions, meshes, sceneMs) {
     const draw = (name, x, y, w, h = w, alpha = 1) => {
         let r = regions[name];
         if (!r) return;
+        if (meshes?.draw(ctx, r, x, y, w, h, 1, alpha, null, null, sceneMs)) return;
         ctx.globalAlpha = alpha;
         ctx.drawRegion(r, x - w / 2, y - h / 2, w, h);
         ctx.globalAlpha = 1;
@@ -29,7 +30,8 @@ function spritePrimitives(ctx, regions) {
     const wetUv = new Float32Array(4),
         wetRect = new Float32Array(4),
         wetTint = new Float32Array(4);
-    const drawWet = (name, x, y, wi, he, wet, alpha = 1) => {
+    const drawWet = (name, x, y, wi, he, wet, alpha = 1, rock = null, actor = null) => {
+        if (meshes?.draw(ctx, regions[name], x, y, wi, he, wet, alpha, rock, actor, sceneMs)) return;
         if (wet >= 0.999) return draw(name, x, y, wi, he, alpha);
         const r = regions[name];
         if (!r) return;
@@ -171,7 +173,7 @@ function vectorPrimitives(ctx) {
     };
     return { ell, poly, ring, stroke, halo };
 }
-export function createFramePrimitives(ctx, regions, sceneMs, zoom) {
-    const sprite = spritePrimitives(ctx, regions);
+export function createFramePrimitives(ctx, regions, sceneMs, zoom, meshes) {
+    const sprite = spritePrimitives(ctx, regions, meshes, sceneMs);
     return { ...sprite, ...reliefPrimitives(ctx, regions, sceneMs, zoom, sprite.draw), ...vectorPrimitives(ctx) };
 }

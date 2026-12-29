@@ -118,7 +118,7 @@ function paintOwnedRock(a, r, partTopology, hx, hy, minePose, lastSegment, view)
             (r.region >= 0
                 ? naturalRockKey(r.k, naturalRockRole(r.k, r.region, a.form, r.segment, lastSegment))
                 : 'body-' + MAT[r.k] + '-' + part);
-    drawWet(texture, 0, 0, sz * dims[0], sz * dims[1], wetAlpha(r.x, r.y, r.z, (sz / zoom) * 0.5));
+    drawWet(texture, 0, 0, sz * dims[0], sz * dims[1], wetAlpha(r.x, r.y, r.z, (sz / zoom) * 0.5), 1, r, a);
     ctx.whiteFlash = false;
     paintRockSeat(a, r, sz, dims, texture, face, view);
     ctx.restore();

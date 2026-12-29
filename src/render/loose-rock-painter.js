@@ -45,7 +45,7 @@ function paintSpent(
     if (bulk) ctx.scale(1, projectedSphereAspect(PY));
     if (j % 2 === 0) ctx.scale(-1, 1);
     const dims = a.spentRegion >= 0 ? regionAspect[a.spentRegion] || [1, 0.93] : [1, 0.93];
-    drawWet('spent-' + material, 0, 0, sz * dims[0], sz * dims[1], wetAlpha(a.x, a.y, a.z, (sz / zoom) * 0.5));
+    drawWet('spent-' + material, 0, 0, sz * dims[0], sz * dims[1], wetAlpha(a.x, a.y, a.z, (sz / zoom) * 0.5), 1, a);
     if (age < 95)
         drawWet(
             material,
@@ -55,6 +55,7 @@ function paintSpent(
             sz * dims[1],
             wetAlpha(a.x, a.y, a.z, (sz / zoom) * 0.5),
             Math.max(0, 1 - age / 95),
+            a,
         );
     ctx.restore();
     spentFx(q, a, sceneMs, S, zoom, { poly, stroke, ell, vis });
@@ -70,7 +71,7 @@ function paintShedMaterial(a, x, y, z, sz, { wetAlpha, zoom, drawWet }) {
         height = looseMaterialHeight(a, sz),
         texture = 'anatomy-' + MAT[a.k] + '-' + a.shedRegion,
         wet = wetAlpha(a.x, a.y, a.z, (sz / zoom) * 0.5);
-    drawWet(texture, x, y - z, width, height, wet);
+    drawWet(texture, x, y - z, width, height, wet, 1, a);
     return { fractureTexture: texture, fractureExtent: [width, height], fractureAlpha: wet };
 }
 function paintDetachedMaterial(a, x, y, z, sz, { combatVfx, f, sceneMs, wetAlpha, zoom, drawWet }) {
@@ -87,7 +88,7 @@ function paintDetachedMaterial(a, x, y, z, sz, { combatVfx, f, sceneMs, wetAlpha
             texture = bulk ?? 'anatomy-' + MAT[a.k] + '-' + old.region,
             width = sz * dims[0],
             height = sz * dims[1] * (bulk ? projectedSphereAspect(PY) : 1);
-        drawWet(texture, x, y - z, width, height, wet, alpha);
+        drawWet(texture, x, y - z, width, height, wet, alpha, a);
         if (alpha >= 0.5) {
             fractureTexture = texture;
             fractureExtent = [width, height];
@@ -98,7 +99,7 @@ function paintDetachedMaterial(a, x, y, z, sz, { combatVfx, f, sceneMs, wetAlpha
         const texture = 'material-' + MAT[a.k],
             width = looseMaterialWidth(a, sz),
             height = looseMaterialHeight(a, sz);
-        drawWet(texture, x, y - z, width, height, wet, 1 - alpha);
+        drawWet(texture, x, y - z, width, height, wet, 1 - alpha, a);
         if (alpha < 0.5) {
             fractureTexture = texture;
             fractureExtent = [width, height];
