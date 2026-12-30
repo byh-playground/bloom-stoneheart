@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { DENSITY, STRENGTH, HUD, PARTS, ORES, species } from './island.js';
+import { DENSITY, STRENGTH, HUD, PARTS, species } from './island.js';
 import { H } from './rig.js';
 const vec = new Vector3();
 const distance = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
@@ -10,12 +10,6 @@ export class Hunt {
     event = '';
     until = 0;
     charge = -1;
-    focus = 0;
-    zone = 0;
-    ore = 1;
-    tuning = false;
-    nextSwap = 0;
-    lastSeen = 0;
     constructor(world) {
         this.w = world;
         this.study[world.rig.form] = 100;
@@ -39,126 +33,53 @@ export class Hunt {
     }
     observe() {
         const p = this.w.player;
-        let nearest = 6,
-            seen = null;
         for (const c of this.w.near) {
             const d = distance(p, c);
-            if (d < nearest) {
-                seen = c;
-                nearest = d;
+            if (c.bond === 1 && d < 5 && p.rig.velocity.lengthSq() > 0.16 && c.rig.velocity.dot(p.rig.velocity) > 0) {
+                c.trust = (c.trust || 0) + 1;
+                if (c.trust >= 24) {
+                    c.bond = 2;
+                    this.say(species[c.rig.form] + '이 동료가 됐어요');
+                }
             }
             if (d < 6 && c.count >= 12) this.learn(c, 1);
-            if (
-                c.bond >= 2 &&
-                d < 4 &&
-                c.count > 32 &&
-                p.count < p.base &&
-                p.count + 8 < c.count &&
-                this.w.ticks >= c.share &&
-                this.give(c, p, 3)
-            ) {
-                c.share = this.w.ticks + 1800;
-
-                this.say('동료가 복구용 돌을 건넸어요');
+        }
+    }
+    rescue(predator, kill) {
+        for (const c of this.w.near) {
+            if (c === predator || c.bond < 0 || c.bond >= 2 || distance(this.w.player, c) > 8) continue;
+            const attacked = c.attacker === predator.id && c.alarm > this.w.ticks;
+            if (!attacked && predator.action?.b !== c) continue;
+            c.bond = kill ? 2 : 1;
+            c.attacker = predator.id;
+            c.alarm = this.w.ticks + 1200;
+            if (!c.rescued) {
+                c.rescued = true;
+                this.reward(8);
+                this.learn(c, 18);
             }
         }
-        this.focus = seen?.id || 0;
     }
-    give(a, b, n) {
-        if (a.action || a.field.reserved !== a.count) return false;
-        n = Math.min(n, a.count, b.slots.length - b.field.reserved);
-        if (!n) return false;
-        for (const s of a.detach(n)) {
-            s.launch(b.slots[b.field.reserved++], b.rig);
-            b.stones.push(s);
-        }
-        return true;
-    }
-    resonate(id) {
-        const w = this.w,
-            p = w.player,
-            c = w.near.find((c) => c.id === (id || this.focus));
-        if (!c || distance(p, c) > 5.5) return this.say('공명할 생물에게 가까이 다가가세요');
-        if (w.ticks < c.nextGift) return this.say('같은 심장과 공명하려면 잠시 기다리세요');
-        if (p.action || p.rig.stun || p.count < 10 || !this.give(p, c, 3))
-            return this.say('장착이 끝난 뒤 돌 10개 이상 필요 · 상대에게 빈자리 필요');
-        c.nextGift = w.ticks + 960;
-        c.bond = Math.min(4, c.bond + 1);
-        c.scared = 0;
-        c.hunt = 10;
-        if (!c.gifted && !c.kin) {
-            this.reward(8);
-            c.gifted = true;
-        }
-        this.learn(c, 32);
-        this.say(species[c.rig.form] + (c.bond >= 2 ? ' · 동료가 되어 따라옵니다' : ' · 돌을 나눴어요'));
-    }
-    tune(zone, ore) {
-        const p = this.w.player;
-        if (!PARTS[zone] || !ORES[ore]) return;
-        if (!p.slots.some((s) => s.zone === zone)) return this.say('현재 형태에 없는 부위예요');
-        this.abortSwap();
-        this.zone = zone;
-        this.ore = ore;
-        this.tuning = true;
-        this.say(PARTS[zone] + ' · 근처 ' + ORES[ore] + '으로 교체');
-    }
-    abortSwap() {
-        if (!this.exchange) return;
-        const { fresh } = this.exchange;
-        fresh.eject(this.w.player.random);
-        this.w.drop(fresh);
-        this.exchange = null;
-    }
-    swap() {
-        const p = this.w.player;
-        if (this.exchange) {
-            const { old, fresh } = this.exchange;
-            if (!this.tuning || !p.stones.includes(old) || old.slot !== fresh.slot) return this.abortSwap();
-            if (!fresh.tick(p.world, fresh.slot.id)) return;
-            this.exchange = null;
-            this.fit(p, old, fresh);
+    evade(dodge) {
+        const p = this.w.player,
+            r = p.rig;
+        if (p.freeze || p.action || this.held || r.flight || r.stun || this.charge >= 0) return;
+        // Only ordinary locomotion hops may defer a button press until ground contact.
+        this.pending = null;
+        if (r.hopping && r.air) {
+            this.pending = { dodge, until: this.w.ticks + 48 };
             return;
         }
-        if (p.action || !this.tuning || this.w.ticks < this.nextSwap || p.count !== p.field.reserved) return;
-        this.nextSwap = this.w.ticks + 30;
-        const old = p.stones.find((s) => s.slot.zone === this.zone && s.ore !== this.ore);
-        if (!old) {
-            if (p.stones.some((s) => s.slot.zone === this.zone)) {
-                this.tuning = false;
-                this.say(PARTS[this.zone] + ' 교체 완료');
-            }
-            return;
-        }
-        const fresh = this.w.nearest(p.p, 1.8, this.ore);
-        if (!fresh) return;
-        this.w.take(fresh);
-        fresh.launch(old.slot, p.rig);
-        this.exchange = { old, fresh };
-    }
-    fit(p, old, fresh) {
-        const i = p.stones.indexOf(old);
-        const slot = old.slot;
-        // Replace the material on the same live joint; no hidden removal of the chain.
-        const node = (slot.b || slot.a).live;
-        node.payload += (DENSITY[fresh.ore] - DENSITY[old.ore]) * slot.scale[0] * slot.scale[1] * slot.scale[2];
-        node.massWeight = node.baseWeight / (1 + 1.4 * node.payload);
-        if (node.weight) node.weight = node.massWeight;
-
-        fresh.p.copy(old.p);
-        fresh.q.copy(old.q);
-        fresh.fit = 1;
-        fresh.stage = 2;
-        fresh.impact = 0.19;
-        fresh.elapsed = 1;
-        old.eject(p.random);
-        this.w.drop(old);
-        p.stones[i] = fresh;
+        if (r.hopping) r.rest = 0;
+        r.launch(dodge);
     }
     grab(id) {
         const w = this.w,
             p = w.player,
-            c = w.near.find((c) => c.id === id);
+            c = id
+                ? w.near.find((c) => c.id === id)
+                : w.near.reduce((best, c) => (!best || distance(p, c) < distance(p, best) ? c : best), null);
+        if (this.charge >= 0 || p.rig.flight || this.held) return;
         if (!c || distance(p, c) > 2.45 || p.rig.stun || p.action) return this.say('잡기 · 더 가까이 다가가세요');
         const hand = p.rig.feet.find((l) => !l.foot && !l.bracing);
         if (p.rig.form === 0 ? !hand : !p.rig.head) return this.say('잡을 수 있는 부위가 필요해요');
@@ -173,7 +94,7 @@ export class Hunt {
             direction: new Vector3().subVectors(c.p, p.p).normalize(),
             point: c.rig.core.p,
         };
-        this.say('잡기 · 왼클릭으로 던지기');
+        this.say('놓으면 던져요');
     }
     grip() {
         const c = this.held;
@@ -187,7 +108,7 @@ export class Hunt {
         c.rig.move(0, 0);
         c.interrupt();
     }
-    drop(toss = false) {
+    drop(toss = false, x = 0, z = 0) {
         const c = this.held;
         if (!c) return;
         const p = this.w.player;
@@ -195,19 +116,19 @@ export class Hunt {
         p.interrupt();
         if (toss) {
             const power = Math.min(30, (18 * (p.rig.balance.mass + 1)) / (c.rig.balance.mass + 1));
-            c.kick.subVectors(c.p, p.p).setY(0).setLength(power);
+            if (Math.hypot(x, z) > 0.05) c.kick.set(x, 0, z);
+            else c.kick.subVectors(c.p, p.p).setY(0);
+            c.kick.setLength(power);
             c.rig.impulse();
             this.say('던지기 · 상대가 균형을 잃었어요');
         }
     }
     start() {
-        if (this.held) {
-            this.drop(true);
-            return;
-        }
+        if (this.held || this.w.player.rig.flight) return;
         if (this.charge < 0 && !this.w.player.action) this.charge = this.w.ticks;
     }
     cancel() {
+        this.pending = null;
         this.charge = -1;
     }
     release(id, slot) {
@@ -222,7 +143,7 @@ export class Hunt {
         const w = this.w,
             r = a.rig,
             player = a === w.player;
-        if (a.action || r.stun > 0.3 || a.count < 4 || a.freeze > 0) {
+        if (r.flight || a.action || r.stun > 0.3 || a.count < 4 || a.freeze > 0) {
             if (player) this.say('자세를 잡은 후 공격하세요');
             return false;
         }
@@ -270,6 +191,7 @@ export class Hunt {
             strike,
             mass,
             spot: b.p.clone(),
+            height: (b.stones.find((s) => s.slot.id === id)?.p || b.rig.core.p).y,
             zone: slot?.zone ?? 0,
         };
         return true;
@@ -299,7 +221,7 @@ export class Hunt {
                 current.length() <= reach &&
                 current.dot(strike.direction) >= -0.25 &&
                 spot.distanceTo(b.p) < 1.6 &&
-                a.scared <= 0
+                (!b.rig.flight || Math.abs(contact.y - act.height) < 1.05)
             )
                 this.impact(a, act);
             else if (a === this.w.player) this.say('빗나감 · 회복 중');
@@ -321,7 +243,12 @@ export class Hunt {
         }
         if (player || b === w.player) this.beat = (this.beat || 0) + 1;
         if (b === w.player && w.ticks < this.safeUntil) return;
+        if (!player && b !== w.player) {
+            b.attacker = a.id;
+            b.alarm = w.ticks + 1200;
+        }
         if (player) {
+            this.rescue(b, false);
             b.bond = -3;
             this.learn(b, b.fought ? 0 : 18);
             if (!b.fought && !b.kin) this.reward(5);
@@ -393,16 +320,17 @@ export class Hunt {
                     '개 이탈' +
                     (zone === 0 && b.stones.filter((r) => r.slot.zone === 0).length < 3 ? ' · 심장 노출' : ''),
             );
-        if (b === w.player) this.say('내 ' + PARTS[zone] + ' 파손 · 파동으로 거리를 벌리세요');
+        if (b === w.player) this.say('내 ' + PARTS[zone] + ' 파손 · 근처 돌로 복구하세요');
     }
     kill(a, b) {
         const w = this.w;
         if (this.held === b || b === w.player) this.drop();
+        if (a === w.player) this.rescue(b, true);
         b.release();
         b.interrupt();
         if (b === w.player) {
             this.cancel();
-            this.abortSwap();
+
             this.xp = Math.floor((this.xp * 7) / 10);
             this.fallen++;
             b.expand(this.xp);
@@ -428,6 +356,23 @@ export class Hunt {
             c.freeze -= H;
             return;
         }
+        if (c === this.w.player && this.pending) {
+            if (
+                !c.rig.hopping ||
+                this.w.ticks > this.pending.until ||
+                c.rig.stun ||
+                c.action ||
+                this.held ||
+                this.charge >= 0
+            )
+                this.pending = null;
+            else if (!c.rig.air) {
+                const dodge = this.pending.dodge;
+                this.pending = null;
+                c.rig.rest = 0;
+                c.rig.launch(dodge);
+            }
+        }
         this.advance(c);
         c.p.addScaledVector(c.kick, H);
         c.kick.multiplyScalar(0.92);
@@ -444,11 +389,9 @@ export class Hunt {
         out[HUD + 6] = this.charge < 0 ? -1 : Math.min(1, (w.ticks - this.charge) / 90);
         out[HUD + 7] = p.action ? (p.action.hit ? 2 : 1) : 0;
         out[HUD + 8] = this.fallen;
-        out[HUD + 9] = this.tuning ? this.zone * 10 + this.ore : -1;
+        out[HUD + 9] = p.rig.flight ? (p.rig.flight.dodge ? 2 : 1) : 0;
         out[HUD + 10] = p.rig.bonus || 0;
         out[HUD + 11] = this.beat || 0;
-        out[HUD + 12] = this.focus;
-        out[HUD + 13] = w.near.find((c) => c.id === this.focus)?.bond || 0;
         out[HUD + 14] = this.held ? 1 : 0;
         out[HUD + 15] = p.stones.reduce((n, s) => n + (s.stage === 2 && s.slot.zone === 0 ? 1 : 0), 0);
         for (let i = 0; i < p.stones.length; i++) out[1650 + i] = p.stones[i].ore;

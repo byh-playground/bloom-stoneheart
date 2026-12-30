@@ -1,14 +1,4 @@
 import { MAP, META, region, names, species } from './island.js';
-const notes = [
-    '',
-    '돌이 흩어졌어요',
-    '야생 골렘이 물러났어요',
-    '가까운 생물을 밀어내는 파동이에요',
-    '몸을 완성하면 돌 14개로 새 심장을 만들 수 있어요',
-    '섬의 개체 수가 가득 찼어요',
-    '새 심장이 태어났어요',
-    '뱀이 몸을 흩뜨렸어요 · 가까이 오면 F로 밀어내세요',
-];
 const colors = ['#894f22', '#105748', '#61309b', '#b42430'];
 export class Atlas {
     canvas = document.querySelector('#radar');
@@ -65,8 +55,6 @@ export class Atlas {
             data[META + 2] +
             '　소멸 ' +
             data[META + 3];
-        document.querySelector('#event').textContent =
-            note || notes[data[META + 5]] || (danger ? '붉은 뱀이 근처에 있어요 · 파동으로 밀어내세요' : '');
-        document.querySelector('#cool').textContent = data[META + 4] > 0 ? Math.ceil(data[META + 4]) + '초' : '파동';
+        document.querySelector('#event').textContent = note || (danger ? '붉은 뱀이 가까워요 · 옆으로 피하세요' : '');
     }
 }

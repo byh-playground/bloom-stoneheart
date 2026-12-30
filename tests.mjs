@@ -377,17 +377,18 @@ test('공유 광물 · 먼저 당긴 개체가 선점하고 분해 시 다른 �
     assert.ok(!w.flying.has(rock));
     intact(w);
 });
-test('생태 · 분열할 때 돌 14개 이전 후 주변으로 돌아가고 수명 종료 시 회수된다', () => {
+test('생태 · 야생만 분열할 때 돌 14개 이전 후 주변으로 돌아가고 수명 종료 시 회수된다', () => {
     const w = new World(),
-        p = w.player;
+        p = w.spawn(0, 0, 0);
     assert.ok(!w.split());
+    assert.ok(!w.split(w.player));
     while (p.count < p.slots.length) {
         const s = w.nearest(p.p, 10);
         w.take(s);
         p.seat(s);
     }
     const n = w.creatures.length;
-    assert.ok(w.split());
+    assert.ok(w.split(p));
     const child = w.creatures.at(-1);
     assert.equal(child.count, 14);
     assert.equal(p.count, 72);
@@ -430,7 +431,7 @@ test('섬 · 원거리 생태와 근거리 물리 전환, 해안, 형태 변경,
     intact(copy);
     assert.equal(World.restore({ version: 1, actors: [] }, 0).ticks, 0);
 });
-test('포식 · 파동으로 쫓아내기와 공격 후 돌 방출', () => {
+test('포식 · 공격 예고와 타격 후 돌 방출', () => {
     const w = new World(),
         snake = w.creatures.find((c) => c.rig.form === 3);
     while (w.player.count < 21) {
@@ -440,13 +441,6 @@ test('포식 · 파동으로 쫓아내기와 공격 후 돌 방출', () => {
     }
     snake.p.set(0.45, 0, 0);
     snake.hunt = 0;
-    w.hit();
-    w.steer(snake);
-    assert.equal(w.player.count, 21);
-    assert.ok(snake.rig.input.x > 0);
-    snake.scared = 0;
-    snake.kick.setScalar(0);
-    snake.rig.move(0, 0);
     step(snake, 175);
     snake.p.set(1.7, 0, 0);
     w.steer(snake);
@@ -515,56 +509,25 @@ test('공격 예고 중 회피 가능 · 빗나간 후 회복 중 추가 입력 
     fight(w, a, b, 120);
     assert.ok(!a.action);
 });
-test('부위 교체 · 같은 팔의 철광석이 부석보다 느리게 가속하고 늦게 복귀', () => {
-    const times = [];
-    for (const ore of [1, 2]) {
-        const { w, a, b } = duel();
-        for (let i = 0; i < 37; i++) {
-            const stone = w.nearest({ x: ore === 1 ? -30 : 28, z: 0 }, 20, ore);
-            w.take(stone);
-            stone.p.copy(a.p);
-            w.bucket(stone.p).add(stone);
-        }
-        for (const zone of [2, 3]) {
-            w.hunt.tune(zone, ore);
-            for (let i = 0; i < 1450; i++) {
-                w.ticks++;
-                w.hunt.swap();
-            }
-            assert.ok(a.stones.filter((s) => s.slot.zone === zone).every((s) => s.ore === ore));
-        }
-        assert.ok(a.stones.filter((s) => s.slot.zone === 1).every((s) => s.ore === 0));
-        w.hunt.attack(a, b, -1, 1);
-        times.push(a.action);
-        intact(w);
-    }
-    assert.ok(times[0].wind > times[1].wind && times[0].recovery > times[1].recovery);
-    assert.ok(times[0].speed < times[1].speed);
-});
-test('공명 · 같은 개체만 기억하고 연구와 동료 상태가 저장된다', () => {
-    const { w, a, b } = duel(1);
-    for (const s of b.detach(12)) {
-        s.eject(b.random);
-        w.drop(s);
-    }
-    w.hunt.resonate(b.id);
-    b.settle();
+test('위험에 처한 개체만 구조를 기억하고 동료 상태와 연구가 저장된다', () => {
+    const { w, a, b } = duel(1),
+        predator = w.spawn(3, 2, 1);
+    w.refresh();
+    predator.action = { b };
+    w.hunt.rescue(predator, false);
     assert.equal(b.bond, 1);
-    w.hunt.resonate(b.id);
-    assert.equal(b.bond, 1);
-    w.ticks += 961;
-    w.hunt.resonate(b.id);
-    b.settle();
+    const xp = w.hunt.xp;
+    predator.action = null;
+    w.hunt.rescue(predator, true);
     assert.equal(b.bond, 2);
+    assert.equal(w.hunt.xp, xp);
     assert.ok(w.creatures.filter((c) => c !== b).every((c) => !c.bond));
-    assert.ok(w.hunt.xp > 0);
-    for (let i = 0; i < 40; i++) w.hunt.observe();
-    assert.equal(w.hunt.study[1], 100);
+    for (let i = 0; i < 100; i++) w.hunt.observe();
     const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
-    assert.equal(copy.creatures.at(-1).bond, 2);
-    assert.equal(copy.hunt.xp, w.hunt.xp);
+    assert.equal(copy.creatures.at(-2).bond, 2);
     assert.equal(copy.hunt.study[1], 100);
-    assert.equal(a.count, a.base - 6);
+    assert.equal(copy.hunt.xp, xp + 14);
+    assert.equal(a.count, a.base);
     intact(copy);
 });
 test('심장 성장과 사망 · 질량 한도 체감 증가와 70% 계승, 기존 광물 보존', () => {
@@ -614,4 +577,114 @@ test('철광석 과중량 · 공명으로 부담이 줄고 저장 뒤에도 한�
         a.stones.map((s) => s.id),
     );
     intact(copy);
+});
+
+function leap(form, count, dodge, ore = 0) {
+    const w = new World(form),
+        a = w.player,
+        r = a.rig;
+    a.field.cooldown = 100;
+    while (a.count < (count ?? a.base)) {
+        const stone = w.nearest(a.p, 60, ore);
+        w.take(stone);
+        a.seat(stone);
+    }
+    step(a, 340);
+    const start = r.core.p.y,
+        mode = r.mode;
+    r.move(1, 0);
+    w.hunt.evade(dodge);
+    assert.ok(r.flight);
+    const roll = r.flight.roll;
+    r.move(0, 0);
+    let height = 0,
+        frames = 0;
+    while (r.flight && frames++ < 150) {
+        a.tick();
+        height = Math.max(height, r.core.p.y - start);
+        if (r.flight) {
+            assert.equal(r.balance.contacts.length, 0);
+            assert.ok(r.feet.every((c) => c.tip.weight > 0));
+            assert.equal(r.launch(!dodge), false);
+        }
+    }
+    assert.ok(!r.flight && frames > 10);
+    assert.equal(r.launch(dodge), false);
+    step(a, 210);
+    assert.equal(r.mode, mode);
+    assert.ok(r.nodes.every((n) => n.p.y >= n.r && Number.isFinite(n.p.length())));
+    intact(w);
+    return { height, x: a.p.x, roll };
+}
+for (const [i, name] of names.entries())
+    test(name + ' · 접지 해제와 착지 복구, 공중 재입력 방지', () => {
+        const j = leap(i, null, false),
+            d = leap(i, null, true);
+        assert.ok(j.height > d.height && d.x > j.x);
+    });
+test('심장과 외발, 양발의 지지 차이 및 다리 없는 구르기', () => {
+    const heart = leap(0, 0, false),
+        one = leap(0, 43, false),
+        both = leap(0, 86, false);
+    assert.ok(heart.height < one.height && one.height < both.height);
+    assert.ok(leap(0, 14, true).roll);
+    assert.ok(!leap(0, 43, true).roll);
+});
+test('광맥에서 주운 철광석의 질량은 도약 높이와 회피 거리를 줄인다', () => {
+    for (const dodge of [true, false]) {
+        const iron = leap(0, 86, dodge, 1),
+            light = leap(0, 86, dodge, 2);
+        assert.ok(iron.x < light.x && iron.height < light.height);
+    }
+});
+test('마우스 놓은 방향으로 던지기와 취소 구분', () => {
+    const { w, b } = duel();
+    w.hunt.grab(b.id);
+    assert.equal(w.hunt.held, b);
+    w.hunt.start();
+    assert.equal(w.hunt.held, b);
+    w.hunt.drop();
+    assert.equal(b.kick.length(), 0);
+    w.hunt.grab(b.id);
+    w.hunt.drop(true, 0, -1);
+    assert.ok(b.kick.z < 0);
+    assert.equal(b.kick.x, 0);
+});
+test('실제 옆 회피로 강타 사거리 이탈', () => {
+    const { w, a, b } = duel();
+    w.hunt.attack(b, a, -1, 1);
+    a.rig.move(0, 1);
+    w.hunt.evade(true);
+    a.rig.move(0, 0);
+    fight(w, a, b, 110);
+    assert.equal(a.count, a.base);
+    assert.equal(a.freeze, 0);
+    assert.ok(a.p.z > 2);
+});
+test('심장 이동 중 입력하면 자동 통통 이동 착지에서 한 번만 회피한다', () => {
+    const w = new World(),
+        r = w.rig;
+    r.move(1, 0);
+    step(w, 9);
+    assert.ok(r.hopping && r.air > 0);
+    w.hunt.evade(true);
+    assert.ok(w.hunt.pending);
+    for (let i = 0; i < 50 && !r.flight; i++) w.tick();
+    assert.ok(r.flight?.roll);
+    assert.equal(w.hunt.pending, null);
+    w.hunt.evade(false);
+    assert.equal(w.hunt.pending, null);
+    step(w, 100);
+    assert.equal(r.flight, null);
+});
+test('구조 후 나란히 이동한 시간만 동료 신뢰에 반영한다', () => {
+    const { w, a, b } = duel(1);
+    b.bond = 1;
+    a.rig.velocity.set(1, 0, 0);
+    b.rig.velocity.set(-1, 0, 0);
+    for (let i = 0; i < 30; i++) w.hunt.observe();
+    assert.equal(b.bond, 1);
+    b.rig.velocity.copy(a.rig.velocity);
+    for (let i = 0; i < 24; i++) w.hunt.observe();
+    assert.equal(b.bond, 2);
 });

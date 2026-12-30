@@ -234,12 +234,14 @@ export class Body {
         this.age += H;
         const { core, head } = this.rig;
         this.world.setFromAxisAngle(up, this.rig.angle);
-        if (head) {
+        if (head && !this.rig.flight?.roll) {
             tipGoal.subVectors(head.target, core.target).normalize();
             tip.subVectors(head.p, core.p).normalize();
             tilt.setFromUnitVectors(tipGoal, tip);
             this.world.premultiply(tilt);
         }
+        const f = this.rig.flight;
+        if (f?.roll) this.world.premultiply(tilt.setFromAxisAngle(f.axis, Math.PI * 2 * f.phase));
         this.field.tick(this.rig, this.world);
     }
     get length() {

@@ -239,7 +239,14 @@ class Chain {
                 balance.sink > 0.055 ||
                 balance.error.lengthSq() > 0.115 ||
                 this.swing < 1);
-        if (balance.gait && (this.foot || this.bracing)) {
+        if (rig.flight) {
+            this.bracing = this.engaged = false;
+            this.swing = 1;
+            const lift = rig.flight.tuck;
+            end.y = Math.max(this.tip.r + (this.foot ? 0.22 * lift : 0.1), end.y - rig.drop) + rig.air;
+            end.lerp(root, (this.foot ? 0.21 : 0.33) * lift);
+            this.plant.copy(end).setY(this.tip.r);
+        } else if (balance.gait && (this.foot || this.bracing)) {
             const side = Math.sign(this.offset.x);
             rig.rotate(tmp.set(side * (this.foot ? 0.34 : 0.94), this.tip.r, this.foot ? -0.09 : 0.32), end).add(
                 rig.origin,
@@ -337,7 +344,60 @@ export class Rig {
         this.plan = new Pattern(this);
         this.clear();
     }
+    // Use only the live contact patch. A bare heart propels itself with a short pulse.
+    launch(dodge) {
+        if (this.flight || this.rest > 0 || this.stun || this.air || this.vy > 0 || this.strike) return false;
+        const b = this.balance,
+            legs = this.feet.filter((c) => c.foot).length;
+        const count = [2, 4, 8, 0][this.form];
+        const tail = this.tail.filter((n) => n.p.y <= n.r + 0.095).length;
+        const legSupport = count ? Math.min(1, (b.feet + 0.32 * b.hands) / count) : 0;
+        const support = Math.max(legSupport, Math.min(0.77, tail * 0.09));
+        if (!support && legs && this.rise > 0.35) return false;
+        const stability = 1 / (1 + 0.48 * b.sink + 0.12 * b.error.length());
+        const power = (0.54 + 0.46 * Math.sqrt(support)) * stability;
+        const thrust = power / Math.sqrt(1 + (this.payload || 0) * 0.052);
+        const dir = this.input.clone();
+        if (dodge && !dir.lengthSq()) dir.set(-this.sin, 0, -this.cos);
+        const roll = dodge && !legs && !this.tail.length;
+        const speed = (dodge ? (roll ? 10 : 7.8) : 2.9) * thrust;
+        this.velocity.copy(dir).multiplyScalar(speed);
+        this.vy = (dodge ? 4.1 : 8.6) * thrust;
+        this.hopping = false;
+        this.flight = { dodge, roll, axis: new V(dir.z, 0, -dir.x).normalize(), initial: this.vy, tuck: 0, phase: 0 };
+        this.walking = this.dragging = false;
+        this.balance.gait = false;
+        for (const c of this.feet) {
+            c.engaged = false;
+            c.swing = 1;
+            c.tip.weight = c.tip.massWeight;
+        }
+        return true;
+    }
+    fly() {
+        const f = this.flight;
+        this.vy -= 19 * H;
+        this.air = Math.max(0, this.air + this.vy * H);
+        this.origin.addScaledVector(this.velocity, H);
+        this.balance.update(false);
+        f.phase = clamp((1 - this.vy / f.initial) * 0.5);
+        f.tuck = Math.sin(Math.PI * f.phase);
+        if (this.air > 0) return;
+        this.flight = null;
+        this.vy = 0;
+        this.rest = (f.dodge ? 0.26 : 0.12) + Math.min(0.18, this.payload * 0.009);
+        this.velocity.multiplyScalar(0.18);
+        this.balance.sink = Math.min(0.28, f.initial * 0.021);
+        for (const c of this.feet) {
+            this.local(c.offset, c.plant);
+            c.swing = 1;
+            c.engaged = false;
+        }
+    }
     clear() {
+        this.flight = null;
+        this.hopping = false;
+        this.payload = 0;
         const initial = this.core?.p.clone() ?? this.origin.clone().setY(0.25);
         for (const n of this.plan.mounts) {
             n.live = null;
@@ -437,7 +497,9 @@ export class Rig {
             }
         }
         const n = part.live;
-        n.payload = (n.payload || 0) + density * slot.scale[0] * slot.scale[1] * slot.scale[2];
+        const added = density * slot.scale[0] * slot.scale[1] * slot.scale[2];
+        this.payload += added;
+        n.payload = (n.payload || 0) + added;
         n.massWeight = n.baseWeight / (1 + 1.4 * n.payload);
         n.weight = n.massWeight;
     }
@@ -474,8 +536,8 @@ export class Rig {
             const z = (0.01 - i * 0.35) * this.scale;
             const tx = this.origin.x + lateral * this.cos + z * this.sin;
             const tz = this.origin.z - lateral * this.sin + z * this.cos;
-            const pull = 0.068 - 0.045 * this.speed;
-            const y = Math.max(n.r, 0.48 - i * 0.105),
+            const pull = Math.max(0.023, 0.068 - 0.045 * this.speed);
+            const y = Math.max(n.r, 0.48 - i * 0.105) + this.air * (1 - i * 0.025),
                 dy = y - prev.y;
             tmp.set(q.x - prev.x + (tx - q.x) * pull, 0, q.z - prev.z + (tz - q.z) * pull);
             if (tmp.lengthSq() < 1e-8) tmp.set(-this.sin, 0, -this.cos);
@@ -487,6 +549,8 @@ export class Rig {
     }
     impulse() {
         if (this.stun > 0.5) return;
+        this.flight = null;
+        this.hopping = false;
         this.stun = 1.38;
         this.air = this.vy = 0;
         this.balance.measure(this);
@@ -502,6 +566,10 @@ export class Rig {
     }
 
     locomotion(tone) {
+        if (this.flight) {
+            this.fly();
+            return;
+        }
         const snake = this.tail.length >= 3;
         const bal = this.balance;
 
@@ -528,6 +596,7 @@ export class Rig {
             this.air === 0 &&
             this.rest === 0
         ) {
+            this.hopping = true;
             this.vy = this.load < 6 ? 3.48 : 2.72;
             this.velocity.copy(this.input).multiplyScalar(this.load < 6 ? 1.8 : 2.16);
         }
@@ -610,6 +679,18 @@ export class Rig {
         for (const { n, local } of this.fixed) {
             this.local(local, n.target);
             n.target.y += sway - this.drop + this.air;
+            if (this.flight?.dodge) {
+                const f = this.flight;
+                n.target.y -= Math.min(0.4, this.rise * 0.4) * f.tuck;
+                if (f.roll)
+                    n.target
+                        .sub(this.origin)
+                        .setY(n.target.y - this.plan.core.local.y + this.drop - this.air)
+                        .applyAxisAngle(f.axis, 2 * Math.PI * f.phase)
+                        .add(this.origin)
+                        .addScaledVector(tmp.set(0, 1, 0), this.plan.core.local.y - this.drop + this.air);
+                else n.target.addScaledVector(this.velocity, (local.y - this.plan.core.local.y) * 0.05 * f.tuck);
+            }
             const bal = this.balance;
             const arm = local.y - this.plan.core.local.y;
             n.target.addScaledVector(bal.shift, 0.58 + arm * 0.39);
@@ -661,6 +742,7 @@ export class Rig {
         for (const n of this.nodes) n.integrate(tone);
         for (const c of this.feet) {
             const locked =
+                !this.flight &&
                 (this.standing || this.balance.gait || this.dragging) &&
                 (c.foot || c.bracing) &&
                 c.swing === 1 &&
