@@ -222,23 +222,53 @@ for (const [f, name] of names.entries()) {
         assert.equal(r.feet.length + r.tail.length, 0);
     });
 }
-test('이족 · 한쪽 발만 완성되면 계속 도약하고 두 번째 발이 접지한 후 일어선다', () => {
-    const b = new Body(0),
-        r = b.rig;
-    b.stones.forEach((s, i) => s.p.set(i < 44 ? 0.5 : 100, s.p.y, 0));
-    step(b, 900);
+function partial(count) {
+    const b = new Body(0);
+    b.stones.forEach((s, i) => s.p.set(i < count ? 0.5 : 100, s.floor, 0));
+    step(b, 1050);
+    assert.equal(b.count, count);
+    return b;
+}
+test('이족 · 한 발과 반대 손으로 체중을 교대하고 양발이 닿으면 일어선다', () => {
+    const b = partial(37),
+        r = b.rig,
+        a = r.balance;
+    assert.equal(r.mode, 'limp');
     assert.equal(r.support, 1);
-    assert.equal(r.mode, 'hop');
+    assert.ok(a.brace.offset.x * a.leg.offset.x < 0);
+    assert.ok(a.brace.load > 0 && a.leg.load > 0);
+    let swings = 0,
+        previous = false,
+        hands = 0,
+        feet = 0;
     r.move(1, 0);
-    step(b, 120);
+    for (let i = 0; i < 600; i++) {
+        b.tick();
+        assert.equal(r.air, 0);
+        assert.equal(r.mode, 'limp');
+        let total = 0;
+        for (const c of r.feet) {
+            assert.ok(c.load >= -1e-8 && c.load <= c.capacity + 1e-8);
+            if (c.swing < 1 || c.tip.p.y > c.tip.r + 0.018) assert.equal(c.load, 0);
+            total += c.load;
+        }
+        assert.ok(Math.abs(total - a.force) < 1e-7);
+        assert.ok(total > 0);
+        if (!a.feet && a.hands) hands++;
+        if (a.feet && !a.hands) feet++;
+        if (!previous && a.leg.swing < 1) swings++;
+        previous = a.leg.swing < 1;
+    }
+    assert.ok(hands > 30 && feet > 30 && swings >= 3);
+    assert.ok(r.origin.x > 3 && r.origin.x < 10);
     assert.equal(r.phase, 0);
     r.move(0, 0);
-    step(b, 100);
-    b.stones[44].p.copy(r.origin);
+    step(b, 180);
+    for (let i = 37; i < 46; i++) b.stones[i].p.copy(r.origin);
     let rising = false;
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 420; i++) {
         b.tick();
-        if (r.mode === 'rise') {
+        if (r.mode === 'rise' && r.rise > 0) {
             assert.equal(r.support, 2);
             rising = true;
         }
@@ -246,3 +276,57 @@ test('이족 · 한쪽 발만 완성되면 계속 도약하고 두 번째 발이
     assert.ok(rising);
     assert.equal(r.mode, 'walk');
 });
+test('무게중심과 지지 반력 · 한쪽 하중이 늘면 같은 쪽 발이 더 받는다', () => {
+    const b = partial(46),
+        r = b.rig,
+        a = r.balance;
+    const left = r.feet.find((c) => c.foot && c.offset.x < 0);
+    const load = left.load,
+        mass = a.mass;
+    const x = a.center.x,
+        z = a.center.z;
+    left.tip.massWeight *= 0.2;
+    a.measure(r);
+    assert.ok(a.mass > mass);
+    assert.ok((a.center.x - x) * r.cos - (a.center.z - z) * r.sin < -0.01);
+    assert.ok(left.load > load + 0.01);
+    assert.ok(Math.abs(a.pressure.x - a.center.x) < 0.02);
+});
+test('접촉 상실 · 공중에서는 반력이 사라지고 충격 후 접지로 복구한다', () => {
+    const b = partial(37),
+        r = b.rig,
+        a = r.balance;
+    r.impulse();
+    assert.equal(a.force, 0);
+    assert.ok(r.feet.every((c) => c.load === 0));
+    step(b, 90);
+    assert.equal(a.hands + a.feet, 0);
+    step(b, 300);
+    assert.equal(r.mode, 'limp');
+    assert.ok(a.feet && a.hands && a.force > 0.99);
+    b.reset();
+    assert.equal(r.balance.contacts.length, 0);
+    assert.equal(r.balance.sink, 0);
+});
+for (const [form, count] of [
+    [1, 31],
+    [2, 40],
+]) {
+    test(names[form] + ' · 한 발로 바닥을 밀고 지지를 풀어 다음 발을 짚는다', () => {
+        const b = new Body(form),
+            r = b.rig;
+        b.stones.forEach((s, i) => s.p.set(i < count ? 0.5 : 100, s.floor, 0));
+        step(b, 980);
+        assert.equal(r.feet.length, 1);
+        let contact = 0;
+        r.move(0, 1);
+        for (let i = 0; i < 400; i++) {
+            b.tick();
+            assert.equal(r.mode, 'crawl');
+            assert.equal(r.air, 0);
+            if (r.feet[0].load > 0) contact++;
+        }
+        assert.ok(contact > 50 && contact < 380);
+        assert.ok(r.origin.z > 1);
+    });
+}

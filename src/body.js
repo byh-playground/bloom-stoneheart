@@ -175,6 +175,13 @@ export class Body {
         for (const g of groups) seq.add(g[0]);
         const structural = this.rig.form === 2 ? 9 : 7;
         for (let pair = 0; pair < groups.length; pair += 2) {
+            if (this.rig.form === 0 && pair === 2) {
+                for (const g of groups.slice(pair)) {
+                    for (const piece of g.slice(1, structural)) seq.add(piece);
+                    for (let j = 0; j < 3 && fill.length; j++) seq.add(fill.shift());
+                }
+                continue;
+            }
             for (let i = 1; i < structural; i++) {
                 seq.add(groups[pair][i]);
                 seq.add(groups[pair + 1][i]);
@@ -238,7 +245,16 @@ export class Body {
         out[13] = rig.nodes.length;
         out[14] = rig.links.length;
         out[15] = rig.support;
-        out[16] = ['hop', 'rise', 'walk', 'slither', 'crawl'].indexOf(rig.mode);
+        out[16] = ['hop', 'rise', 'walk', 'slither', 'crawl', 'limp'].indexOf(rig.mode);
+        const balance = rig.balance;
+        balance.center.toArray(out, 17);
+        balance.pressure.toArray(out, 20);
+        out[23] = balance.contacts.length;
+        for (let k = 0; k < balance.contacts.length; k++) {
+            const c = balance.contacts[k];
+            out[24 + 2 * k] = c.tip.id;
+            out[25 + 2 * k] = c.load;
+        }
         let i = HEADER;
         for (const r of this.stones) {
             r.p.toArray(out, i);

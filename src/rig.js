@@ -1,3 +1,4 @@
+import { Balance } from './balance.js';
 import { Vector3 as V } from 'three';
 export const H = 1 / 120;
 const d = new V(),
@@ -219,21 +220,55 @@ class Chain {
         this.start = this.plant.clone();
         this.dest = this.plant.clone();
         this.swing = 1;
-        this.landed = false;
+        this.capacity = foot ? 1.45 : 0.62;
+        this.bracing = false;
+        this.load = 0;
+        this.contact = false;
         if (foot) this.tip.drive = 1.52;
     }
     solve(rig) {
         const root = this.base.target,
             end = this.tip.target;
         rig.local(this.offset, end);
-        if (this.foot) {
-            if (rig.walking) this.step(rig, end);
+        const balance = rig.balance;
+        this.bracing =
+            balance.gait &&
+            !this.foot &&
+            (this === balance.brace ||
+                balance.leg.swing < 1 ||
+                balance.sink > 0.055 ||
+                balance.error.lengthSq() > 0.115 ||
+                this.swing < 1);
+        if (balance.gait && (this.foot || this.bracing)) {
+            const side = Math.sign(this.offset.x);
+            rig.rotate(tmp.set(side * (this.foot ? 0.34 : 0.94), this.tip.r, this.foot ? -0.09 : 0.32), end).add(
+                rig.origin,
+            );
+            if (!this.engaged) {
+                this.plant.copy(end);
+                if (!this.foot && this.tip.p.y > this.tip.r + 0.02) {
+                    this.start.copy(this.tip.p);
+                    this.dest.copy(end);
+                    this.swing = 0;
+                }
+                this.engaged = true;
+            }
+            this.step(rig, end, true);
+        } else if (this.foot) {
+            if (rig.dragging) {
+                if (!this.engaged) this.plant.copy(end);
+                this.engaged = true;
+                this.step(rig, end);
+            } else if (rig.walking) this.strideTarget(end, false);
             else {
+                this.engaged = false;
                 this.plant.copy(end);
                 this.swing = 1;
             }
         } else {
-            end.y = Math.max(this.tip.r, end.y - rig.drop);
+            this.engaged = false;
+            this.swing = 1;
+            end.y = Math.max(this.tip.r + 0.12, end.y - rig.drop + rig.air + (balance.gait ? 0.18 : 0));
             end.z += Math.sin(rig.phase + this.phase) * 0.46 * rig.speed * rig.cos;
             end.x += Math.sin(rig.phase + this.phase) * 0.46 * rig.speed * rig.sin;
             end.y += Math.sin(rig.time * 2.9 + this.phase) * 0.035;
@@ -251,20 +286,33 @@ class Chain {
             .addScaledVector(axis, along)
             .addScaledVector(bend, Math.sqrt(Math.max(0, this.l1 * this.l1 - along * along)));
     }
-    step(rig, end) {
+    step(rig, end, limp = false) {
         const ready = Math.sin(rig.phase + this.phase) > 0.06;
         const delta = end.distanceTo(this.plant);
-        if (this.swing >= 1 && (delta > 0.66 || (delta > 0.13 && (ready || rig.speed < 0.05)))) {
+        const needs = limp
+            ? delta > (this.foot ? 0.29 : 0.21)
+            : delta > 0.66 || (delta > 0.13 && (ready || rig.speed < 0.05));
+        if (
+            this.swing >= 1 &&
+            needs &&
+            (rig.balance.canLift(this) || (rig.dragging && rig.feet.length === 1)) &&
+            (!limp || rig.balance.contacts.some((c) => c !== this && c.swing === 1))
+        ) {
             this.swing = 0;
             this.start.copy(this.plant);
-            this.dest.copy(end).addScaledVector(rig.velocity, 0.13);
+            this.dest.copy(end).addScaledVector(rig.velocity, limp ? (this.foot ? 0.25 : 0.16) : 0.1);
+            if (!limp) this.dest.addScaledVector(rig.balance.error, -0.12);
         }
         if (this.swing < 1) {
-            this.swing = Math.min(1, this.swing + H * 5.8);
+            if (!limp && this.dest.distanceTo(end) > 0.52) this.dest.lerp(end, 0.25);
+            this.swing = Math.min(1, this.swing + H * (limp ? (this.foot ? 5.5 : 7.8) : 6.5));
             this.plant.lerpVectors(this.start, this.dest, smooth(this.swing));
         }
+        this.strideTarget(end, limp);
+    }
+    strideTarget(end, limp) {
         end.copy(this.plant);
-        end.y += Math.sin(this.swing * Math.PI) * 0.28;
+        end.y += Math.sin(this.swing * Math.PI) * (limp ? (this.foot ? 0.19 : 0.11) : 0.28);
     }
 }
 export class Rig {
@@ -298,6 +346,9 @@ export class Rig {
         }
         this.nodes.length = this.links.length = this.fixed.length = this.feet.length = this.tail.length = 0;
         this.stubs.clear();
+        this.balance = new Balance(H);
+        this.dragging = false;
+        this.standing = false;
         this.phase = this.speed = 0;
         this.load = 0;
         this.walking = false;
@@ -315,15 +366,12 @@ export class Rig {
         this.fixed.push({ n: this.core, local: this.plan.core.local });
         this.head = null;
         this.mode = 'hop';
+        this.balance.measure(this);
     }
     get support() {
-        let count = 0;
-        for (const c of this.feet) if (c.foot && c.landed) count++;
-        return count;
+        return this.balance.feet;
     }
-    get ready() {
-        return this.form !== 3 && this.support >= (this.form === 0 ? 2 : 4);
-    }
+
     grow(slot) {
         this.load++;
         const { a, b } = slot;
@@ -421,6 +469,7 @@ export class Rig {
         if (this.stun > 0.5) return;
         this.stun = 1.38;
         this.air = this.vy = 0;
+        this.balance.measure(this);
         for (const n of this.nodes) {
             const power = 1 + n.p.y * 0.38;
             n.last.x -= 1.45 * H * power;
@@ -434,12 +483,23 @@ export class Rig {
 
     locomotion(tone) {
         const snake = this.tail.length >= 3;
-        const ready = this.ready;
+        const bal = this.balance;
+
+        const limp = bal.gait;
+        if (this.support >= (this.form === 0 ? 2 : 4)) this.standing = true;
+        if (this.stun || !bal.force) {
+            this.standing = false;
+            this.rise = 0;
+        }
+        const ready = this.standing;
+        this.dragging = this.form !== 0 && this.feet.length > 0 && this.feet.length < 4 && !this.air && !this.stun;
+        const grounded = limp || this.dragging;
+        bal.update(grounded || ready);
         if (!ready && !snake) this.walking = false;
         // Ground impulses alternate between a launch and a short planting pause.
         this.rest = Math.max(0, this.rest - H);
         const wants = this.input.lengthSq() > 0.001 && tone === 1;
-        if (!ready && !snake && wants && this.air === 0 && this.rest === 0) {
+        if (!grounded && !ready && !snake && !bal.leg && wants && this.air === 0 && this.rest === 0) {
             this.vy = this.load < 6 ? 3.48 : 2.72;
             this.velocity.copy(this.input).multiplyScalar(this.load < 6 ? 1.8 : 2.16);
         }
@@ -451,12 +511,33 @@ export class Rig {
                 this.rest = 0.104;
                 this.velocity.set(0, 0, 0);
             }
-        } else if (!ready && !snake) this.velocity.set(0, 0, 0);
+        } else if (!grounded && !ready && !snake) this.velocity.set(0, 0, 0);
         if (ready && !this.air && tone === 1) this.rise = Math.min(1, this.rise + H * 2.35);
         this.walking = ready && this.rise === 1 && tone === 1;
-        const crawling = this.form === 2 && this.support < 8;
-        this.mode = this.walking ? (crawling ? 'crawl' : 'walk') : snake ? 'slither' : ready ? 'rise' : 'hop';
-        if (this.walking || snake)
+        const crawling = this.form === 2 && this.feet.length < 8;
+        this.mode = this.dragging
+            ? 'crawl'
+            : limp
+              ? 'limp'
+              : this.walking
+                ? crawling
+                    ? 'crawl'
+                    : 'walk'
+                : snake
+                  ? 'slither'
+                  : ready || bal.leg
+                    ? 'rise'
+                    : 'hop';
+        if (this.dragging) {
+            this.velocity.lerp(
+                tmp.copy(this.input).multiplyScalar(bal.force * (this.feet.length === 1 ? 1.24 : 1.8)),
+                0.13,
+            );
+            this.phase += H * 9;
+        } else if (limp) {
+            const push = 0.48 + 1.2 * bal.leg.load;
+            this.velocity.lerp(tmp.copy(this.input).multiplyScalar(push * bal.force), 0.16);
+        } else if (this.walking || snake)
             this.velocity.lerp(
                 tmp
                     .copy(this.input)
@@ -464,11 +545,13 @@ export class Rig {
                 0.09,
             );
         if (tone < 1) this.velocity.multiplyScalar(0.88);
+        if (ready || grounded) this.velocity.multiplyScalar(1 - 0.09 * bal.sink);
         this.speed = this.velocity.length() / 2.5;
         this.origin.addScaledVector(this.velocity, H);
         if (this.speed > 0.04) {
             const delta = Math.atan2(this.velocity.x, this.velocity.z) - this.angle;
-            this.angle += Math.min(0.052, Math.max(-0.052, Math.atan2(Math.sin(delta), Math.cos(delta))));
+            const rate = this.walking ? 0.028 : 0.052;
+            this.angle += Math.min(rate, Math.max(-rate, Math.atan2(Math.sin(delta), Math.cos(delta))));
             this.turn();
         }
         const height = this.plan.core.local.y;
@@ -481,9 +564,12 @@ export class Rig {
                 : this.form === 1 && this.plan.hip.live
                   ? 0.64
                   : 0.56;
-        const target =
-            (height - low) * (1 - smooth(this.rise) * (crawling ? 0.55 : 1)) * (1 - smooth(this.tail.length / 3));
-        this.drop += (target - this.drop) * 0.155;
+        const target = this.dragging
+            ? height - low + Math.min(0.18, bal.sink)
+            : limp
+              ? height - 1.62 + Math.min(0.29, bal.sink) + (bal.leg.contact ? 0 : 0.105)
+              : (height - low) * (1 - smooth(this.rise) * (crawling ? 0.55 : 1)) * (1 - smooth(this.tail.length / 3));
+        this.drop += (target + (ready ? Math.min(0.5, bal.sink) : 0) - this.drop) * 0.12;
         if (this.walking || snake) this.phase += H * (1.5 + this.speed * 8.4);
     }
     tick() {
@@ -496,7 +582,44 @@ export class Rig {
         for (const { n, local } of this.fixed) {
             this.local(local, n.target);
             n.target.y += sway - this.drop + this.air;
+            const bal = this.balance;
+            const arm = local.y - this.plan.core.local.y;
+            n.target.addScaledVector(bal.shift, 0.58 + arm * 0.39);
+            n.target.y -=
+                0.4 * (bal.shift.x * (n.target.x - this.origin.x) + bal.shift.z * (n.target.z - this.origin.z));
+            if (bal.gait) {
+                const side = Math.sign(bal.brace.offset.x);
+                n.target.y -= side * local.x * 0.17;
+                n.target.x += arm * (side * 0.16 * this.cos + 0.24 * this.sin);
+                n.target.z += arm * (-side * 0.16 * this.sin + 0.24 * this.cos);
+            }
             if (n === this.core && !this.load) n.target.copy(this.origin).setY(0.25 + this.air);
+        }
+        // Lower the trunk to keep a planted foot reachable through a turn.
+        if (this.walking) {
+            let lower = 0;
+            // Move the most displaced foot first so an earlier chain cannot monopolize each lift.
+            let first = null,
+                priority = -1;
+            for (const c of this.feet)
+                if (c.foot && c.swing === 1) {
+                    const score = this.local(c.offset, tmp).distanceTo(c.plant) - c.load * 0.06;
+                    if (score > priority) {
+                        first = c;
+                        priority = score;
+                    }
+                }
+            if (first) first.step(this, this.local(first.offset, first.tip.target));
+            for (const c of this.feet) if (c.foot && c !== first) c.step(this, this.local(c.offset, c.tip.target));
+            for (const c of this.feet)
+                if (c.foot && c.swing === 1) {
+                    const root = c.base.target,
+                        dx = root.x - c.plant.x,
+                        dz = root.z - c.plant.z;
+                    const reach = Math.sqrt(Math.max(0, (c.l1 + c.l2 - 0.012) ** 2 - dx * dx - dz * dz));
+                    lower = Math.max(lower, root.y - c.tip.r - reach);
+                }
+            for (const { n } of this.fixed) n.target.y -= Math.min(0.57, lower);
         }
         for (const part of this.stubs) {
             const n = part.live;
@@ -506,19 +629,22 @@ export class Rig {
         for (const c of this.feet) c.solve(this);
         if (this.tail.length) this.slither();
         for (const n of this.nodes) n.integrate(tone);
-        for (const c of this.feet)
-            if (c.foot) {
-                if (c.tip.p.y <= c.tip.r + 0.035 && !this.air) c.landed = true;
-                const locked = c.landed && this.walking && c.swing === 1;
-                c.tip.weight = locked ? 0 : c.tip.massWeight;
-                if (locked) {
-                    c.tip.p.copy(c.tip.target);
-                    c.tip.last.copy(c.tip.p);
-                }
+        for (const c of this.feet) {
+            const locked =
+                (this.standing || this.balance.gait || this.dragging) &&
+                (c.foot || c.bracing) &&
+                c.swing === 1 &&
+                c.tip.target.y <= c.tip.r + 0.002;
+            c.tip.weight = locked ? 0 : c.tip.massWeight;
+            if (locked) {
+                c.tip.p.copy(c.tip.target);
+                c.tip.last.copy(c.tip.p);
             }
+        }
         for (let i = 0; i < 6; i++) {
             for (const c of this.links) c.solve();
             for (const n of this.nodes) n.ground();
         }
+        this.balance.measure(this);
     }
 }
