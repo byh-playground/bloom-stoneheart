@@ -17,8 +17,6 @@ async function bootstrap() {
         worker = release.entries['src/gamekit/simulation-host-worker.js'];
     if (!runtime || !worker || !release.files[runtime] || !release.files[worker])
         throw Error('Missing verified GameKit worker entries');
-    globalThis.STONE_WATER_GALLERY = true;
-    globalThis.STONE_WATER_REEF = true;
     globalThis.STONE_ASSETS = Object.fromEntries(assets.entries.map((e) => [e.key, new URL(e.path, root).href]));
     globalThis.STONE_RUNTIME = new URL(runtime, root).href;
     globalThis.STONE_WORKER = new URL(worker, root).href;

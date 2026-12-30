@@ -1,3 +1,4 @@
+import { compileActivity } from './compile-activity.mjs';
 import { build } from 'esbuild';
 import { buildBrowserRelease, verifyBrowserRelease } from './vendor/gamekit/browser-build.mjs';
 import { gameAssetManifest } from './assets.mjs';
@@ -19,6 +20,7 @@ for (const name of ['browser-build.mjs', 'browser-loader.js']) {
 }
 await mkdir(OUTPUT, { recursive: true });
 await cp(join(ROOT, 'src'), join(OUTPUT, 'src'), { recursive: true });
+await writeFile(join(OUTPUT, 'src/activity-kernel.js'), compileActivity());
 for (const file of ['package.json', 'gamekit.lock.json']) await cp(join(ROOT, file), join(OUTPUT, file));
 const assets = await gameAssetManifest(ROOT);
 for (const e of assets.entries) {

@@ -41,6 +41,19 @@ jobs:
               run: node tools/verify-preview.mjs
             - name: Validate source manifest
               run: npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s tools/vendor/bloom-world/bloom-game.schema.json -d bloom-game.json
+            - name: Fetch pinned BLOOM Compiler
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  repository: byh-playground/bloom-compiler
+                  ref: f4ef2121834f833671b990a5be457614974f7aa5
+                  path: .compiler
+                  persist-credentials: false
+            - name: Prepare WASM target
+              run: |
+                  npm ci --prefix .compiler --omit=dev --ignore-scripts
+                  rustup toolchain install 1.101.0 --profile minimal --component rustfmt --target wasm32-unknown-unknown
+                  echo "RUSTUP_TOOLCHAIN=1.101.0" >> "$GITHUB_ENV"
+                  echo "BLOOM_COMPILER_DIR=$GITHUB_WORKSPACE/.compiler" >> "$GITHUB_ENV"
             - name: Stage and verify official GameKit browser release
               run: npm run build:browser
             - name: Record actual packaged provenance and manifest

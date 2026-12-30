@@ -1,3 +1,4 @@
+import { activeReceivers, activeMinerals } from './active-field.js';
 import { rampRockAcceleration } from './slope-mineral.js';
 import { integrateLooseProposals } from './loose-motion-integration.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
@@ -130,7 +131,7 @@ function createFitScope(BIPED_FIT_PASS, Valley) {
         : null;
 }
 function collectAttractionBounds(attractionRange) {
-    return this.actors.map((a) => {
+    return activeReceivers(this, attractionRange).map((a) => {
         let minX = a.x,
             maxX = a.x,
             minY = a.y,
@@ -166,7 +167,7 @@ function collectMagneticProposals({
     reservations,
     socket,
 }) {
-    for (const r of this.rocks) {
+    for (const r of activeMinerals(this)) {
         if (this.rockMotion.owner[r.id] >= 0) continue;
         const rockFloor = this.groundSupportAt(
                 this.rockMotion.x[r.id],

@@ -40,9 +40,9 @@ function actorWitness(w) {
 }
 
 export class RuntimeDiagnostics {
-    constructor(io, seed, form, gallery, reef) {
+    constructor(io, seed, form, gallery, reef, nearby = false) {
         this.io = io;
-        this.init = { seed, form, gallery, reef, tps: TPS, simulationVersion: SIMULATION_VERSION };
+        this.init = { seed, form, gallery, reef, nearby, tps: TPS, simulationVersion: SIMULATION_VERSION };
         this.seq = 0;
         this.batch = [];
         this.commands = [];
