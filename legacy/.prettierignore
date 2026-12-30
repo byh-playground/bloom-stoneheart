@@ -1,0 +1,15 @@
+node_modules/
+release/
+dist/
+evidence/
+qa-*/
+src/gamekit/
+tools/vendor/
+*.generated.*
+*.compiled.*
+assets/
+**/*.glsl
+**/*.wgsl
+docs/historical/
+tests/v*.mjs
+tests/qa-*.mjs

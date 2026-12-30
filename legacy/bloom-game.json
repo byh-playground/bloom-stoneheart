@@ -1,0 +1,11 @@
+{
+    "$schema": "https://byh-playground.github.io/bloom-world/playground/bloom-game.schema.json",
+    "schemaVersion": 1,
+    "id": "stoneheart",
+    "title": "돌의 심장",
+    "en": "STONE HEART",
+    "genre": "action",
+    "tags": ["물리 액션", "광물 성장", "탐험"],
+    "desc": "돌을 흡수해 몸을 만들고, 전투와 탐험 중 몸을 버리고 다시 성장하는 물리 액션 게임입니다.",
+    "points": ["네 가지 실제 관절 체형", "광물별 물리 공격과 수복", "코어 도약과 새 몸 재구성"]
+}

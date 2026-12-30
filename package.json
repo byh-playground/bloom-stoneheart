@@ -4,33 +4,21 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "test": "node tools/test.mjs current",
-        "test:historical": "node tools/test.mjs historical",
-        "test:contracts": "node tools/test.mjs contracts",
-        "build": "node tools/build.mjs",
-        "build:formlab": "node tools/build.mjs --formlab",
-        "build:browser": "node tools/build-browser.mjs",
-        "format:check": "prettier --check",
-        "lint": "node tools/lint.mjs",
-        "lint:all": "node tools/lint.mjs --all",
-        "verify:vendor": "node tools/verify-vendor.mjs",
-        "prebuild": "npm run verify:vendor",
-        "prebuild:browser": "npm run verify:vendor",
-        "prebuild:formlab": "npm run verify:vendor",
-        "format:all": "prettier --check .",
-        "audit:simulation": "node tools/audit-simulation.mjs",
-        "test:taxonomy": "node tools/test-taxonomy.mjs",
-        "test:legacy-motion-witnesses": "node tools/test.mjs legacyMotionWitnesses",
-        "test:legacy-attachment-witnesses": "node tools/test.mjs legacyAttachmentWitnesses",
-        "test:legacy-aim-coverage-witnesses": "node tools/test.mjs legacyAimCoverageWitnesses"
+        "build": "node build.mjs",
+        "test": "node --test tests.mjs",
+        "build:browser": "node browser.mjs",
+        "bench": "node bench.mjs",
+        "test:contracts": "node --test tests.mjs",
+        "lint": "eslint src *.mjs && prettier --check src *.mjs package.json README.md .github/workflows/pages.yml"
+    },
+    "dependencies": {
+        "three": "0.188.0"
     },
     "devDependencies": {
-        "@eslint/js": "10.0.1",
-        "esbuild": "^0.28.2",
+        "esbuild": "0.25.12",
+        "prettier": "3.6.2",
         "eslint": "10.13.0",
-        "eslint-plugin-sonarjs": "4.2.1",
-        "globals": "16.5.0",
-        "prettier": "^3.7.4",
-        "acorn": "8.19.2"
+        "@eslint/js": "10.0.1",
+        "globals": "16.5.0"
     }
 }

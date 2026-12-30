@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+        />
+        <title>돌의 심장 · 거인의 유산</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                touch-action: none;
+            }
+            html,
+            body {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                background: #152420;
+                color: #fcf0d3;
+                font:
+                    600 16px system-ui,
+                    sans-serif;
+                user-select: none;
+            }
+            main,
+            #game {
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                inset: 0;
+                outline: none;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                border: 1px solid #e0d3ad76;
+                background: #152522dc;
+                box-shadow: 0 2px 5px #0005;
+                cursor: pointer;
+            }
+            button:focus-visible {
+                outline: 2px solid #ffe5a2;
+            }
+            button:disabled {
+                opacity: 0.5;
+            }
+            #scrim {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                background: linear-gradient(180deg, #0e201fb3, #10251c88 50%, #070f10bc);
+                text-align: center;
+                backdrop-filter: blur(2px);
+            }
+            #scrim > div {
+                max-width: 90%;
+                text-shadow: 0 2px 9px #000;
+            }
+            #eyebrow {
+                color: #f6d18b;
+                font:
+                    600 12px Georgia,
+                    serif;
+                letter-spacing: 0.36em;
+            }
+            h1 {
+                font:
+                    800 clamp(42px, 8vmin, 78px) Georgia,
+                    'Noto Serif KR',
+                    serif;
+                letter-spacing: -0.06em;
+                margin: 12px 0;
+            }
+            #caption {
+                display: block;
+                color: #dddbbd;
+                font-weight: 400;
+                line-height: 1.5;
+                margin: 8px 0 24px;
+            }
+            #begin {
+                padding: 10px 28px;
+                border-radius: 4px;
+                background: #c99c5c;
+                color: #201b14;
+                border-color: #f3ca82;
+            }
+            #hud {
+                position: absolute;
+                top: max(15px, env(safe-area-inset-top));
+                left: 18px;
+                text-shadow:
+                    0 2px 4px #151d18,
+                    0 1px 8px #12221b;
+                pointer-events: none;
+            }
+            #hud b {
+                font-size: clamp(15px, 2.6vh, 21px);
+            }
+            #stones {
+                color: #ffe4a5;
+                margin-left: 12px;
+            }
+            #goal {
+                display: block;
+                font-size: 12px;
+                color: #eef2d8;
+                margin-top: 5px;
+            }
+            #context-goal {
+                display: block;
+                font-size: 11px;
+                color: #dce5d1;
+                line-height: 14px;
+                margin-top: 2px;
+            }
+            #pause,
+            #skip {
+                position: absolute;
+                top: max(13px, env(safe-area-inset-top));
+                right: 14px;
+                border-radius: 50%;
+                width: 36px;
+                height: 36px;
+                z-index: 2;
+            }
+            #skip {
+                top: auto;
+                bottom: 20px;
+                border-radius: 20px;
+                width: auto;
+                padding: 0 15px;
+                font-size: 12px;
+            }
+            #banner {
+                position: absolute;
+                top: 22%;
+                left: 50%;
+                transform: translateX(-50%);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.7s;
+                color: #fff5d9;
+                white-space: nowrap;
+                font:
+                    700 clamp(20px, 4vmin, 34px) Georgia,
+                    serif;
+                letter-spacing: 0.12em;
+                text-shadow:
+                    0 1px 9px #15231b,
+                    0 2px 2px #212f1c;
+            }
+            #banner.on {
+                opacity: 0.95;
+            }
+            #bar {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                display: none;
+            }
+            #bar.visible {
+                display: block;
+            }
+            .hint {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 11px;
+                white-space: nowrap;
+                color: #ede5c6;
+                text-shadow: 0 1px 3px #000;
+                opacity: 0.8;
+            }
+            .touch {
+                display: none;
+            }
+            #stick,
+            #special,
+            #roll,
+            #leap {
+                position: absolute;
+                pointer-events: auto;
+                border-radius: 50%;
+                background: #252f2a75;
+                color: white;
+                border: 1px solid #eadfc28c;
+                box-shadow:
+                    inset 0 0 18px #0f1d1b44,
+                    0 2px 4px #0004;
+            }
+            #stick {
+                left: max(18px, env(safe-area-inset-left));
+                bottom: max(24px, env(safe-area-inset-bottom));
+                width: 100px;
+                height: 100px;
+            }
+            #nub {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                width: 39px;
+                height: 39px;
+                border-radius: 50%;
+                background: #e5d6a495;
+                border: 1px solid #fff9;
+            }
+            #special,
+            #roll,
+            #leap {
+                width: 64px;
+                height: 64px;
+                bottom: max(28px, env(safe-area-inset-bottom));
+                right: 90px;
+                font-size: 25px;
+            }
+            #leap {
+                right: 16px;
+                bottom: max(61px, env(safe-area-inset-bottom));
+            }
+            #bar small {
+                display: block;
+                font-size: 10px;
+                font-weight: 600;
+                line-height: 1;
+            }
+            #special {
+                right: 94px;
+                bottom: max(102px, env(safe-area-inset-bottom));
+                background: #743c20c4;
+                border-color: #ffd699;
+            }
+            #special[aria-disabled='true'],
+            #roll[aria-disabled='true'],
+            #leap[aria-disabled='true'] {
+                opacity: 0.42;
+            }
+            #scrim {
+                z-index: 4;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            @media (pointer: coarse), (max-width: 600px) {
+                .touch {
+                    display: block;
+                }
+                .hint {
+                    display: none;
+                }
+            }
+
+            #hud {
+                will-change: transform;
+                transform: translateZ(0);
+                contain: layout style;
+            }
+            #growth-fill,
+            #growth-preview {
+                will-change: transform;
+            }
+            #growth {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 7px;
+                line-height: 1.2;
+                color: #f9d798;
+                font-size: 11px;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+                width: max-content;
+                max-width: calc(100vw - 84px);
+            }
+            #growth svg {
+                width: 14px;
+                height: 14px;
+                flex: none;
+                filter: drop-shadow(0 1px 1px #25190b);
+            }
+            #growth-track {
+                position: relative;
+                display: block;
+                width: clamp(68px, 24vw, 132px);
+                height: 8px;
+                overflow: hidden;
+                border: 1px solid #dcbb7d9c;
+                border-radius: 3px;
+                background: #282317d0;
+                box-shadow: 0 1px 2px #122019;
+            }
+            #growth-track i {
+                display: block;
+                position: absolute;
+                inset: 0;
+                transform-origin: left center;
+            }
+            #growth-preview {
+                background: repeating-linear-gradient(125deg, #eac78184 0 2px, #8a774735 2px 5px);
+                transform: scaleX(0);
+            }
+            #growth-fill {
+                background: linear-gradient(90deg, #bf8745, #ffe3a1);
+                transform: scaleX(0);
+                transition: transform 90ms linear;
+            }
+            #growth-value {
+                color: #ffe1a0;
+                font-size: 11px;
+                min-width: 3ch;
+                text-align: right;
+            }
+            #growth[data-ready='true'] #growth-track {
+                border-color: #fff2b5;
+                box-shadow: 0 0 5px #ffbf6268;
+            }
+            #leap[data-growth='true'][aria-disabled='false'] {
+                border-color: #ffe3a1;
+                color: #fff0bd;
+                box-shadow:
+                    inset 0 0 10px #e2ac4840,
+                    0 0 8px #d8945355;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #growth-fill {
+                    transition: none;
+                }
+            }
+            #next-material {
+                display: inline-flex;
+                align-items: center;
+                gap: 3px;
+                padding-left: 2px;
+                color: #f2d1a1;
+            }
+            #next-material img {
+                width: 17px;
+                height: 17px;
+                object-fit: contain;
+            }
+            #growth[data-ready='true'] #next-material {
+                color: #fff3cb;
+            }
+            #banner[data-unlock] {
+                color: #ffe1a1;
+                letter-spacing: 0.055em;
+            }
+            #form-picker {
+                display: flex;
+                justify-content: center;
+                gap: 7px;
+                margin: 16px auto;
+                max-width: 90vw;
+            }
+            #form-picker button {
+                flex: 0 1 auto;
+                font-size: 13px;
+                padding: 9px 13px;
+                border-radius: 4px;
+            }
+            #form-picker button[aria-pressed='true'] {
+                border-color: #f6ce85;
+                background: #a78348;
+                color: #171b16;
+            }
+            #lab-form {
+                color: #f5d2a0;
+                font-size: 11px;
+                margin-left: 7px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <canvas id="game" tabindex="0" aria-label="돌의 심장 거인의 유산"></canvas>
+            <div id="hud" hidden>
+                <b id="region"></b><b id="lab-form" hidden></b><span id="stones">◆ <span id="count">0</span></span>
+                <div id="growth" role="meter" aria-label="심장 성장" aria-valuemin="0">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m12 2 8 6 2 7-6 7H8l-6-7 2-7z" />
+                        <path d="m12 6 4 6-4 6-4-6z" /></svg
+                    ><span>심장 <span id="core-level">1</span></span
+                    ><span id="growth-track"><i id="growth-preview"></i><i id="growth-fill"></i></span
+                    ><span id="growth-value">0</span
+                    ><span id="next-material" hidden
+                        ><span aria-hidden="true">›</span><img id="min-icon" alt="" /><span id="min-name"></span
+                    ></span>
+                </div>
+                <span id="goal"></span><span id="context-goal" hidden></span>
+            </div>
+            <div id="banner"></div>
+            <button id="pause" aria-label="일시정지" hidden>Ⅱ</button><button id="skip" hidden>건너뛰기 ›</button>
+            <div id="bar">
+                <div class="hint">WASD 이동 · J 구르기 · K 도약 · L 내려찍기 · 자동 투척</div>
+                <div class="touch">
+                    <div id="stick" aria-label="이동"><div id="nub"></div></div>
+                    <button id="special" aria-label="특수기">✦<small>특수기</small></button
+                    ><button id="roll" aria-label="구르기">⟳<small>구르기</small></button
+                    ><button id="leap" aria-label="도약">➶<small>도약</small></button>
+                </div>
+            </div>
+            <div id="scrim">
+                <div>
+                    <span id="eyebrow">STONEHEART</span>
+                    <h1 id="headline">돌의 심장</h1>
+                    <span id="caption">거인의 유산</span>
+                    <div id="form-picker" hidden aria-label="골렘 형태 선택">
+                        <button data-form="0" aria-pressed="true">이족</button
+                        ><button data-form="1" aria-pressed="false">사족</button
+                        ><button data-form="2" aria-pressed="false">거미</button
+                        ><button data-form="3" aria-pressed="false">뱀</button>
+                    </div>
+                    <button id="begin" disabled>깨어나는 중…</button>
+                </div>
+            </div>
+        </main>
+        <script type="module">
+            /* GAME */
+        </script>
+    </body>
+</html>

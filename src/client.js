@@ -1,0 +1,153 @@
+import { View } from './view.js';
+const $ = (s) => document.querySelector(s);
+const forms = [...document.querySelectorAll('nav button')];
+class Client {
+    id = 0;
+    keys = new Set();
+    frames = 0;
+    last = 0;
+    start = 0;
+    constructor() {
+        this.view = new View();
+        this.worker = new Worker(URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' })));
+        this.worker.onmessage = (e) => this.receive(e.data);
+        this.worker.onerror = () => ($('#status').textContent = '물리 워커를 시작할 수 없습니다.');
+        this.controls();
+        this.choose(0);
+        requestAnimationFrame(this.draw);
+    }
+    send(type, data = {}) {
+        this.worker.postMessage({ type, id: this.id, ...data });
+    }
+    choose(form) {
+        this.id++;
+        this.prev = this.latest = null;
+        forms.forEach((b, i) => b.setAttribute('aria-pressed', String(i === form)));
+        this.send('form', { form });
+        this.move();
+    }
+    receive(m) {
+        if (m.id !== this.id) return;
+        if (m.description) {
+            this.view.load(m.description);
+            $('#status').hidden = true;
+            return;
+        }
+        if (this.prev) this.worker.postMessage({ type: 'free', id: this.id, data: this.prev }, [this.prev.buffer]);
+        this.prev = this.latest;
+        this.latest = m.data;
+        this.at = m.at;
+        this.ms = m.cost;
+        const n = this.view.stones.count,
+            count = m.data[3];
+        const label =
+            m.data[5] > 0.62
+                ? '충격'
+                : m.data[5] > 0
+                  ? '균형 회복'
+                  : count === n
+                    ? '조립 완료'
+                    : count
+                      ? '조립 중'
+                      : '심장';
+        if (this.label !== label || this.count !== count || this.n !== n) {
+            $('#state').textContent = this.label = label;
+            $('#count').textContent = count + ' / ' + n;
+            $('progress').value = count / n;
+            this.n = n;
+            this.count = count;
+        }
+    }
+    draw = (now) => {
+        requestAnimationFrame(this.draw);
+        if (!this.latest) return;
+        if (!this.start) {
+            this.start = now;
+            this.last = now - 16;
+        }
+        const t = Math.max(0, Math.min(1, (performance.timeOrigin + now - this.at) * 0.06));
+        this.view.render(this.prev || this.latest, this.latest, t, Math.min(60, now - this.last));
+        this.last = now;
+        this.frames++;
+        if (now - this.start > 650) {
+            const fps = Math.round((1000 * this.frames) / (now - this.start));
+            $('#fps').textContent = fps;
+            if (this.start) this.view.tune(fps);
+            $('#ms').textContent = (this.ms || 0).toFixed(2);
+            this.start = now;
+            this.frames = 0;
+        }
+    };
+    move() {
+        const has = (a, b) => +(this.keys.has(a) || this.keys.has(b));
+        this.send('move', {
+            x: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'),
+            z: has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp'),
+        });
+    }
+    clear = () => {
+        this.pointer = null;
+        $('#pad').hidden = true;
+        this.keys.clear();
+        this.move();
+    };
+    controls() {
+        forms.forEach((b, i) => (b.onclick = () => this.choose(i)));
+        $('#hit').onclick = () => this.send('hit');
+        $('#reset').onclick = () => this.send('reset');
+        $('#ik').onclick = () => $('#ik').setAttribute('aria-pressed', String((this.view.bones = !this.view.bones)));
+        addEventListener('resize', () => this.view.size());
+        addEventListener('blur', this.clear);
+        document.onvisibilitychange = () => {
+            this.start = this.frames = 0;
+            this.clear();
+            this.send(document.hidden ? 'pause' : 'resume');
+        };
+        addEventListener('keydown', (e) => {
+            if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+            const action = { KeyF: 'hit', KeyR: 'reset', KeyI: 'ik' }[e.code];
+            if (action) return $('#' + action).click();
+            if (/^Digit[1-4]$/.test(e.code)) return this.choose(+e.key - 1);
+            if (e.code.startsWith('Arrow')) e.preventDefault();
+            this.keys.add(e.code);
+            this.move();
+        });
+        addEventListener('keyup', (e) => {
+            this.keys.delete(e.code);
+            this.move();
+        });
+        const c = $('canvas'),
+            pad = $('#pad');
+        c.onpointerdown = (e) => {
+            if (this.pointer != null) return;
+            this.pointer = e.pointerId;
+            this.x = e.clientX;
+            this.y = e.clientY;
+            c.setPointerCapture(e.pointerId);
+            pad.hidden = false;
+            pad.style.left = this.x - 38 + 'px';
+            pad.style.top = this.y - 38 + 'px';
+            pad.firstChild.style.transform = '';
+        };
+        c.onpointermove = (e) => {
+            if (e.pointerId !== this.pointer) return;
+            const x = e.clientX - this.x,
+                z = e.clientY - this.y,
+                m = Math.max(35, Math.hypot(x, z));
+            pad.firstChild.style.transform = 'translate(' + (x / m) * 26 + 'px,' + (z / m) * 26 + 'px)';
+            this.send('move', { x: x / m, z: z / m });
+        };
+        c.onlostpointercapture = (e) => {
+            if (this.pointer === e.pointerId) this.clear();
+        };
+        c.onwheel = (e) => {
+            this.view.zoom = Math.max(0.72, Math.min(1.4, this.view.zoom * Math.exp(-e.deltaY * 0.001)));
+        };
+    }
+}
+try {
+    new Client();
+} catch (err) {
+    $('#status').textContent = 'WebGL 2를 사용할 수 없습니다. 하드웨어 가속을 확인하세요.';
+    console.error(err);
+}
