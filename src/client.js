@@ -1,4 +1,4 @@
-import { HUD, PARTS, species } from './island.js';
+import { META, HUD, PARTS, species } from './island.js';
 import { Atlas } from './atlas.js';
 import { Click } from './feedback.js';
 import { View } from './view.js';
@@ -28,6 +28,7 @@ class Client {
         if (this.id && this.view.desc?.form === form && this.latest) return;
         this.id++;
         this.count = 0;
+        this.shown = -1;
         this.prev = this.latest = null;
         forms.forEach((b, i) => b.setAttribute('aria-pressed', String(i === form)));
         let save;
@@ -72,7 +73,9 @@ class Client {
             (charge >= 0
                 ? '모으기 ' + Math.round(charge * 100) + '%'
                 : d[HUD + 14]
-                  ? '놓으면 던지기'
+                  ? d[HUD + 14] === 2
+                      ? '회피 준비'
+                      : '점프 준비'
                   : d[HUD + 7] === 1
                     ? '공격 중'
                     : d[HUD + 7] === 2
@@ -110,6 +113,11 @@ class Client {
                   ? '점프'
                   : ['통통 이동', '일어서기', '걷기', '꿈틀 이동', '기어가기', '한 발 짚기'][m.data[16]];
         const detail = this.view.bones ? mode + ' · 관절 ' + m.data[13] + ' · 연결 ' + m.data[14] : mode;
+        if (this.motion !== motion) {
+            this.motion = motion;
+            $('#jump').classList.toggle('active', motion === 1);
+            $('#dodge').classList.toggle('active', motion === 2);
+        }
         if (this.detail !== detail) $('#gait').textContent = this.detail = detail;
         if (count > this.count) this.sound.lock(count);
 
@@ -131,6 +139,11 @@ class Client {
         }
         const t = Math.max(0, Math.min(1, (performance.timeOrigin + now - this.at) * 0.06));
         this.view.render(this.prev || this.latest, this.latest, t, Math.min(60, now - this.last));
+        const tick = this.latest[META + 7];
+        if (tick !== this.shown) {
+            this.shown = tick;
+            this.send('shown', { tick });
+        }
         if (this.cursor && this.finger == null && this.pointer == null) {
             const current = this.view.pick(this.latest, this.cursor.x, this.cursor.y);
             if (!current || current.target !== this.view.aim?.target || current.zone !== this.view.aim?.zone) {
@@ -155,13 +168,13 @@ class Client {
     }
     clear = () => {
         this.pointer = null;
-        this.gripping = false;
+
         this.cursor = null;
         this.finger = null;
         this.view.aim = null;
         $('#target').hidden = true;
         this.send('cancel');
-        this.send('drop');
+
         $('#pad').hidden = true;
         this.keys.clear();
         this.move();
@@ -175,14 +188,18 @@ class Client {
         };
 
         forms.forEach((b, i) => (b.onclick = () => this.choose(i)));
-        for (const action of ['jump', 'dodge']) $('#' + action).onclick = () => this.send(action);
-        const grab = $('#grab');
-        grab.onpointerdown = (e) => {
-            grab.setPointerCapture(e.pointerId);
-            this.send('grab');
-        };
-        grab.onpointerup = () => this.send('drop', { toss: true });
-        grab.onpointercancel = () => this.send('drop');
+        for (const action of ['jump', 'dodge']) {
+            const button = $('#' + action);
+            button.onpointerdown = (e) => {
+                if (e.button === 0) {
+                    e.preventDefault();
+                    this.send(action);
+                }
+            };
+            button.onclick = (e) => {
+                if (e.detail === 0) this.send(action);
+            };
+        }
         addEventListener('resize', () => this.view.size());
         addEventListener('blur', this.clear);
         document.onvisibilitychange = () => {
@@ -190,33 +207,38 @@ class Client {
             this.clear();
             this.send(document.hidden ? 'pause' : 'resume');
         };
-        addEventListener('keydown', (e) => {
-            if (e.altKey || e.metaKey || e.ctrlKey) return;
-            if (e.code === 'Space') e.preventDefault();
-            if (e.repeat) return;
-            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-                e.preventDefault();
-                this.send(e.code === 'Space' ? 'jump' : 'dodge');
-                return;
-            }
-            if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return;
-            this.keys.add(e.code);
-            this.move();
-        });
+        addEventListener(
+            'keydown',
+            (e) => {
+                if (e.altKey || e.ctrlKey || e.metaKey) return;
+                const jump =
+                    e.code === 'Space' ||
+                    e.key === ' ' ||
+                    e.key === 'Spacebar' ||
+                    e.key === 'Space' ||
+                    e.keyCode === 32;
+                const dodge =
+                    e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'Shift' || e.keyCode === 16;
+                if (jump || dodge) {
+                    e.preventDefault();
+                    if (!e.repeat) this.send(jump ? 'jump' : 'dodge');
+                    return;
+                }
+                if (e.repeat || !['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return;
+                this.keys.add(e.code);
+                this.move();
+            },
+            { capture: true },
+        );
         addEventListener('keyup', (e) => {
             if (this.keys.delete(e.code)) this.move();
         });
         const c = $('canvas'),
             pad = $('#pad');
         c.onpointerdown = (e) => {
+            if (e.button !== 0) return;
+            c.focus({ preventScroll: true });
             const aim = this.view.pick(this.latest, e.clientX, e.clientY);
-            if (e.button === 2) {
-                if (!aim) return;
-                this.gripping = true;
-                this.send('grab', aim);
-                c.setPointerCapture(e.pointerId);
-                return;
-            }
             if (aim && this.finger == null) {
                 this.finger = e.pointerId;
                 this.view.aim = aim;
@@ -253,9 +275,7 @@ class Client {
                                 ? '적대'
                                 : aim.dist > 3.2
                                   ? '접근하세요'
-                                  : e.pointerType === 'mouse'
-                                    ? '좌클릭 공격 · 우클릭 잡기'
-                                    : '길게 눌러 강타');
+                                  : '길게 눌러 강타');
                     tip.style.left = Math.min(innerWidth - 219, Math.max(6, e.clientX - 48)) + 'px';
                     tip.style.top = Math.max(4, e.clientY - 51) + 'px';
                 }
@@ -283,16 +303,6 @@ class Client {
             }
         };
         c.onpointercancel = () => this.clear();
-        addEventListener('mouseup', (e) => {
-            if (e.button === 2 && this.gripping) {
-                this.gripping = false;
-                this.send('drop', {
-                    toss: true,
-                    x: e.clientX - innerWidth / 2,
-                    z: (e.clientY - innerHeight / 2) / Math.sin(0.68),
-                });
-            }
-        });
         c.oncontextmenu = (e) => e.preventDefault();
         c.onlostpointercapture = (e) => {
             if (this.pointer === e.pointerId) {

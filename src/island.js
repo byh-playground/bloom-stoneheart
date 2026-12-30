@@ -23,3 +23,5 @@ export const STRENGTH = [1, 1.45, 0.72];
 export const ORE_COLOR = ['#859399', '#ae5938', '#dbedf5'];
 export const HUD = 1900,
     CAP = 144;
+
+export const ROCK_IDS = HUD + 24;

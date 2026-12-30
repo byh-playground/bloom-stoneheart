@@ -1,4 +1,4 @@
-import { HUD, CAP, ORE_COLOR } from './island.js';
+import { HUD, CAP, ORE_COLOR, ROCK_IDS } from './island.js';
 import { Terrain } from './terrain.js';
 import { META, INST, WIDTH, MAX } from './island.js';
 const speciesTints = ['#946d46', '#468069', '#625299', '#983840'];
@@ -10,10 +10,9 @@ const dummy = new T.Object3D(),
     q = new T.Quaternion(),
     v = new T.Vector3(),
     color = new T.Color();
-const colorTarget = new T.Color();
+const colorTarget = new T.Color(),
+    qColor = new T.Color();
 const dust = new T.Color('#abb6b6');
-const hot = new T.Color('#ff9832'),
-    warm = new T.Color('#ffd289');
 const up = new T.Vector3(0, 1, 0),
     unit = new T.Vector3(1, 1, 1);
 function geometry() {
@@ -39,6 +38,25 @@ function shadows() {
             'varying vec2 point;varying float alpha;void main(){float a=max(0.,1.-dot(point,point));gl_FragColor=vec4(.12,.15,.16,alpha*a*a);}',
     });
     return new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, MAX + CAP);
+}
+// A stone may change owners or array positions between two worker snapshots.
+export class StoneHistory {
+    constructor(size) {
+        this.offsets = new Int32Array(size);
+    }
+    index(frame) {
+        if (this.frame === frame && this.tick === frame[META + 7]) return;
+        this.frame = frame;
+        this.tick = frame[META + 7];
+        this.offsets.fill(0);
+        for (let i = 0; i < frame[META]; i++) this.offsets[frame[ROCK_IDS + i]] = HEADER + i * STRIDE;
+        for (let k = INST; k < frame[META + 8]; k += WIDTH) if (frame[k + 11] >= 0) this.offsets[frame[k + 11]] = k;
+    }
+    previous(id, a, b, k) {
+        const j = this.offsets[id];
+        if (!j || Math.abs(a[j] - b[k]) + Math.abs(a[j + 1] - b[k + 1]) + Math.abs(a[j + 2] - b[k + 2]) > 2) return 0;
+        return j;
+    }
 }
 export class View {
     scene = new T.Scene();
@@ -122,13 +140,12 @@ export class View {
     load(desc) {
         this.desc = desc;
         if (desc.wild && !this.terrain) this.terrain = new Terrain(this.scene);
-        this.stones.count = desc.stones.length;
+        this.history = desc.wild ? new StoneHistory(desc.stones.length) : null;
+        this.stones.count = desc.wild ? 0 : desc.stones.length;
         this.joints.count = 0;
         this.lines.count = 0;
         this.focus = new T.Vector3();
         this.span = 0;
-        for (let i = 0; i < desc.stones.length; i++) this.stones.setColorAt(i, color.set(palette[desc.stones[i][3]]));
-        this.stones.instanceColor.needsUpdate = true;
     }
     pick(b, x, y) {
         if (!b) return null;
@@ -174,18 +191,22 @@ export class View {
         let loY = 0.05 * ct - hiZ * st,
             hiY = 1.85 * ct - loZ * st;
         const wildHeight = Math.max(10.6, Math.min(17, 8.4 / this.aspect)) / this.zoom;
+        this.history?.index(a);
         this.fx.begin(b, range, lerp);
         let shadowsCount = 0,
             visible = 0;
         for (let i = 0; i < (this.desc.wild ? b[META] : stones.length); i++) {
             const j = HEADER + i * STRIDE,
                 slot = slots[b[j + 8]],
-                ground = stones[i],
-                fit = lerp(j + 9);
+                id = this.desc.wild ? b[ROCK_IDS + i] : i,
+                ground = stones[id],
+                prev = this.history ? this.history.previous(id, a, b, j) : j,
+                fit = prev && prev < INST ? T.MathUtils.lerp(a[prev + 9], b[j + 9], t) : b[j + 9];
             const x = ground[0] + ((slot?.[0] ?? ground[0]) - ground[0]) * fit,
                 y = ground[1] + ((slot?.[1] ?? ground[1]) - ground[1]) * fit,
                 z = ground[2] + ((slot?.[2] ?? ground[2]) - ground[2]) * fit;
-            dummy.position.set(lerp(j), lerp(j + 1), lerp(j + 2));
+            dummy.position.fromArray(b, j);
+            if (prev) dummy.position.lerp(v.fromArray(a, prev), 1 - t);
             const p = dummy.position,
                 hit = b[j + 10],
                 projected = p.y * ct - p.z * st;
@@ -202,18 +223,19 @@ export class View {
                 loZ = Math.min(p.z, loZ);
                 hiZ = Math.max(p.z, hiZ);
             }
-            color.set(palette[ground[3]]);
-            if (slot) color.lerp(colorTarget.set(palette[slot[3]]), fit);
-            if (this.desc.wild && b[1650 + i] && slot?.[3] < 6)
-                color.lerp(colorTarget.set(ORE_COLOR[b[1650 + i]]), 0.65);
-            if (b[j + 7] === 1) color.lerp(hot, 0.38 * (1 - fit) + 0.12);
-            if (hit > 0) {
-                this.fx.burst(p, hit);
-                color.lerp(warm, 0.8 * (hit / 0.19) ** 3);
+            const ore = ground[4] || 0;
+            color.set(ore ? ORE_COLOR[ore] : palette[ground[3]]);
+            if (!ore && this.desc.wild) color.lerp(dust, 0.15);
+            if (slot) {
+                colorTarget.set(palette[slot[3]]);
+                if (ore && slot[3] < 6) colorTarget.lerp(qColor.set(ORE_COLOR[ore]), 0.65);
+                color.lerp(colorTarget, fit);
             }
+            if (hit > 0) this.fx.burst(p, hit);
             if (!slot) color.lerp(dust, 0.14 + 0.51 * (1 - visibility));
             this.stones.setColorAt(visible, color);
-            dummy.quaternion.fromArray(a, j + 3).slerp(q.fromArray(b, j + 3), t);
+            dummy.quaternion.fromArray(b, j + 3);
+            if (prev) dummy.quaternion.slerp(q.fromArray(a, prev + 3), 1 - t);
             dummy.scale.set(x * size, y * size, z * size);
             dummy.updateMatrix();
             this.stones.setMatrixAt(visible++, dummy.matrix);
@@ -233,12 +255,10 @@ export class View {
         if (this.desc.wild) {
             this.terrain.ripple(b[META + 4], lerp(0), lerp(1));
             for (let k = INST; k < b[META + 8]; k += WIDTH) {
-                const same =
-                    a[k + 11] === b[k + 11] &&
-                    k < a[META + 8] &&
-                    Math.abs(a[k] - b[k]) + Math.abs(a[k + 2] - b[k + 2]) < 1;
-                if (same) dummy.position.set(lerp(k), lerp(k + 1), lerp(k + 2));
-                else dummy.position.fromArray(b, k);
+                const id = b[k + 11],
+                    prev = id < 0 ? (k < a[META + 8] && a[k + 11] === id ? k : 0) : this.history.previous(id, a, b, k);
+                dummy.position.fromArray(b, k);
+                if (prev) dummy.position.lerp(v.fromArray(a, prev), 1 - t);
                 const p = dummy.position;
                 const dist = Math.hypot(p.x - lerp(0), p.z - lerp(1));
                 if (
@@ -264,7 +284,7 @@ export class View {
                         color.lerp(colorTarget.set(0xffcc45), 0.55);
                 }
                 this.stones.setColorAt(visible, color);
-                if (same) dummy.quaternion.fromArray(a, k + 3).slerp(q.fromArray(b, k + 3), t);
+                if (prev) dummy.quaternion.fromArray(a, prev + 3).slerp(q.fromArray(b, k + 3), t);
                 else dummy.quaternion.fromArray(b, k + 3);
                 dummy.scale.fromArray(b, k + 7).multiplyScalar(fade);
                 dummy.updateMatrix();
@@ -320,7 +340,7 @@ export class View {
         this.lines.count = b[14];
         this.joints.visible = this.lines.visible = this.bones;
         if (!this.bones) return;
-        const start = HEADER + this.desc.stones.length * STRIDE;
+        const start = HEADER + (this.desc.wild ? CAP : this.desc.stones.length) * STRIDE;
         const pos = (i, out) => {
             const j = start + 3 * i;
             if (i >= a[13] || a[13] > b[13]) return out.fromArray(b, j);
