@@ -104,6 +104,12 @@ export class Hunt {
         if (!c) return this.say('공격할 생물의 부위를 누르세요');
         this.attack(this.w.player, c, slot, charge);
     }
+    static reach(r, charge) {
+        return [2.85, 3.25, 3.55, 2.95][r.form] + charge * 0.45 + (r.bonus || 0) * 0.35;
+    }
+    static startRange(reach) {
+        return reach + 0.45;
+    }
     attack(a, b, id, charge = 0) {
         const w = this.w,
             r = a.rig,
@@ -113,10 +119,13 @@ export class Hunt {
             return false;
         }
         const slot = b.stones.find((s) => s.slot.id === id && s.stage === 2)?.slot;
-        if (id >= 0 && !slot) return false;
+        if (id >= 0 && !slot) {
+            if (player) this.say('해당 부위가 떨어졌어요');
+            return false;
+        }
         const dir = new Vector3().subVectors(b.p, a.p).setY(0).normalize();
-        const reach = [2.85, 3.25, 3.55, 2.95][r.form] + charge * 0.45 + (r.bonus || 0) * 0.35;
-        if (distance(a, b) > reach + 0.45) {
+        const reach = Hunt.reach(r, charge);
+        if (distance(a, b) > Hunt.startRange(reach)) {
             if (player) this.say('사거리 밖 · 더 가까이 다가가세요');
             return false;
         }
@@ -347,6 +356,7 @@ export class Hunt {
         out[HUD + 6] = this.charge < 0 ? -1 : Math.min(1, (w.ticks - this.charge) / 90);
         out[HUD + 7] = p.action ? (p.action.hit ? 2 : 1) : 0;
         out[HUD + 8] = this.fallen;
+        out[HUD + 19] = Hunt.startRange(Hunt.reach(p.rig, 0));
         out[HUD + 18] = p.rig.flight ? p.rig.air : 0;
         out[HUD + 9] = p.rig.flight ? (p.rig.flight.dodge ? 2 : 1) : 0;
         out[HUD + 10] = p.rig.bonus || 0;

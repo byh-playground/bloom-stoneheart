@@ -41,6 +41,7 @@ class Client {
                 return;
             }
         }
+        if (this.latest) this.clear();
         this.id++;
         this.count = 0;
         this.shown = -1;
@@ -160,11 +161,7 @@ class Client {
             this.send('shown', { tick });
         }
         if (this.cursor && this.finger == null && this.pointer == null) {
-            const current = this.view.pick(this.latest, this.cursor.x, this.cursor.y);
-            if (!current || current.target !== this.view.aim?.target || current.zone !== this.view.aim?.zone) {
-                this.view.aim = null;
-                $('#target').hidden = true;
-            }
+            this.hover(this.cursor.x, this.cursor.y);
         }
         this.last = now;
         this.frames++;
@@ -194,6 +191,31 @@ class Client {
         this.keys.clear();
         this.move();
     };
+    hover(x, y) {
+        const aim = this.view.pick(this.latest, x, y),
+            tip = $('#target');
+        this.view.aim = aim;
+        if (!aim) {
+            if (!tip.hidden) tip.hidden = true;
+            return;
+        }
+        const text =
+            PARTS[aim.zone] +
+            ' · ' +
+            (aim.far
+                ? '접근하세요'
+                : aim.mood === 3
+                  ? '공격 예고'
+                  : aim.mood === 2
+                    ? '동료'
+                    : aim.mood === 1
+                      ? '적대'
+                      : '길게 눌러 강타');
+        if (tip.textContent !== text) tip.textContent = text;
+        if (tip.hidden) tip.hidden = false;
+        tip.style.left = Math.min(innerWidth - 219, Math.max(6, x - 48)) + 'px';
+        tip.style.top = Math.max(4, y - 51) + 'px';
+    }
     controls() {
         for (const event of ['pointerdown', 'keydown']) addEventListener(event, () => this.sound.unlock());
         $('#audio').onclick = () => {
@@ -253,10 +275,12 @@ class Client {
         c.onpointerdown = (e) => {
             if (e.button !== 0) return;
             c.focus({ preventScroll: true });
-            const aim = this.view.pick(this.latest, e.clientX, e.clientY);
+            const aim = this.view.pick(this.latest, e.clientX, e.clientY, e.pointerType === 'touch');
             if (aim && this.finger == null) {
                 this.finger = e.pointerId;
                 this.view.aim = aim;
+                this.cursor = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY };
+                $('#target').hidden = true;
                 this.send('start');
                 c.setPointerCapture(e.pointerId);
                 return;
@@ -273,27 +297,9 @@ class Client {
         };
         c.onpointermove = (e) => {
             if (e.pointerId !== this.pointer) {
+                if (this.finger != null || e.pointerType === 'touch') return;
                 this.cursor = { x: e.clientX, y: e.clientY };
-                const aim = this.view.pick(this.latest, e.clientX, e.clientY);
-                if (aim || this.finger == null) this.view.aim = aim;
-                const tip = $('#target');
-                tip.hidden = !aim;
-                if (aim) {
-                    tip.textContent =
-                        PARTS[aim.zone] +
-                        ' · ' +
-                        (aim.mood === 3
-                            ? '공격 예고'
-                            : aim.mood === 2
-                              ? '동료'
-                              : aim.mood === 1
-                                ? '적대'
-                                : aim.dist > 3.2
-                                  ? '접근하세요'
-                                  : '길게 눌러 강타');
-                    tip.style.left = Math.min(innerWidth - 219, Math.max(6, e.clientX - 48)) + 'px';
-                    tip.style.top = Math.max(4, e.clientY - 51) + 'px';
-                }
+                this.hover(e.clientX, e.clientY);
                 return;
             }
             const x = e.clientX - this.x,
@@ -305,6 +311,7 @@ class Client {
         c.onpointerup = (e) => {
             if (e.pointerId === this.finger) {
                 this.finger = null;
+                if (e.pointerType !== 'touch') this.cursor = { x: e.clientX, y: e.clientY };
                 this.send('attack', this.view.aim || {});
                 this.view.aim = null;
                 $('#target').hidden = true;
