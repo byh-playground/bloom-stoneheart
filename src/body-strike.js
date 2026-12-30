@@ -99,7 +99,8 @@ export class BodyStrike {
         a.aim = s.target;
         const age = w.t - s.start;
         s.age = age;
-        if (!s.heavy && a.form !== 3) a.wind = Math.max(0, 12 - age * 1.5);
+        if (!s.heavy && a.form !== 3)
+            a.wind = a.form === 2 && age > 0 ? Math.max(0, (8 - age) * 1.25) : Math.max(0, 12 - age * 1.5);
         s.active = false;
         if (s.heavy && a.form === 2) return BodyStrike.pounce(a, s, age);
         BodyStrike.drive(a, s, age);

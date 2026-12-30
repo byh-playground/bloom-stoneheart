@@ -8,10 +8,10 @@ import { Valley, heartPose, coreRadius, partSize } from '../../src/world.js';
 const U = 0.9473684210526315,
     D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z),
     move = (x, y) => ({ type: 'move', x, y });
-function make(two) {
+function make(two, projectileCombat) {
     const w = new Valley(79, { form: 2, gallery: true, reef: true }),
         a = w.p;
-    w.projectileCombat = true;
+    w.projectileCombat = projectileCombat;
     w.phase = 1;
     w.surface = true;
     w.rocks = [];
@@ -88,8 +88,8 @@ function make(two) {
             w.rock(1320 + Math.cos(j * 2.39996) * (22 + j * 4), 470 + Math.sin(j * 2.39996) * (22 + j * 4), 0);
     return { w, a };
 }
-function run(two, schedule, end) {
-    const { w, a } = make(two);
+function run(two, schedule, end, projectileCombat = true) {
+    const { w, a } = make(two, projectileCombat);
     let events = [],
         rows = [],
         depth = 0,
@@ -471,4 +471,30 @@ test('alternate earlier actual input retains strict anchor contact and exposes n
         }),
     );
     assert.ok(q.supportAudit.maxTrueSlide <= 1e-6);
+});
+
+test('body combat spider tracks both strafe directions, lifts before striking, then exits', () => {
+    const q = run(
+        true,
+        [
+            [13, move(0, -U)],
+            [43, move(0, U)],
+            [73, move(-U, 0)],
+            [113, move(0, 0)],
+        ],
+        140,
+        false,
+    );
+    const r = (t) => q.rows[t - 1];
+    const { side, err, aimDuration, actualAimTime, distanceByPhase } = strafeMetrics(q);
+    assert.ok(q.alive && q.depth <= 1e-6 && q.slide <= 1e-6);
+    assert.ok(q.supportAudit.sustainedTruePairs > 0 && q.supportAudit.maxTrueSlide <= 1e-6);
+    assert.ok(q.events.some((e) => e.type === 'strike' && e.who === 0));
+    assert.ok(!q.events.some((e) => e.type === 'shot' && e.who === 0));
+    assert.ok(r(43).y - r(13).y < -100 && r(73).y - r(43).y > 50);
+    assert.ok(r(113).x - r(73).x < -100 && r(140).aim === -1);
+    assert.ok(actualAimTime.every((t) => t >= 1.49));
+    assert.ok(distanceByPhase.every((d) => d >= 2 * coreRadius({ corePower: 0 })));
+    assert.ok(side.reduce((sum, x) => sum + x * DT, 0) / aimDuration > 0.7);
+    assert.ok(err.reduce((sum, x) => sum + x * DT, 0) / aimDuration < 0.5);
 });

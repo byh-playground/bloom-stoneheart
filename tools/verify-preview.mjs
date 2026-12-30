@@ -25,7 +25,7 @@ const baselineHashes = {
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
     'current/behavior-dry-motion.test.mjs': 'a32c2573e33fee2f93f428a322a640edcb88f40b16b58a163cc4b93f1fa4832b',
     'current/behavior-spider-strafe-current.test.mjs':
-        '411b1062fe796fb4a02c39d589657b55526be89e84dd40dc1e2b863b02cc2e25',
+        '40bbed1ab0fd7c51b0fe5f3307bbe895209937ac60e4562cb90ecb911ac6ea9a',
 };
 const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
 const currentAimName =
@@ -288,12 +288,12 @@ if (
     unexpected.push('Missing passing actual short biped vein tangent and collision contracts');
 if (passedFaultDepth.size !== faultDepthNames.size || [...faultDepthNames].some((name) => !passedFaultDepth.has(name)))
     unexpected.push('Missing passing true fault surface depth contracts');
-if (passedAim.size !== 4 || !passedAim.has(currentAimName))
+if (passedAim.size !== 5 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 161 ||
-    final.passed !== 159 ||
+    final.tests !== 162 ||
+    final.passed !== 160 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
