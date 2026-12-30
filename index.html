@@ -36,21 +36,28 @@ footer{bottom:max(14px,env(safe-area-inset-bottom))}.tools{gap:2px}.tools button
 }
 @media(max-height:520px){nav{top:50%;left:8px;transform:translateY(-50%);display:grid}#readout{left:auto;right:14px;bottom:12px;transform:none;display:block}footer{bottom:7px}.hint{display:none}.tools button{padding:8px}}
 @media(max-width:355px){nav svg,.stats span:nth-child(2),.tools svg{display:none}}
+nav,#readout,.hint{background:#f1f2efed;border-radius:14px;box-shadow:0 0 14px 5px #f1f2efed}
+header{background:linear-gradient(to bottom,#f1f2ef 10%,#f1f2ef00)}
+#readout{padding:4px;white-space:nowrap;width:max-content}
+#audio{pointer-events:auto;color:#394949;padding:5px}
+#audio svg{width:18px;height:18px}
+#audio[aria-pressed=false] .waves,#audio[aria-pressed=true] .mute{display:none}
+@media(max-width:440px){.stats{gap:5px}.hint{font-size:10px}}
 </style>
 <canvas aria-label="돌의 심장 물리 실험장"></canvas>
 <header><h1><svg viewBox="0 0 32 36"><path d="M15 0 1 8v15l14 12v-6L6 20V11l9-5zm2 0v6l9 5v9l-9 9v6l14-12V8Z"/><path fill="#ff762d" d="m16 10 6 5-6 10-6-10Z"/></svg>STONEHEART</h1>
-<div class="stats"><span><i class="dot"></i><b id="fps">–</b> FPS</span><span>SIM P95 <b id="ms">–</b> ms</span></div></header>
+<div class="stats"><span><i class="dot"></i><b id="fps">–</b> FPS</span><span>SIM P95 <b id="ms">–</b> ms</span><button id="audio" aria-pressed="true" aria-label="장착 효과음" title="장착 효과음"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button></div></header>
 <nav aria-label="골렘 형태">
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><path d="m13 4 3-2 3 2-1 4h-4zM9 11l7-1 7 1-4 8h-6zM7 12l-3 5 1 5m20-10 3 5-1 5M13 21l-3 4v4h-3m12-8 3 4v4h3"/></svg>이족</button>
 <button><svg viewBox="0 0 32 32"><path d="m5 12 6-2 8 1 5-3 5 4-1 4-6-1-4 4-9-1zM5 12 2 8m6 10-2 5 2 3m5-7-2 5m8-5 1 6 3 1m0-9 3 6"/></svg>사족</button>
 <button><svg viewBox="0 0 32 32"><path d="m11 15 5-5 5 5-2 6h-6zM12 13 9 7l-5 4m7 4-6-2-4 6m10-1-6 1-3 6m11-5-5 4v4m12-15 3-6 5 4m-7 4 6-2 4 6m-10-1 6 1 3 6m-11-5 5 4v4"/></svg>거미</button>
 <button><svg viewBox="0 0 32 32"><path d="m21 4 6 2 1 4-4 2-5-2-4 3 8 4 3 5-5 5H7l-4-3 13-1 3-2-9-4-2-5 5-6z"/></svg>뱀</button>
 </nav>
-<div id="readout"><span id="state">조립 중</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
+<div id="readout"><span id="state">주변 돌 찾기</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
 <footer><div class="tools">
-<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>재조립 <kbd>R</kbd></button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>분해 <kbd>R</kbd></button>
 <button id="hit"><svg viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></svg>충격 <kbd>F</kbd></button>
 <button id="ik" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="19" cy="16" r="3"/><path d="m7 14 3-5m4 0 3 4"/></svg>관절 <kbd>I</kbd></button>
-</div><p class="hint">WASD · 방향키 · 드래그로 이동</p></footer>
+</div><p class="hint">WASD · 방향키 · 드래그로 이동　|　원 안의 돌 자동 흡수</p></footer>
 <div id="pad" hidden><span></span></div><div id="status">심장을 깨우는 중…</div>
 <script>/*APP*/</script></html>

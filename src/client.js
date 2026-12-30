@@ -1,7 +1,9 @@
+import { Click } from './feedback.js';
 import { View } from './view.js';
 const $ = (s) => document.querySelector(s);
 const forms = [...document.querySelectorAll('nav button')];
 class Client {
+    sound = new Click();
     id = 0;
     keys = new Set();
     frames = 0;
@@ -21,6 +23,7 @@ class Client {
     }
     choose(form) {
         this.id++;
+        this.count = 0;
         this.prev = this.latest = null;
         forms.forEach((b, i) => b.setAttribute('aria-pressed', String(i === form)));
         this.send('form', { form });
@@ -38,7 +41,7 @@ class Client {
         this.latest = m.data;
         this.at = m.at;
         this.ms = m.cost;
-        const n = this.view.stones.count,
+        const n = this.view.desc.slots.length,
             count = m.data[3];
         const label =
             m.data[5] > 0.62
@@ -47,9 +50,11 @@ class Client {
                   ? '균형 회복'
                   : count === n
                     ? '조립 완료'
-                    : count
-                      ? '조립 중'
-                      : '심장';
+                    : m.data[9]
+                      ? '장착 중'
+                      : '주변 돌 찾기';
+        if (count > this.count) this.sound.lock(count);
+
         if (this.label !== label || this.count !== count || this.n !== n) {
             $('#state').textContent = this.label = label;
             $('#count').textContent = count + ' / ' + n;
@@ -92,6 +97,13 @@ class Client {
         this.move();
     };
     controls() {
+        for (const event of ['pointerdown', 'keydown']) addEventListener(event, () => this.sound.unlock());
+        $('#audio').onclick = () => {
+            const on = (this.sound.enabled = !this.sound.enabled);
+            $('#audio').setAttribute('aria-pressed', String(on));
+            if (on) this.sound.unlock();
+        };
+
         forms.forEach((b, i) => (b.onclick = () => this.choose(i)));
         $('#hit').onclick = () => this.send('hit');
         $('#reset').onclick = () => this.send('reset');
