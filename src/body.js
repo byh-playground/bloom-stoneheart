@@ -43,13 +43,13 @@ export class Body {
         return this.field.stones;
     }
     cycle = 0;
-    constructor(form = 0) {
+    constructor(form = 0, habitat) {
         this.rig = new Rig(form);
         this.world = new Q().setFromAxisAngle(up, this.rig.angle);
         this.build();
         this.order();
         this.seed = 8041;
-        this.field = new Field(this.slots, this.random);
+        this.field = new Field(this.slots, this.random, habitat);
     }
     random = () => {
         this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
@@ -223,7 +223,7 @@ export class Body {
         this.field.tick(this.rig, this.world);
     }
     get length() {
-        return HEADER + this.stones.length * STRIDE + this.rig.plan.mounts.length * 3 + this.rig.plan.maxLinks * 2;
+        return HEADER + this.field.capacity * STRIDE + this.rig.plan.mounts.length * 3 + this.rig.plan.maxLinks * 2;
     }
     write(out) {
         const { rig } = this;
@@ -265,11 +265,12 @@ export class Body {
             out[i + 10] = r.impact;
             i += STRIDE;
         }
+        i = HEADER + this.field.capacity * STRIDE;
         for (const n of rig.nodes) {
             n.p.toArray(out, i);
             i += 3;
         }
-        i = HEADER + this.stones.length * STRIDE + rig.plan.mounts.length * 3;
+        i = HEADER + this.field.capacity * STRIDE + rig.plan.mounts.length * 3;
         for (const c of rig.links) {
             out[i++] = c.a.id;
             out[i++] = c.b.id;

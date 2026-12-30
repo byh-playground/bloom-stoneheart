@@ -1,3 +1,6 @@
+import { Terrain } from './terrain.js';
+import { META, INST, WIDTH, MAX } from './island.js';
+const speciesTints = ['#946d46', '#468069', '#625299', '#983840'];
 import { Feedback } from './feedback.js';
 import { HEADER, STRIDE } from './field.js';
 import * as T from 'three';
@@ -34,7 +37,7 @@ function shadows() {
         fragmentShader:
             'varying vec2 point;varying float alpha;void main(){float a=max(0.,1.-dot(point,point));gl_FragColor=vec4(.12,.15,.16,alpha*a*a);}',
     });
-    return new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, 180);
+    return new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, MAX + 110);
 }
 export class View {
     scene = new T.Scene();
@@ -47,7 +50,7 @@ export class View {
         powerPreference: 'low-power',
     });
     shadow = shadows();
-    stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), 180);
+    stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), MAX + 110);
     joints = new T.InstancedMesh(
         new T.SphereGeometry(1, 8, 6),
         new T.MeshBasicMaterial({ color: 0xffffff, depthTest: false }),
@@ -78,7 +81,7 @@ export class View {
     slow = 0;
     fast = 0;
     constructor() {
-        this.renderer.setClearColor(0xf1f2ef);
+        this.renderer.setClearColor(0x68b4ba);
         this.heart.add(this.outline, this.spark);
         this.spark.position.set(0, 0.03, 0.73);
         const sky = new T.HemisphereLight(0xfffcf1, 0xc9d3df, 1.93),
@@ -104,7 +107,7 @@ export class View {
         this.slow = this.fast = 0;
         if (next === this.resolution) return;
         this.resolution = next;
-        this.size();
+        this.resizeNext = true;
     }
     size() {
         this.width = innerWidth;
@@ -117,6 +120,7 @@ export class View {
     }
     load(desc) {
         this.desc = desc;
+        if (desc.wild && !this.terrain) this.terrain = new Terrain(this.scene);
         this.stones.count = desc.stones.length;
         this.joints.count = 0;
         this.lines.count = 0;
@@ -126,6 +130,10 @@ export class View {
         this.stones.instanceColor.needsUpdate = true;
     }
     render(a, b, t, dt) {
+        if (this.resizeNext) {
+            this.size();
+            this.resizeNext = false;
+        }
         const { stones, form, slots, range } = this.desc;
         const lerp = (i) => a[i] + (b[i] - a[i]) * t;
         const angle = lerp(2),
@@ -136,15 +144,16 @@ export class View {
             hiZ = lerp(1) + range;
         const serpent = form === 3,
             compact = this.width < 700;
-        const tilt = serpent ? 0.64 : form === 2 ? 0.54 : 0.48,
+        const tilt = this.desc.wild ? 0.68 : serpent ? 0.64 : form === 2 ? 0.54 : 0.48,
             ct = Math.cos(tilt),
             st = Math.sin(tilt);
         let loY = 0.05 * ct - hiZ * st,
             hiY = 1.85 * ct - loZ * st;
+        const wildHeight = Math.max(10.6, Math.min(17, 8.4 / this.aspect)) / this.zoom;
         this.fx.begin(b, range, lerp);
         let shadowsCount = 0,
             visible = 0;
-        for (let i = 0; i < stones.length; i++) {
+        for (let i = 0; i < (this.desc.wild ? b[META] : stones.length); i++) {
             const j = HEADER + i * STRIDE,
                 slot = slots[b[j + 8]],
                 ground = stones[i],
@@ -195,6 +204,46 @@ export class View {
                 );
             }
         }
+        if (this.desc.wild) {
+            this.terrain.ripple(b[META + 4], lerp(0), lerp(1));
+            for (let k = INST; k < b[META + 8]; k += WIDTH) {
+                const same =
+                    a[k + 11] === b[k + 11] &&
+                    k < a[META + 8] &&
+                    Math.abs(a[k] - b[k]) + Math.abs(a[k + 2] - b[k + 2]) < 1;
+                if (same) dummy.position.set(lerp(k), lerp(k + 1), lerp(k + 2));
+                else dummy.position.fromArray(b, k);
+                const p = dummy.position;
+                const dist = Math.hypot(p.x - lerp(0), p.z - lerp(1));
+                if (
+                    dist > 14.9 ||
+                    Math.abs(p.x - lerp(0)) > wildHeight * this.aspect * 0.5 + 1 ||
+                    Math.abs((p.y - 1.15) * ct - (p.z - lerp(1)) * st) > wildHeight * 0.5 + 1
+                )
+                    continue;
+                const fade = 1 - T.MathUtils.smoothstep(dist, 12, 15);
+                const code = b[k + 10],
+                    index = code % 10;
+                color.set(palette[index]);
+                if (code >= 10 && index < 6) color.lerp(colorTarget.set(speciesTints[Math.floor(code / 10) - 1]), 0.49);
+                if (code < 6) color.lerp(dust, 0.15);
+                this.stones.setColorAt(visible, color);
+                if (same) dummy.quaternion.fromArray(a, k + 3).slerp(q.fromArray(b, k + 3), t);
+                else dummy.quaternion.fromArray(b, k + 3);
+                dummy.scale.fromArray(b, k + 7).multiplyScalar(fade);
+                dummy.updateMatrix();
+                this.stones.setMatrixAt(visible++, dummy.matrix);
+                if (p.y < 1.65) {
+                    const r = Math.max(b[k + 7], b[k + 8], b[k + 9]) * fade * 3.7;
+                    dummy.position.set(p.x + 0.1 * p.y, 0.002, p.z - 0.08 * p.y);
+                    dummy.rotation.set(-Math.PI / 2, 0, 0);
+                    dummy.scale.set(r, r, 1);
+                    dummy.updateMatrix();
+                    this.shadow.setMatrixAt(shadowsCount, dummy.matrix);
+                    this.shadow.setColorAt(shadowsCount++, color.setScalar(0.105 * (1 - p.y / 1.65) ** 2));
+                }
+            }
+        }
         this.stones.count = visible;
         this.shadow.count = shadowsCount;
         this.stones.instanceMatrix.needsUpdate = this.stones.instanceColor.needsUpdate = true;
@@ -218,13 +267,13 @@ export class View {
         const blend = this.span ? 1 - Math.exp(-dt * 0.007) : 1;
         this.span += (span - this.span) * (span > this.span ? Math.max(blend, 0.24) : blend);
         this.focus.lerp(v.set(fx, h, fz), blend);
-        const height = this.span / this.zoom,
+        const height = (this.desc.wild ? Math.max(10.6, Math.min(17, 8.4 / this.aspect)) : this.span) / this.zoom,
             width = height * this.aspect;
-        const shift = compact ? 0 : -Math.min(0.4, width * 0.054);
+        const shift = this.desc.wild ? 0 : compact ? 0 : -Math.min(0.4, width * 0.054);
         v.copy(this.focus);
         v.x += shift;
         v.y -= compact ? 0.08 : 0;
-        this.cam.position.set(v.x, v.y + Math.sin(tilt) * 16, v.z + Math.cos(tilt) * 16);
+        this.cam.position.set(v.x, v.y + Math.sin(tilt) * 35, v.z + Math.cos(tilt) * 35);
         this.cam.lookAt(v);
         Object.assign(this.cam, { top: height / 2, bottom: -height / 2, left: -width / 2, right: width / 2 });
         this.cam.updateProjectionMatrix();

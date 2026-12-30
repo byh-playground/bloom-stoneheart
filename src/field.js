@@ -132,8 +132,13 @@ export class Field {
     count = 0;
     heading = 0;
     beat = 0;
-    constructor(slots, random) {
+    get capacity() {
+        return this.habitat ? this.slots.length : this.stones.length;
+    }
+    constructor(slots, random, habitat) {
+        this.habitat = habitat;
         this.slots = slots;
+        if (habitat) return;
         // Separate inventory from anatomy. All four forms see the same ground.
         this.scatter(0, 0, 14, 1.52, random);
         for (const [radius, groups, size] of [
@@ -154,10 +159,28 @@ export class Field {
         }
     }
     release(random) {
-        for (const r of this.stones) if (r.slot) r.eject(random);
+        for (const r of this.stones)
+            if (r.slot) {
+                r.eject(random);
+                if (this.habitat) this.habitat.drop(r);
+            }
+        if (this.habitat) this.stones.length = 0;
         this.reserved = this.count = this.cooldown = this.beat = 0;
     }
     seek(rig) {
+        if (this.habitat) {
+            if (this.cooldown > 0) return;
+            const p = rig.origin,
+                s = this.habitat.nearest(p, 12);
+            this.heading = s ? Math.atan2(s.p.x - p.x, s.p.z - p.z) : this.habitat.guide(p);
+            if (s && p.distanceToSquared(s.p) - s.p.y * s.p.y <= RANGE * RANGE) {
+                this.habitat.take(s);
+                this.stones.push(s);
+                s.launch(this.slots[this.reserved++], rig);
+                this.cooldown = 0.092;
+            } else this.cooldown = 0.05;
+            return;
+        }
         const { x, z } = rig.origin;
         let best = Infinity,
             next = null;
