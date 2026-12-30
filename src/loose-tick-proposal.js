@@ -27,7 +27,7 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
         Valley,
         attractionRange,
         canAbsorbRock,
-        canRepair,
+        canReceiveStone,
         coreStage,
         d,
         heartPose,
@@ -45,7 +45,7 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
     collectMagneticProposals.call(this, {
         attractionBounds,
         canAbsorbRock,
-        canRepair,
+        canReceiveStone,
         coreStage,
         d,
         fitScope,
@@ -64,7 +64,7 @@ export function prepareLooseTick({ oldActors, oldGalleryPoses, oldParts, priorAn
         heartPose,
         coreStage,
         socket,
-        canRepair,
+        canReceiveStone,
     });
     coordinator.admit(reservations);
     integrateLooseProposals.call(this, {
@@ -153,7 +153,7 @@ function collectAttractionBounds(attractionRange) {
 function collectMagneticProposals({
     attractionBounds,
     canAbsorbRock,
-    canRepair,
+    canReceiveStone,
     coreStage,
     d,
     fitScope,
@@ -286,7 +286,7 @@ function collectMagneticProposals({
                     // No feasible local shell cell means there is no actual target to show.
                     if (!candidatePickup) continue;
                 }
-                if (articulatedGrowthZone(this, a, radius) && canRepair(a)) {
+                if (articulatedGrowthZone(this, a, radius) && canReceiveStone(a)) {
                     candidatePickup = receiving(a, r);
                     if (!candidatePickup) continue;
                 }
@@ -294,18 +294,13 @@ function collectMagneticProposals({
                     this.noticeSpaceDenied(a, r, null, candidatePickup);
                     continue;
                 }
-                if (e < reach && !canRepair(a)) {
-                    a.repairBlocked = 1;
-                    if (referenceTick(this.t - a.repairNotice) >= 18) {
-                        a.repairNotice = this.t;
-                        this.event('repairDenied', this.rockMotion.x[r.id], this.rockMotion.y[r.id], a.id, r.id);
-                    }
-                    continue;
-                }
-                if (e < reach && e < near) {
+                // A valid active pull wins. Distance and ID only break simultaneous starts.
+                const first = this.rockMotion.claim[r.id] === a.id;
+                if (e < reach && canReceiveStone(a) && (first || e < near || (e === near && a.id < to.id))) {
                     near = e;
                     to = a;
                     pickup = candidatePickup;
+                    if (first) break;
                 }
             }
             if (to && to.form === 3 && !this.rockMotion.special[r.id]) {

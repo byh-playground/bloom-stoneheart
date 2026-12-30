@@ -88,7 +88,7 @@ test('HUD writer compares live DOM values and never replaces unchanged text, sty
     assert.equal(f.count(), count + 2);
 });
 
-test('HUD view writes one final actual goal with persistent story and contextual repair, reset keeps original lifecycle', () => {
+test('HUD view writes one final actual goal with persistent story without a recharge prompt, reset keeps original lifecycle', () => {
     const f = fixture(),
         h = new HudView(f.lookup, f.document, ['a', 'b', 'c', 'd']);
     const oldAssets = globalThis.STONE_ASSETS,
@@ -127,9 +127,7 @@ test('HUD view writes one final actual goal with persistent story and contextual
             };
         h.update(w, null, { playing: true, started: true, lab: false });
         assert.match(f.lookup('goal').textContent, /산맥 골렘/);
-        assert.match(f.lookup('context-goal').textContent, /수복/);
-        assert.equal(f.lookup('repair').dataset.state, 'blocked');
-        assert.equal(f.lookup('repair-value').textContent, '0');
+        assert.doesNotMatch(f.lookup('context-goal').textContent, /수복|충전/);
         const writes = f.count();
         h.update(w, null, { playing: true, started: true, lab: false });
         assert.equal(f.count(), writes);

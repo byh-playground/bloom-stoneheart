@@ -67,7 +67,6 @@ function prefixRow(record) {
         id,
         serial,
         generation,
-        cost: record.repairBefore - record.repairAfter,
         revisionDelta: record.target.wrap ? 2 : 1,
         ...(record.logical ? { logical: Object.freeze({ ...record.logical }) } : {}),
     });
@@ -78,7 +77,6 @@ function nextFuture(a, records, record) {
         revision: ownerTopologyRevision(a),
         count: a.ids.length,
         slot: record.row.slot,
-        requiredRepair: records[0].repairBefore - record.repairAfter,
         ...(record.logical ? { logical: Object.freeze({ ...record.logical }) } : {}),
     });
 }
@@ -87,13 +85,13 @@ function continuingOrder(leader, q) {
     return sameSerial(leader.r, f?.prefix[0]) ? f.slot : Infinity;
 }
 
-// Deterministic greedy prefix, bounded only by actual repair and physically
+// Deterministic greedy prefix, bounded only by physically
 // distinct admissible receiver placements. No alternate subset search.
-function eligible(w, a, canRepair) {
+function eligible(w, a, canReceiveStone) {
     return (
         w.growthPreviewAllowed(a) &&
         a.life &&
-        canRepair(a) &&
+        canReceiveStone(a) &&
         a.grounded &&
         !a.faultMotion &&
         !a.air &&
@@ -107,24 +105,22 @@ function eligible(w, a, canRepair) {
 }
 function prefixValid(w, a, f, paidCount) {
     const m = w.rockMotion;
-    let required = f.requiredRepair;
     for (let i = 0; i < f.prefix.length; i++) {
         const q = f.prefix[i],
             r = w.rocks[q.id];
         if (!sameSerial(r, q) || m.spent[q.id] || m.shot[q.id]) return false;
         if (i < paidCount) {
             if (a.ids[f.count + i] !== q.id || m.owner[q.id] !== a.id || m.slot[q.id] !== f.count + i) return false;
-            required -= q.cost;
         } else if (m.owner[q.id] >= 0 || m.claim[q.id] !== a.id) return false;
     }
-    return a.repair >= required;
+    return true;
 }
 
 // Only the actual already-paid prefix can make a future slot a current
 // receiving socket. Intermediate progress cannot authorize a terminal hit.
-function futureReceiverStatus(w, a, r, state, pickup, socket, canRepair) {
+function futureReceiverStatus(w, a, r, state, pickup, socket, canReceiveStone) {
     const f = state.future;
-    if (!f || !eligible(w, a, canRepair)) return 'invalid';
+    if (!f || !eligible(w, a, canReceiveStone)) return 'invalid';
     const paid = a.ids.length - f.count,
         revision = ownerTopologyRevision(a);
     if (
@@ -213,7 +209,7 @@ export class AbsorptionReservationCoordinator {
     }
 
     contactStatus(motion) {
-        const { socket, canRepair } = this.#context;
+        const { socket, canReceiveStone } = this.#context;
         return futureReceiverStatus(
             this.#world,
             motion.to,
@@ -221,7 +217,7 @@ export class AbsorptionReservationCoordinator {
             motion.magnetic,
             motion.pickup,
             socket,
-            canRepair,
+            canReceiveStone,
         );
     }
 
@@ -373,7 +369,7 @@ export class AbsorptionReservationCoordinator {
     }
     #finishOne(motion) {
         const w = this.#world,
-            { socket, canRepair } = this.#context;
+            { socket, canReceiveStone } = this.#context;
         const { r, to, magnetic, pickup } = motion,
             m = w.rockMotion;
         if (!pending(w, motion)) return;
@@ -381,7 +377,7 @@ export class AbsorptionReservationCoordinator {
             this.#release(r, to, magnetic, pickup, 'future-prefix-invalid');
             return;
         }
-        const status = futureReceiverStatus(w, to, r, magnetic, pickup, socket, canRepair);
+        const status = futureReceiverStatus(w, to, r, magnetic, pickup, socket, canReceiveStone);
         if (status === 'waiting') {
             const window = magnetic.reservation.window;
             if (
@@ -401,7 +397,7 @@ export class AbsorptionReservationCoordinator {
     // One actual prefix payment may shift retained contact centers. Rebase the
     // remaining ordered reservation plan ONCE against that actual committed state.
     // Any first infeasible prefix cancels everything depending on it. No teleport,
-    // no terminal authorization and no repair debit occurs in this function.
+    // no terminal authorization occurs in this function.
     #revalidate(a, motions) {
         const w = this.#world,
             plan = w.createGrowthReservationPlan(a),
@@ -421,9 +417,9 @@ export class AbsorptionReservationCoordinator {
 
     #revalidateStage(a, m, plan, records) {
         const w = this.#world,
-            { socket, canRepair } = this.#context,
+            { socket, canReceiveStone } = this.#context,
             { r, magnetic, pickup } = m;
-        const status = futureReceiverStatus(w, a, r, magnetic, pickup, socket, canRepair);
+        const status = futureReceiverStatus(w, a, r, magnetic, pickup, socket, canReceiveStone);
         const expectedSlot = a.ids.length + records.length;
         if (
             w.rockMotion.claim[r.id] !== a.id ||
@@ -445,7 +441,7 @@ export class AbsorptionReservationCoordinator {
 
     finish(motions) {
         const w = this.#world,
-            { socket, canRepair } = this.#context;
+            { socket, canReceiveStone } = this.#context;
         const groups = new Map();
         for (const m of motions)
             if (m.magnetic?.future && pending(w, m)) {
@@ -458,7 +454,8 @@ export class AbsorptionReservationCoordinator {
             const a = list[0].to;
             if (
                 list.some(
-                    (m) => futureReceiverStatus(w, a, m.r, m.magnetic, m.pickup, socket, canRepair) === 'progress',
+                    (m) =>
+                        futureReceiverStatus(w, a, m.r, m.magnetic, m.pickup, socket, canReceiveStone) === 'progress',
                 )
             )
                 this.#revalidate(a, list);

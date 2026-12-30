@@ -6,11 +6,11 @@ import { packGroundedMinerals } from './loose-contact.js';
 // Authoritative final physical constraints and reservation progress measured
 // after all real contact corrections, never from a rendered transform.
 export function finishLooseTick({ motions, coordinator }, api) {
-    const { canRepair } = api;
+    const { canReceiveStone } = api;
     for (const m of motions) {
         const r = m.r;
         if (this.rockMotion.owner[r.id] >= 0) continue;
-        releaseInvalidReceiver.call(this, m, canRepair);
+        releaseInvalidReceiver.call(this, m, canReceiveStone);
         finishGroundVelocity.call(this, m);
         constrainFinalRock.call(this, r);
     }
@@ -24,13 +24,13 @@ export function finishLooseTick({ motions, coordinator }, api) {
     }
 }
 
-function releaseInvalidReceiver(m, canRepair) {
+function releaseInvalidReceiver(m, canReceiveStone) {
     const r = m.r;
     if (
         m.magnetic &&
         !m.magnetic.future &&
         (!m.to.life ||
-            !canRepair(m.to) ||
+            !canReceiveStone(m.to) ||
             this.rockMotion.claim[r.id] !== m.to.id ||
             m.magnetic.key !== receiverIdentity(m.to, m.pickup, r, this.rockMotion))
     ) {

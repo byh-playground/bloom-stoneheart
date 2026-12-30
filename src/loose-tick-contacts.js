@@ -14,7 +14,7 @@ export function resolveLooseTickContacts(
     { oldActors, oldCenters, oldGalleryPoses, oldParts, tickPoses },
     api,
 ) {
-    const { actorWaterState, arcTOI, canRepair, contactRadius, d, heartPose, partSize, radius, socket } = api;
+    const { actorWaterState, arcTOI, canReceiveStone, contactRadius, d, heartPose, partSize, radius, socket } = api;
     const newPart = tickPoses.attach;
     const { lerp, shapeA, shapeB, swept, shapeFor } = createContactTrajectory.call(this, {
         oldActors,
@@ -28,7 +28,7 @@ export function resolveLooseTickContacts(
     const spent = new Set(),
         snakeAttached = new Set();
     const discovery = {
-        canRepair,
+        canReceiveStone,
         coordinator,
         contactRadius,
         d,

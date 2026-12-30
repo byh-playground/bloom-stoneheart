@@ -2,7 +2,7 @@ import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 // Pure steering: requested poses/footwork only. The simulation still owns traction,
 // collision, resources, release sockets, damage and contact resolution.
 export function combatIntent(a, b, clear, reach) {
-    if (!b || a.air || a.recover || a.evade || a.roll || a.repair < 2 || a.ids.length < 4) return null;
+    if (!b || a.air || a.recover || a.evade || a.roll || a.ids.length < 4) return null;
     const dx = b.x - a.x,
         dy = b.y - a.y,
         dist = DetMath.hypot(dx, dy);
@@ -56,7 +56,6 @@ export function ironOreLane(a, b, veins, clear, reach, targetRadius) {
         a.recover ||
         a.evade ||
         a.hit ||
-        a.repair < 2 ||
         a.ids.length < 4 ||
         b.air ||
         b.ids.length < 6

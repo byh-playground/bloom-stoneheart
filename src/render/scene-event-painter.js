@@ -13,7 +13,7 @@ export function paintEvent(
         materialContact(e, sceneMs, S, zoom, { ring, ell, stroke, poly, vis }, floorAt);
         return;
     }
-    if (e.type === 'spaceDenied' || e.type === 'repairDenied') return paintDenied(e, age, { f, S, zoom, ring });
+    if (e.type === 'spaceDenied') return paintDenied(e, age, { f, S, zoom, ring });
     if (e.type === 'land') paintLandRing(e, age, { f, S, zoom, ring, sacrificeVfx });
     if (e.type === 'shot') return;
     if (e.type === 'chip' || e.type === 'shatter') return paintChip(e, { events, S, vis, ageMs, zoom, stroke });
@@ -67,17 +67,7 @@ function paintDenied(e, age, { f, S, zoom, ring }) {
         const r = f.rocks[e.what];
         if (!r || r.owner >= 0 || r.spent || (e.serial != null && r.serial !== e.serial)) return;
         const [rx, ry] = S(r.x, r.y, r.z);
-        // An eligible shard stays physically on the ground. A brief
-        // cool outward ripple is distinct from orange repair depletion.
         ring(rx, ry, (5 + age * 0.9) * zoom, [0.67, 0.89, 0.86], 0.5 * (1 - age / 11));
-        return;
-    }
-    if (e.type === 'repairDenied') {
-        if (e.who !== 0 || age > 10) return;
-        const r = f.rocks[e.what];
-        if (!r || r.owner >= 0) return;
-        const [rx, ry] = S(r.x, r.y, r.z);
-        ring(rx, ry, 10 * zoom, [0.97, 0.58, 0.33], 0.6 * (1 - age / 11));
         return;
     }
 }

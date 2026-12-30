@@ -259,7 +259,6 @@ export function planDryPrimaryAppend(w, a, rock, hit, pickup, view = null) {
         serial: rock.serial,
         generation: rock.generation,
         ids: idSlice(a.ids),
-        repair: a.repair,
         k: s.k,
         L: s.L,
         root: s.root,
@@ -277,7 +276,6 @@ export function validDryAppendPlan(w, a, rock, plan, pickup) {
         plan.id !== rock.id ||
         plan.serial !== rock.serial ||
         plan.generation !== rock.generation ||
-        plan.repair !== a.repair ||
         plan.ids.length !== a.ids.length ||
         !plan.ids.every((id, i) => id === a.ids[i])
     )

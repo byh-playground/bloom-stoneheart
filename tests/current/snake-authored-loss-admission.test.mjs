@@ -143,7 +143,7 @@ test('actual authored snake damage preserves retained radii and recovers twelve 
         }
         if (w.t > 684)
             for (const e of w.events.filter((e) => e.type === 'attach' && e.who === 4)) {
-                assert.equal(e.repairBefore - e.repairAfter, 1);
+                assert.equal(e.seated, true);
                 assert.equal(m.owner[e.what], 4);
                 paid.push([e.tick, e.serial]);
             }

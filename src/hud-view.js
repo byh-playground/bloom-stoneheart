@@ -61,7 +61,6 @@ export class HudView {
             hudDom.hidden('lab-form', false);
             hudDom.text('lab-form', this.formNames[p.form || 0]);
         }
-        this.repairMeter(p);
         const upgradeReady = this.growthMeter(p);
         this.controls(p, upgradeReady);
         if (!w.phase) {
@@ -70,28 +69,6 @@ export class HudView {
         }
         this.banner(w, p, playing);
         this.goal(w, p, rebuild, upgradeReady);
-    }
-    repairMeter(p) {
-        const $ = this.lookup,
-            hudDom = this.dom;
-        const repair = $('repair'),
-            value = p.repair,
-            max = p.repairMax;
-        hudDom.hidden('repair', !(Number.isFinite(value) && max > 0));
-        if (!repair.hidden) {
-            const ratio = Math.max(0, Math.min(1, value / max));
-            hudDom.toggle('repair', 'charging', p.repairGain > 0);
-            hudDom.data(
-                'repair',
-                'state',
-                p.repairBlocked ? 'blocked' : value < 1 ? 'empty' : !p.canRepair ? 'paused' : 'ready',
-            );
-            hudDom.attr('repair', 'aria-valuemax', String(max));
-            hudDom.attr('repair', 'aria-valuenow', String(Math.round(value * 10) / 10));
-            hudDom.style('repair-track', '--repair-max', String(max));
-            hudDom.style('repair-fill', 'transform', 'scaleX(' + ratio + ')');
-            hudDom.text('repair-value', Math.floor(value + 1e-5));
-        }
     }
     growthMeter(p) {
         const $ = this.lookup,
@@ -191,7 +168,7 @@ export class HudView {
         let storyText = null,
             goalText = prior;
         if (!w.surface) {
-            goalText = p.x < 360 ? '흩어진 돌을 모으기' : '갱도 밖으로  ›';
+            goalText = p.x < 360 ? '돌에 가까이 가면 자동 흡수' : '갱도 밖으로  ›';
         } else if (w.giantFelled) {
             goalText = '거인의 들판 · 자유 탐험';
         } else if (targetPt) {
@@ -211,15 +188,6 @@ export class HudView {
               ? '➶ 도약 · ' + mineralName[p.coreStage + 1] + ' 해금'
               : '➶ 도약해 심장 성장';
     }
-    needsRepairHint(w, p, mining, upgradeReady) {
-        return (
-            (!upgradeReady || mining) &&
-            (p.repairBlocked || (!p.n && !w.surface) || mining) &&
-            p.repair < 1 &&
-            p.repairGain <= 0 &&
-            p.life
-        );
-    }
     goal(w, p, rebuild, upgradeReady) {
         const $ = this.lookup,
             hudDom = this.dom;
@@ -231,8 +199,7 @@ export class HudView {
         let goalText = base.goalText;
         if (upgradeReady && !p.air && p.life) goalText = this.growthHint(p);
         const mining = p.mineTarget >= 0 && (w.veins || []).find((v) => v.id === p.mineTarget && v.state === 1);
-        if (mining && p.life && !p.air && p.repair >= 1) goalText = '◆ ' + mineralName[mining.k] + ' 채굴';
-        if (this.needsRepairHint(w, p, mining, upgradeReady)) goalText = '↗ 움직여 수복력 충전';
+        if (mining && p.life && !p.air) goalText = '◆ ' + mineralName[mining.k] + ' 채굴';
         if (rebuild) {
             const glyph = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][
                 (Math.round(Math.atan2(rebuild.y - p.y, rebuild.x - p.x) / (Math.PI / 4)) + 8) % 8

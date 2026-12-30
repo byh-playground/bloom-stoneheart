@@ -253,97 +253,10 @@
                 transform: translateZ(0);
                 contain: layout style;
             }
-            #repair-fill,
             #growth-fill,
             #growth-preview {
                 will-change: transform;
             }
-            #repair {
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                width: max-content;
-                max-width: calc(100vw - 84px);
-                margin-top: 7px;
-                color: #90e7dd;
-                font-size: 11px;
-                line-height: 1.2;
-                white-space: nowrap;
-                font-variant-numeric: tabular-nums;
-            }
-            #repair svg {
-                width: 14px;
-                height: 14px;
-                flex: none;
-                filter: drop-shadow(0 1px 1px #071915);
-            }
-            #repair-track {
-                height: 8px;
-                width: clamp(68px, 24vw, 132px);
-                position: relative;
-                display: block;
-                overflow: hidden;
-                border: 1px solid #85c6b7a6;
-                border-radius: 3px;
-                background: #142822d9;
-                box-shadow: 0 1px 2px #10191a;
-            }
-            #repair-fill {
-                display: block;
-                width: 100%;
-                height: 100%;
-                transform: scaleX(1);
-                transform-origin: left center;
-                background: linear-gradient(90deg, #4ea69e, #9be8d6);
-                transition: transform 80ms linear;
-            }
-            #repair-track:after {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background: repeating-linear-gradient(
-                    90deg,
-                    transparent 0,
-                    transparent calc(100% / var(--repair-max) - 1px),
-                    #142d2d8a calc(100% / var(--repair-max) - 1px),
-                    #142d2d8a calc(100% / var(--repair-max))
-                );
-                pointer-events: none;
-            }
-            #repair-value {
-                min-width: 2ch;
-                text-align: right;
-                color: #b8f6e9;
-            }
-            :is(#repair[data-state='empty'], #repair[data-state='blocked']) {
-                color: #f6be91;
-            }
-            :is(#repair[data-state='empty'], #repair[data-state='blocked']) #repair-value {
-                color: #f6be91;
-            }
-            :is(#repair[data-state='empty'], #repair[data-state='blocked']) #repair-track {
-                border-color: #eb956ca8;
-            }
-            :is(#repair[data-state='empty'], #repair[data-state='blocked']) #repair-fill {
-                background: #df895b;
-            }
-            #repair[data-state='paused'] #repair-track {
-                opacity: 0.65;
-            }
-            #repair.charging #repair-track {
-                box-shadow:
-                    0 0 6px #4af2c24f,
-                    0 1px 2px #10191a;
-            }
-            #repair.charging svg {
-                filter: drop-shadow(0 0 3px #63f5cb9c);
-            }
-            @media (prefers-reduced-motion: reduce) {
-                #repair-fill {
-                    transition: none;
-                }
-            }
-
             #growth {
                 display: flex;
                 align-items: center;
@@ -460,21 +373,6 @@
             <canvas id="game" tabindex="0" aria-label="돌의 심장 거인의 유산"></canvas>
             <div id="hud" hidden>
                 <b id="region"></b><b id="lab-form" hidden></b><span id="stones">◆ <span id="count">0</span></span>
-                <div id="repair" role="meter" aria-label="수복력" aria-valuemin="0">
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.3"
-                        stroke-linejoin="round"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M7 4 3 11l4 7 5 2 5-2 4-7-4-7-5-2z" />
-                        <path d="M8 11h8m-4-4v8" /></svg
-                    ><span>수복력</span><span id="repair-track"><i id="repair-fill"></i></span
-                    ><b id="repair-value" style="font-size: 11px">0</b>
-                </div>
                 <div id="growth" role="meter" aria-label="심장 성장" aria-valuemin="0">
                     <svg
                         viewBox="0 0 24 24"

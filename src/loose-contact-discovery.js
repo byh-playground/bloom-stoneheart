@@ -93,9 +93,14 @@ function discoverProjectileTerrain(m, lo, { d, swept }, offer) {
     if (end.z <= ground && start.z > ground) offer(-1, (start.z - ground) / (start.z - end.z), m, null);
 }
 function discoverAttachment(m, lo, context, offer) {
-    const { canRepair, snakeAttached, coordinator } = context,
+    const { canReceiveStone, snakeAttached, coordinator } = context,
         { to, r } = m;
-    if (!to || !canRepair(to) || this.rockMotion.claim[r.id] !== to.id || (to.form === 3 && snakeAttached.has(to.id)))
+    if (
+        !to ||
+        !canReceiveStone(to) ||
+        this.rockMotion.claim[r.id] !== to.id ||
+        (to.form === 3 && snakeAttached.has(to.id))
+    )
         return;
     const future = m.magnetic?.future;
     if (future) {

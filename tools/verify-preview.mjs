@@ -30,7 +30,7 @@ const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
 const currentAimName =
     'actual spider has meaningful aimed movement in both commanded lateral directions before targets leave range';
 const currentAttachmentFile = 'current/attachment-batch-lifecycle.test.mjs';
-const currentAttachmentHash = 'ab91ac60de2dcc20e342042dfef2e49c473c25f326b75ad2cc4b7ff3a77307e6';
+const currentAttachmentHash = '8a24a888d2fb3642ee6d7c411af048423422a214d65bf117e92d45f035f52df4';
 const ordinaryHandoffFile = 'current/ordinary-snake-flat-handoff.test.mjs';
 const ordinaryHandoffHash = 'b4667064421770dc6419cc28da912f2f55977f76ed1799dbcbcd58a43f802214';
 const ordinaryHandoffNames = new Set([
@@ -60,9 +60,9 @@ const faultDepthNames = new Set([
     'GPU cutaway mask bounds are only the occluded sphere feather union, not a vertical corridor',
 ]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
-const currentSnakeLossHash = '4c683a8ba159d05011d449c9e710925a356a04a2f8d1536a7eaa46dc5cee9b6b';
+const currentSnakeLossHash = '0a91f185cf580dd351df5271fc3dcef4c6ce0f355245b2972ebc12f4b7b424ed';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
-const currentGrowthHash = 'c4e534094c6cd6978396e7635998c43dc7f880fe9a070b9bc4bf412fda344252';
+const currentGrowthHash = '99c3552cd606ec12768db355239055945c25c6e9263fde2dee6daa890414dbd8';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
 const tubeCriticalNames = new Set([
     'native tunnel chord checks finite mouth, width kink and real world walls',
@@ -272,7 +272,7 @@ if ([...criticalNames].some((name) => !passedCritical.has(name)))
 if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
     unexpected.push('Missing passing actual finite tube boundary regression');
 if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
-if (passedGrowth.size !== 8) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
+if (passedGrowth.size !== 9) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
 if (passedSnakeLoss.size !== 3)
     unexpected.push('Missing passing actual authored snake loss admission and recovery contracts');
 if (
@@ -291,8 +291,8 @@ if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 149 ||
-    final.passed !== 147 ||
+    final.tests !== 150 ||
+    final.passed !== 148 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
