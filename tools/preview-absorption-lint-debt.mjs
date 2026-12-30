@@ -1,3 +1,4 @@
+import { verifyFirstPull } from './preview-first-pull.mjs';
 import { ESLint } from 'eslint';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -86,6 +87,7 @@ export async function makeReviewedAbsorptionReceipt(afterRevision = null) {
     return { base: BASE, reviewedAnchorChanges: REVIEWED_ANCHORS, files };
 }
 export async function verifyReviewedAbsorptionDebt(base, files) {
+    files = await verifyFirstPull(base, files);
     if (
         base !== BASE ||
         !LEGACY.every((p) => files.includes(p)) ||

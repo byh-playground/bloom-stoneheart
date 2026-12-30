@@ -60,7 +60,7 @@ const faultDepthNames = new Set([
     'GPU cutaway mask bounds are only the occluded sphere feather union, not a vertical corridor',
 ]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
-const currentSnakeLossHash = '0a91f185cf580dd351df5271fc3dcef4c6ce0f355245b2972ebc12f4b7b424ed';
+const currentSnakeLossHash = '9c61e061a008f4734d6e7c27c180c0af31dc9d780a6020a23b15f4d1269e705f';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
 const currentGrowthHash = '99c3552cd606ec12768db355239055945c25c6e9263fde2dee6daa890414dbd8';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
@@ -273,7 +273,7 @@ if ([...tubeCriticalNames].some((name) => !passedTube.has(name)))
     unexpected.push('Missing passing actual finite tube boundary regression');
 if (passedAttachment.size !== 7) unexpected.push('Missing passing current real attachment lifecycle contracts');
 if (passedGrowth.size !== 9) unexpected.push('Missing passing actual distinct batch geometry/lease contracts');
-if (passedSnakeLoss.size !== 3)
+if (passedSnakeLoss.size !== 4)
     unexpected.push('Missing passing actual authored snake loss admission and recovery contracts');
 if (
     passedOrdinaryHandoff.size !== ordinaryHandoffNames.size ||
@@ -291,8 +291,8 @@ if (passedAim.size !== 4 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 150 ||
-    final.passed !== 148 ||
+    final.tests !== 151 ||
+    final.passed !== 149 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
