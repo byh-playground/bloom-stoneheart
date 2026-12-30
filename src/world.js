@@ -3,7 +3,6 @@ import { CAP, DENSITY } from './island.js';
 import { Body } from './body.js';
 import { Mineral } from './field.js';
 import { RADIUS, LIMIT, ACTIVE, META, MAP, INST, WIDTH, MAX, region } from './island.js';
-import { H } from './rig.js';
 import { Vector3 } from 'three';
 const delta = new Vector3();
 const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -12,8 +11,7 @@ class Creature extends Body {
     kick = new Vector3();
     freeze = 0;
     bond = 0;
-    share = 0;
-    nextGift = 0;
+    trust = 0;
     wounds = {};
     interrupt() {
         this.action = this.rig.strike = null;
@@ -75,7 +73,6 @@ class Creature extends Body {
         super.tick();
     }
 
-    scared = 0;
     life = 0;
     hunt = 0;
     constructor(form, land, id, x, z) {
@@ -175,9 +172,6 @@ export class World {
     ticks = 0;
     births = 0;
     deaths = 0;
-    pulse = 0;
-    notice = 0;
-    until = 0;
     visited = 1;
     constructor(form = 0) {
         this.player = this.spawn(form, 0, 0);
@@ -227,24 +221,23 @@ export class World {
     change(form) {
         const old = this.player;
         if (old.rig.form === form) return;
-        if (old.action || old.rig.stun || this.hunt.held) {
+        if (old.rig.flight || old.action || old.rig.stun || this.hunt.held) {
             this.hunt.say('자세를 회복한 뒤 전환하세요');
             return;
         }
         if (this.hunt.study[form] < 100) {
-            this.hunt.say('구조 미습득 · 가까이 관찰하거나 공명하세요');
+            this.hunt.say('구조 미습득 · 가까이서 관찰하세요');
             return;
         }
         this.hunt.cancel();
         this.hunt.held = null;
-        this.hunt.abortSwap();
-        this.hunt.tuning = false;
         const owned = old.stones.slice(0, old.count);
 
         old.release();
         this.player = new Creature(form, this, old.id, old.p.x, old.p.z);
         this.creatures[0] = this.player;
         for (const c of this.near) if (c.action?.b === old) c.action.b = this.player;
+        this.player.rig.input.copy(old.rig.input);
         this.player.active = true;
         this.player.expand(this.hunt.xp);
         const next = this.player;
@@ -312,53 +305,28 @@ export class World {
     drop(s) {
         this.flying.add(s);
     }
-    tell(code) {
-        this.notice = code;
-        this.until = this.ticks + 300;
-    }
-    reset() {
-        this.hunt.cancel();
-        this.hunt.held = null;
-        this.hunt.abortSwap();
-        this.player.release();
-        this.tell(1);
-    }
-    hit() {
-        if (this.pulse > 0) return;
-        this.pulse = 3;
-        let scared = 0;
-        for (const c of this.creatures)
-            if (c !== this.player && c.bond < 2 && sq(this.player.p, c.p) < 25) {
-                c.scared = 3.5;
-                c.interrupt();
-                c.kick.subVectors(c.p, this.player.p).setY(0).setLength(16);
-                c.rig.impulse();
-                scared++;
-            }
-        this.tell(scared ? 2 : 3);
-    }
-    split(c = this.player) {
-        if (c.action || c.freeze > 0 || (c === this.player && this.hunt.held)) {
-            if (c === this.player) this.hunt.say('동작이 끝난 뒤 분열하세요');
+    split(c) {
+        if (
+            !c ||
+            c === this.player ||
+            c.action ||
+            c.freeze > 0 ||
+            this.hunt.held === c ||
+            c.count !== c.slots.length ||
+            this.creatures.length >= LIMIT
+        )
             return false;
-        }
-        if (c.count !== c.slots.length || this.creatures.length >= LIMIT) {
-            if (c === this.player) this.tell(this.creatures.length >= LIMIT ? 5 : 4);
-            return false;
-        }
         // Budding gives a new heart 14 real pieces from its parent.
         const child = this.spawn(c.rig.form, c.p.x, c.p.z);
         child.p.addScaledVector(delta.set(Math.cos(c.course), 0, Math.sin(c.course)), 2.2).clampLength(0, RADIUS);
         for (const s of c.detach(14)) child.seat(s);
         c.nextBud = c.life + 48;
         child.hunt = 18;
-        child.kin = c === this.player || !!c.kin;
+        child.kin = !!c.kin;
         if (child.kin) child.bond = 2;
         child.home.copy(child.p);
-        if (c === this.player) this.refresh();
 
         this.births++;
-        if (c === this.player) this.tell(6);
         return true;
     }
     refresh() {
@@ -388,7 +356,7 @@ export class World {
         for (const other of this.creatures) {
             if (other === c) continue;
             if (c.bond >= 2 && other.bond >= 2) continue;
-            if (other === this.player && c.bond >= 2) continue;
+            if (other === this.player && c.bond >= 1) continue;
             if (other === this.player && c.active && c.bond < 0 && c.count > 8 && sq(p, other.p) < 64) {
                 prey = other;
                 continue;
@@ -413,15 +381,14 @@ export class World {
         }
         let x, z;
         const food = c.field.cooldown < 0.3 && c.count < c.slots.length ? this.nearest(p, 10) : null;
-        if (c.bond >= 2) {
-            if (sq(c, this.player) > 12) friend = this.player;
-            if (threat && sq(this.player.p, threat.p) < 22) {
+        if (c.bond >= 1) {
+            if (sq(c.p, this.player.p) > 6) friend = this.player;
+            if (c.bond >= 2 && threat && sq(this.player.p, threat.p) < 22) {
                 prey = threat;
                 threat = null;
             }
         }
         if (prey === this.player && this.ticks < this.hunt.safeUntil) prey = null;
-        if (c.scared > 0) threat = this.player;
         if (threat) {
             x = p.x - threat.p.x;
             z = p.z - threat.p.z;
@@ -439,7 +406,7 @@ export class World {
                     c.hunt = 12;
                 }
             }
-        } else if (c.bond >= 2 && friend === this.player) {
+        } else if (c.bond >= 1 && friend === this.player) {
             x = friend.p.x - p.x;
             z = friend.p.z - p.z;
         } else if (food) {
@@ -463,7 +430,6 @@ export class World {
             repelZ -= p.z * 0.04;
         }
         c.rig.move(x / k + repelX, z / k + repelZ);
-        c.scared -= 0.25;
         c.hunt -= 0.25;
     }
     ecology() {
@@ -510,7 +476,6 @@ export class World {
     }
     tick() {
         this.ticks++;
-        this.pulse = Math.max(0, this.pulse - H);
         for (const s of this.flying) {
             s.fall();
             if (!s.flying) {
@@ -523,7 +488,6 @@ export class World {
         }
         this.hunt.grip();
         this.hunt.step(this.player);
-        this.hunt.swap();
         this.player.p.clampLength(0, RADIUS);
         const flag = 1 << region(this.player.p.x, this.player.p.z);
         if (!(this.visited & flag)) {
@@ -569,10 +533,9 @@ export class World {
                     order: c.slots.map((s) => s.id),
                     bond: c.bond,
                     kin: c.kin,
-                    gifted: c.gifted,
+                    trust: c.trust,
+                    rescued: c.rescued,
                     fought: c.fought,
-                    nextGift: c.nextGift,
-                    share: c.share,
                     wounds: c.wounds,
                 },
             ]),
@@ -617,7 +580,7 @@ export class World {
                     )
                         throw Error();
                     c.slots.splice(0, c.slots.length, ...extra.order.map((i) => c.catalog[i]));
-                    for (const k of ['bond', 'kin', 'gifted', 'fought', 'nextGift', 'share', 'wounds']) c[k] = extra[k];
+                    for (const k of ['bond', 'kin', 'trust', 'rescued', 'fought', 'wounds']) c[k] = extra[k];
                 }
                 c.life = age;
                 c.span = span;
@@ -656,8 +619,6 @@ export class World {
         out[META + 1] = this.creatures.length - 1;
         out[META + 2] = this.births;
         out[META + 3] = this.deaths;
-        out[META + 4] = this.pulse;
-        out[META + 5] = this.ticks < this.until ? this.notice : 0;
         out[META + 6] = this.visited;
         out[META + 7] = this.ticks;
         let j = MAP;
@@ -684,10 +645,6 @@ export class World {
             out[i + 15] = c?.freeze > 0 ? 4 : c?.action && !c.action.hit ? 3 : c?.bond >= 2 ? 2 : c?.bond < 0 ? 1 : 0;
             i += WIDTH;
         };
-        if (this.hunt.exchange) {
-            const rock = this.hunt.exchange.fresh;
-            put(rock, rock.scale, 7, rock.id);
-        }
         for (const c of this.near) {
             for (const s of c.stones)
                 put(

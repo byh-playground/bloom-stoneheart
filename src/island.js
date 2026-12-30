@@ -18,7 +18,6 @@ export function region(x, z) {
     return u < -13 || z > 27 ? 1 : u > 14 || z < -25 ? 2 : 0;
 }
 export const PARTS = ['몸통', '머리', '왼팔', '오른팔', '왼다리', '오른다리', '꼬리'];
-export const ORES = ['암석', '철광석', '부석'];
 export const DENSITY = [1, 1.85, 0.55];
 export const STRENGTH = [1, 1.45, 0.72];
 export const ORE_COLOR = ['#859399', '#ae5938', '#dbedf5'];

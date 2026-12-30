@@ -59,7 +59,7 @@ class Session {
                 this.body.hunt.grab(m.target);
                 break;
             case 'drop':
-                this.body.hunt.drop();
+                this.body.hunt.drop(m.toss, m.x, m.z);
                 break;
             case 'start':
                 this.body.hunt.start();
@@ -70,26 +70,12 @@ class Session {
             case 'attack':
                 this.body.hunt.release(m.target, m.slot);
                 break;
-            case 'gift':
-                this.body.hunt.resonate(m.target);
-                break;
-            case 'tune':
-                this.body.hunt.tune(m.zone, m.ore);
-                break;
-            case 'untune':
-                this.body.hunt.tuning = false;
+            case 'jump':
+            case 'dodge':
+                this.body.hunt.evade(m.type === 'dodge');
                 break;
             case 'free':
                 this.pool.push(m.data);
-                break;
-            case 'reset':
-                this.body.reset();
-                break;
-            case 'hit':
-                this.body.hit();
-                break;
-            case 'split':
-                if (this.body.split()) this.save();
                 break;
             case 'move':
                 this.body.rig.move(m.x, m.z);
