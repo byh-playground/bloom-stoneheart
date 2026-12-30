@@ -72,6 +72,7 @@ test('stale flat marker, nonfinite, foreign, lifted and forced native body fall 
 // replay of the former authority version.
 test('real projectile impact preserves authored snake parts through first automatic pickup', () => {
     const w = new Valley(79, { gallery: true, reef: true });
+    w.projectileCombat = true;
     const bytes = new Uint8Array(SIZE);
     const inputs = new Map([
         [193, { type: 'move', x: 0.9473684210526315, y: 0 }],
@@ -206,7 +207,7 @@ test('eight lost stones recover twelve physical contacts before two new attachme
     }
     assert.deepEqual(paid, [
         [173, 464],
-        [182, 544],
+        [182, 542],
     ]);
     assert.equal(a.ids.length, 19);
 });

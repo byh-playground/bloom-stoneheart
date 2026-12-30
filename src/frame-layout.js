@@ -30,6 +30,7 @@ export const AK = [
         'roll',
         'rollAngle',
         'rollCd',
+        'specialCd',
         'leapCd',
         'air',
         'hit',

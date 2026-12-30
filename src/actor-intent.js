@@ -148,7 +148,7 @@ function selectActorIntent(
                     (id, i) =>
                         !rockSpecial(this, this.rocks[id]) && (a.footIds ? !a.footIds.includes(id) : i >= footSlots(a)),
                 );
-                const intent = armed && combatIntent(a, enemy, clear, attackRange(a));
+                const intent = armed && combatIntent(a, enemy, clear, attackRange(a), this.projectileCombat);
                 if (intent) {
                     goal = intent;
                     if (intent.evade && canRoll(a, this)) {

@@ -1,7 +1,7 @@
 import { Valley } from './world.js';
 import { drainEvents } from './runtime-frame.js';
 
-const inputEdge = (c) => ['move', 'roll', 'leap'].includes(c.type);
+const inputEdge = (c) => ['move', 'roll', 'leap', 'special'].includes(c.type);
 const validForm = (form) => Number.isInteger(form) && form >= 0 && form <= 3;
 
 // Session controls own world identity, input admission and actual command

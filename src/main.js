@@ -15,7 +15,7 @@ export async function startGame() {
         can = $('game'),
         render = await renderer(can),
         diagnostic = new URLSearchParams(location.search).has('diagnostics'),
-        lab = globalThis.STONE_FORM_LAB === true,
+        lab = true,
         formNames = ['이족', '사족', '거미', '뱀'];
     const hudView = new HudView($, document, formNames),
         recoveryReadout = createRecoveryReadout();
@@ -118,7 +118,7 @@ export async function startGame() {
         }).observe({ type: 'longtask', buffered: true });
     }
     function go(c) {
-        if (diagnostic && ['move', 'roll', 'leap'].includes(c.type)) {
+        if (diagnostic && ['move', 'roll', 'leap', 'special'].includes(c.type)) {
             const ingressWall = performance.timeOrigin + performance.now(),
                 seq = ++inputSequence;
             inputIngress.push({
@@ -237,10 +237,10 @@ export async function startGame() {
                 }
                 action = 'leap';
             }
-            if (f?.phase === 1 && (action === 'roll' || action === 'leap')) go({ type: action });
+            if (f?.phase === 1 && ['roll', 'leap', 'special'].includes(action)) go({ type: action });
         },
     });
-    for (const k of ['roll', 'leap']) press($(k), () => input.pulse(k));
+    for (const k of ['roll', 'leap', 'special']) press($(k), () => input.pulse(k));
     addEventListener('blur', () => {
         if (playing && !dead) pause();
     });

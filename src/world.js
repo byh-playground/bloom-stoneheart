@@ -1,3 +1,4 @@
+import { BodyStrike, strikePose, captureBeforeStrike } from './body-strike.js';
 import { AttachmentAuthority } from './attachment-authority.js';
 import { stageSnakeWrap, stageDrySnakeAppend } from './snake-attachment-topology.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
@@ -931,6 +932,7 @@ export function sortedContacts(plans) {
     return plans.sort((a, b) => a.t - b.t || a.kind - b.kind || a.rock - b.rock || a.actor - b.actor);
 }
 export class Valley {
+    projectileCombat = false;
     #attachmentAuthority = new AttachmentAuthority(this, ATTACHMENT_AUTHORITY_API);
     #configureForm(form) {
         this.requestedForm = [0, 1, 2, 3].includes(form) ? form : 0;
@@ -2269,8 +2271,7 @@ export class Valley {
                 this.p.fy = c.y / l;
             }
         }
-        if (c.type === 'roll') this.roll(this.p);
-        if (c.type === 'leap') this.leap(this.p);
+        BodyStrike.command(this, c);
     }
     bareCoreRecoveryPath(a, recovery, p, bodyContact) {
         return bareCoreRecoveryPath(this, a, recovery, p, bodyContact, heartPose);
@@ -3876,9 +3877,7 @@ export class Valley {
             oldParts = tickPoses.prior,
             oldGalleryPoses = new Map();
 
-        const priorAnchor = { x: 0, y: 0, z: 0 };
-        for (const r of this.rocks)
-            if (this.rockMotion.owner[r.id] >= 0) oldParts.set(r.id, rockPoint(this, r, priorAnchor));
+        const priorAnchor = captureBeforeStrike(this, oldParts, rockPoint);
         const actorContacts =
             this.phase === 1 ? createActorContactScene(this, { heartPose, coreRadius, partSize }) : null;
         const intent = { mx: 0, my: 0, routeSpeed: 1, routeUsed: false, actorContacts, oldGalleryPoses };
@@ -4169,6 +4168,7 @@ export class Valley {
             a.poseCenterY = a.y;
             actorContacts?.update(a);
         }
+        strikePose(this, oldParts);
         const looseContext = { oldActors, oldCenters, oldGalleryPoses, oldParts, priorAnchor, tickPoses };
         const loose = prepareLooseTick.call(this, looseContext, LOOSE_TICK_API);
         if (!loose) return;

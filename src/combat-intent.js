@@ -1,7 +1,7 @@
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 // Pure steering: requested poses/footwork only. The simulation still owns traction,
 // collision, resources, release sockets, damage and contact resolution.
-export function combatIntent(a, b, clear, reach) {
+export function combatIntent(a, b, clear, reach, ranged = false) {
     if (!b || a.air || a.recover || a.evade || a.roll || a.ids.length < 4) return null;
     const dx = b.x - a.x,
         dy = b.y - a.y,
@@ -18,29 +18,32 @@ export function combatIntent(a, b, clear, reach) {
     const radial = (target, deadband) => (Math.abs(dist - target) < deadband ? 0 : dist - target);
     if (!a.form) return goal(radial(reach * 0.66, 24), 0);
     if (a.wind) return goal(0, 0);
+    return approach(a, b, clear, ranged, { dist, nx, ny, radial, goal, side });
+}
+function approach(a, b, clear, ranged, { dist, nx, ny, radial, goal, side }) {
     if (a.form === 1) {
         const rush = dist >= 68 && dist <= 125 && a.bodyX * nx + a.bodyY * ny > 0.85 && a.contactCount >= 3;
-        return rush && !a.rollCd ? goal(dist, 0, true) : goal(radial(90, 12), 0);
+        if (rush && !a.rollCd) return goal(dist, 0, true);
+        return goal(ranged ? radial(90, 12) : radial(54, 6), 0);
     }
     if (a.form === 2) {
-        if (b.wind && b.target === a.id && !a.rollCd) {
-            // The actual spider maneuver is perpendicular to its thorax, not the aim vector.
-            const sx = a.bodyY,
-                sy = -a.bodyX,
-                sign = sx * (-ny * side) + sy * nx * side >= 0 ? 1 : -1;
-            for (const s of [sign, -sign]) {
-                const x = a.x + sx * s * 80,
-                    y = a.y + sy * s * 80;
-                if (clear(x, y)) return { x, y, evade: true };
-            }
-        }
-        return goal(radial(107, 10), side * 40);
+        const dodge = b.wind && b.target === a.id && !a.rollCd && sidestep(a, clear, nx, ny, side);
+        if (dodge) return dodge;
+        return ranged ? goal(radial(107, 10), side * 40) : goal(radial(62, 7), side * 18);
     }
-    // A tangent pass leaves the head outside the target's centre while the tail
-    // cuts inside its path. Do not aim a head-first dash at the victim.
-    return goal(radial(59, 4), side * 59);
+    return ranged ? goal(radial(59, 4), side * 59) : goal(radial(40, 4), side * 8);
 }
-
+function sidestep(a, clear, nx, ny, side) {
+    const sx = a.bodyY,
+        sy = -a.bodyX,
+        sign = sx * (-ny * side) + sy * nx * side >= 0 ? 1 : -1;
+    for (const s of [sign, -sign]) {
+        const x = a.x + sx * s * 80,
+            y = a.y + sy * s * 80;
+        if (clear(x, y)) return { x, y, evade: true };
+    }
+    return null;
+}
 // A biped with a drawable iron plate can spend its *existing* reload time
 // circling toward the open side of a nearby target-backed mineral column.
 // This is only a requested walking pose: real shot, contact and ore damage

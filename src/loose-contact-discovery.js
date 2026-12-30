@@ -1,3 +1,4 @@
+import { discoverStrikes } from './body-strike.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint } from './rock-motion-columns.js';
 import { ARTICULATED_RECEIVER_ARRIVAL, articulatedGrowthZone } from './gallery-articulation.js';
@@ -30,6 +31,7 @@ export function nextOrderedContact(lo, context) {
         else if (wasShot && this.rockMotion.shot[r.id]) discoverProjectile.call(this, m, lo, context, offer);
         else discoverAttachment.call(this, m, lo, context, offer);
     }
+    discoverStrikes(this, lo, context, offer);
     discoverRams.call(this, lo, context, offer);
     return best;
 }

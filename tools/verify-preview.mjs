@@ -20,11 +20,12 @@ const historicalAimCoverageHashes = {
 };
 const attachmentFixtureHash = 'b670e0a8e334136627b3cc4d2b6e816acbecfc54f6d9cd446fbe9205621da7aa';
 const baselineHashes = {
+    'current/body-strike.test.mjs': 'f02bae2ed24f777861332ee71917d35f11cce74a859a650dbbd2dc38099b6746',
     'current/bare-core-tube-clearance.test.mjs': 'fb16b6e209bd080743857118efeca94050fa23e85dc4e07a8cd5e3dc8b708211',
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
     'current/behavior-dry-motion.test.mjs': 'a32c2573e33fee2f93f428a322a640edcb88f40b16b58a163cc4b93f1fa4832b',
     'current/behavior-spider-strafe-current.test.mjs':
-        'a5645b8462a2a9f2f92ab9b2f2bfeb429079e2d76acf0b9f31841559a9a57945',
+        '40bbed1ab0fd7c51b0fe5f3307bbe895209937ac60e4562cb90ecb911ac6ea9a',
 };
 const currentAimFile = 'current/behavior-spider-strafe-current.test.mjs';
 const currentAimName =
@@ -60,7 +61,7 @@ const faultDepthNames = new Set([
     'GPU cutaway mask bounds are only the occluded sphere feather union, not a vertical corridor',
 ]);
 const currentSnakeLossFile = 'current/snake-authored-loss-admission.test.mjs';
-const currentSnakeLossHash = '9c61e061a008f4734d6e7c27c180c0af31dc9d780a6020a23b15f4d1269e705f';
+const currentSnakeLossHash = 'edbb4f0700c7505517424288d57a0bd82b9ad25d4507085030c19a6161a57b5e';
 const currentGrowthFile = 'current/attachment-batch-geometry.test.mjs';
 const currentGrowthHash = '99c3552cd606ec12768db355239055945c25c6e9263fde2dee6daa890414dbd8';
 const tubeCritical = 'current/bare-core-tube-clearance.test.mjs';
@@ -119,8 +120,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 48 ||
-    new Set(manifest.current).size !== 48 ||
+    manifest.current.length !== 49 ||
+    new Set(manifest.current).size !== 49 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -287,12 +288,12 @@ if (
     unexpected.push('Missing passing actual short biped vein tangent and collision contracts');
 if (passedFaultDepth.size !== faultDepthNames.size || [...faultDepthNames].some((name) => !passedFaultDepth.has(name)))
     unexpected.push('Missing passing true fault surface depth contracts');
-if (passedAim.size !== 4 || !passedAim.has(currentAimName))
+if (passedAim.size !== 5 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 151 ||
-    final.passed !== 149 ||
+    final.tests !== 162 ||
+    final.passed !== 160 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||
