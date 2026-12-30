@@ -47,8 +47,10 @@ class Session {
         if (m.type === 'form') {
             this.clock.stop();
             this.id = m.id;
-            if (this.body) this.body.change(m.form);
-            else this.body = World.restore(m.save, m.form);
+            if (this.body) {
+                this.body.change(m.form);
+                this.save();
+            } else this.body = World.restore(m.save, m.form);
             this.shown = this.body.ticks;
             this.sample = 0;
             this.cost = 0;
@@ -60,6 +62,9 @@ class Session {
         }
         if (!this.body || m.id !== this.id) return;
         switch (m.type) {
+            case 'locked':
+                this.body.hunt.say('가까이서 관찰하면 형태를 배워요');
+                break;
             case 'start':
                 this.body.hunt.start();
                 break;

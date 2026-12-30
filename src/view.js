@@ -64,9 +64,9 @@ export class View {
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
     renderer = new T.WebGLRenderer({
         canvas: document.querySelector('canvas'),
-        antialias: true,
+        antialias: false,
         alpha: false,
-        powerPreference: 'low-power',
+        powerPreference: 'high-performance',
     });
     shadow = shadows();
     stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), MAX + CAP);
@@ -121,8 +121,11 @@ export class View {
     tune(fps) {
         this.slow = fps < 39 ? this.slow + 1 : 0;
         this.fast = fps > 56 ? this.fast + 1 : 0;
-        if (this.slow < 2 && this.fast < 9) return;
-        const next = this.slow >= 2 ? Math.max(0.63, this.resolution * 0.8) : Math.min(1, this.resolution + 0.1);
+        if (fps >= 15 && this.slow < 2 && this.fast < 9) return;
+        const next =
+            fps < 15 || this.slow >= 2
+                ? Math.max(0.29, this.resolution * (fps < 15 ? 0.6 : 0.86))
+                : Math.min(1, this.resolution + 0.1);
         this.slow = this.fast = 0;
         if (next === this.resolution) return;
         this.resolution = next;
@@ -153,7 +156,7 @@ export class View {
             chosen = null;
         for (let k = INST; k < b[META + 8]; k += WIDTH) {
             const id = b[k + 12];
-            if (!id) continue;
+            if (!id || b[k + 13] === -2) continue;
             v.fromArray(b, k).project(this.cam);
             const dist = Math.hypot((1 + v.x) * this.width * 0.5 - x, (1 - v.y) * this.height * 0.5 - y);
             const r = Math.max(17, ((b[k + 7] * this.height) / (this.cam.top - this.cam.bottom)) * 1.3);
@@ -253,7 +256,8 @@ export class View {
             }
         }
         if (this.desc.wild) {
-            this.terrain.ripple(b[META + 4], lerp(0), lerp(1));
+            this.terrain.ripple(lerp(HUD + 18), lerp(0), lerp(1));
+            if (this.terrain.plants) this.terrain.plants.visible = this.resolution >= 0.5;
             for (let k = INST; k < b[META + 8]; k += WIDTH) {
                 const id = b[k + 11],
                     prev = id < 0 ? (k < a[META + 8] && a[k + 11] === id ? k : 0) : this.history.previous(id, a, b, k);

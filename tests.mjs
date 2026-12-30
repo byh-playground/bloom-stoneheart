@@ -779,3 +779,106 @@ test('착지 경직이 끝나면 마지막 이동 입력 하나만 원래 방향
     assert.ok(r.velocity.x > 0);
     assert.equal(w.hunt.pending, null);
 });
+test('재조립 중 연속 전환과 재접속에도 붙는 중인 광물은 같은 소유자를 유지한다', () => {
+    const { w, a } = duel();
+    w.hunt.study.fill(100);
+    const ids = a.stones.map((s) => s.id);
+    w.change(1);
+    step(w, 30);
+    w.change(2);
+    assert.deepEqual(
+        w.player.stones.map((s) => s.id),
+        ids,
+    );
+    step(w, 86);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    assert.equal(copy.player.rig.form, 2);
+    assert.deepEqual(
+        copy.player.stones.map((s) => s.id),
+        w.player.stones.map((s) => s.id),
+    );
+    assert.equal(copy.player.count, w.player.count);
+    intact(copy);
+    step(copy, 450);
+    intact(copy);
+    assert.ok(copy.player.count >= ids.length);
+});
+test('119개로 성장한 거미의 재접속 직후 점프는 실제 돌과 발을 지면에서 들어 올린다', () => {
+    const w = new World(2),
+        a = w.player;
+    w.hunt.reward(132);
+    while (a.count < a.slots.length) {
+        const s = w.nearest(a.p, 50);
+        w.take(s);
+        a.seat(s);
+    }
+    assert.equal(a.count, 119);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    step(copy.player, 145);
+    const r = copy.rig;
+    const y = copy.player.stones[0].p.y;
+    copy.hunt.evade(false);
+    step(copy.player, 40);
+    assert.ok(copy.player.stones[0].p.y > y + 0.7);
+    assert.equal(r.balance.contacts.length, 0);
+    assert.ok(r.feet.every((c) => c.tip.p.y > c.tip.r + 0.3));
+    step(copy.player, 160);
+    assert.equal(r.mode, 'walk');
+});
+test('급한 교전 중 공격 직후에도 점프가 시작되고 미리 입력한 착지 회피는 한 번만 수행된다', () => {
+    const { w, a, b } = duel();
+    w.hunt.attack(a, b, -1, 0.3);
+    fight(w, a, b, 45);
+    assert.ok(a.action?.hit);
+    w.hunt.evade(false);
+    assert.ok(a.rig.flight);
+    assert.ok(!a.action);
+    while (a.rig.flight && a.rig.flight.phase < 0.92) fight(w, a, b, 1);
+    assert.ok(a.rig.flight);
+    w.hunt.evade(true);
+    assert.ok(w.hunt.pending);
+    fight(w, a, b, 25);
+    assert.ok(a.rig.flight?.dodge);
+    fight(w, a, b, 120);
+    assert.ok(!a.rig.flight && !w.hunt.pending);
+});
+test('신체에 아직 붙지 않은 돌은 조준 대상에서 제외한다', () => {
+    const w = new World(),
+        b = w.near[0];
+    const s = w.nearest(b.p, 30);
+    w.take(s);
+    s.launch(b.slots[b.field.reserved++], b.rig);
+    b.stones.push(s);
+    const out = new Float32Array(w.length);
+    w.write(out);
+    let k = INST;
+    while (k < out[META + 8] && out[k + 11] !== s.id) k += WIDTH;
+    assert.ok(k < out[META + 8]);
+    assert.equal(out[k + 13], -2);
+});
+for (const role of ['공격자', '피격자'])
+    test(role + ' · 명중 후 타격 정지 종료, 점프와 회피를 반복해도 움직인다', () => {
+        const { w, a, b } = duel();
+        const [attacker, target] = role === '공격자' ? [a, b] : [b, a];
+        assert.ok(w.hunt.attack(attacker, target, -1, 1));
+        let hit = false;
+        for (let tick = 0; tick < 330; tick++) {
+            fight(w, a, b, 1);
+            if (a.freeze > 0 && b.freeze > 0) hit = true;
+            assert.ok(a.freeze >= 0 && b.freeze >= 0);
+        }
+        assert.ok(hit);
+        assert.equal(a.freeze, 0);
+        assert.equal(b.freeze, 0);
+        for (const dodge of [true, false, true, false]) {
+            a.rig.move(1, 0);
+            w.hunt.evade(dodge);
+            a.rig.move(0, 0);
+            assert.equal(a.rig.flight?.dodge, dodge);
+            const x = a.p.x;
+            fight(w, a, b, 180);
+            assert.ok(a.p.x > x + 0.3);
+            assert.equal(a.rig.flight, null);
+        }
+        intact(w);
+    });
