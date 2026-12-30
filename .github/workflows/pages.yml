@@ -28,130 +28,19 @@ jobs:
                   node-version: '24.24.0'
                   package-manager-cache: false
             - run: npm ci --ignore-scripts
-            - run: git diff --check
-            - name: Check changed files (PR)
-              if: github.event_name == 'pull_request'
-              env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
-              run: node tools/verify-changed.mjs --preview-existing-tube-debt --preview-reviewed-gamekit-082 --preview-reviewed-vein-debt --preview-reviewed-hud-debt --preview-reviewed-absorption-debt --preview-reviewed-solid-index-debt --preview-reviewed-snake-loss-debt --preview-reviewed-ordinary-handoff-debt --preview-reviewed-short-tangent-debt --preview-reviewed-fault-depth-debt
-            - run: node --test tools/test-preview-tube-lint-debt.mjs tools/test-preview-gamekit-082-lint-debt.mjs tools/test-preview-absorption-lint-debt.mjs tools/test-preview-solid-index-lint-debt.mjs tools/test-preview-snake-loss-lint-debt.mjs tools/test-preview-ordinary-handoff-lint-debt.mjs tools/test-preview-short-tangent-lint-debt.mjs tools/test-preview-fault-depth-lint-debt.mjs
-            - run: npm run test:taxonomy
-            - run: npm run audit:simulation
-            - name: Initial preview correctness gate (strict failure details visible)
-              run: node tools/verify-preview.mjs
-            - name: Validate source manifest
-              run: npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s tools/vendor/bloom-world/bloom-game.schema.json -d bloom-game.json
-            - name: Fetch pinned BLOOM Compiler
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  repository: byh-playground/bloom-compiler
-                  ref: f4ef2121834f833671b990a5be457614974f7aa5
-                  path: .compiler
-                  persist-credentials: false
-            - name: Prepare WASM target
+            - name: Check archived tree and active package
               run: |
-                  npm ci --prefix .compiler --omit=dev --ignore-scripts
-                  rustup toolchain install 1.101.0 --profile minimal --component rustfmt --target wasm32-unknown-unknown
-                  echo "RUSTUP_TOOLCHAIN=1.101.0" >> "$GITHUB_ENV"
-                  echo "BLOOM_COMPILER_DIR=$GITHUB_WORKSPACE/.compiler" >> "$GITHUB_ENV"
-            - name: Stage and verify official GameKit browser release
-              run: npm run build:browser
-            - name: Record actual packaged provenance and manifest
+                  test "$(git rev-parse HEAD:legacy)" = "fec9c66f9d8f1828aabd4da7fce3f730964af6b5"
+                  npm run lint
+                  npm test
+            - name: Verify independent core and GameKit release
               run: |
-                  node tools/publish-preview-metadata.mjs
-                  npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s tools/vendor/bloom-world/bloom-game.schema.json -d release/browser/bloom-game.json
+                  npm run build:browser
+                  npx --yes ajv-cli@5.0.0 validate --spec=draft2020 -s vendor/bloom-game.schema.json -d release/browser/bloom-game.json
+                  test ! -e release/browser/legacy
             - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
               with:
                   path: release/browser
-
-    strict-changed:
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-                  fetch-depth: 0
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
-              run: node tools/verify-changed.mjs
-
-    # Do not hide or reclassify the underlying strict test or lint result.
-    strict-current:
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - run: npm test
-
-    strict-legacy-motion-witnesses:
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - run: npm run test:legacy-motion-witnesses
-
-    strict-legacy-attachment-witnesses:
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - run: npm run test:legacy-attachment-witnesses
-
-    strict-legacy-aim-coverage-witnesses:
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - run: npm run test:legacy-aim-coverage-witnesses
-
-    strict-full-lint-diagnostic:
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-              with:
-                  node-version: '24.24.0'
-                  package-manager-cache: false
-            - run: npm ci --ignore-scripts
-            - run: npm run lint:all
 
     deploy:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

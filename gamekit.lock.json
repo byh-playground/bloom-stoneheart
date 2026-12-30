@@ -1,66 +1,21 @@
 {
     "repository": "byh-playground/bloom-gamekit",
     "version": "0.83.2",
-    "tag": "v0.83.2",
-    "modules": {
-        "blob-shadow": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/blob-shadow.js",
-        "camera-feel": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/camera-feel.js",
-        "camera": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/camera.js",
-        "deterministic": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/deterministic.js",
-        "geometry": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/geometry.js",
-        "input": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/input.js",
-        "interpolation": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/interpolation.js",
-        "kinematics": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/kinematics.js",
-        "particles": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/particles.js",
-        "procedural-motion": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/procedural-motion.js",
-        "rendering": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/rendering.js",
-        "simloop": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/simloop.js",
-        "simulation-host-worker": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/simulation-host-worker.js",
-        "simulation-host": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/simulation-host.js"
-    },
-    "sha256": {
-        "blob-shadow": "c5a9644bc8b6c4cb64d267639d8ed55199c4cfbb4cae2823d5a224cbf9ef0e40",
-        "camera-feel": "cd4333d266bda159d7f91461f6cb848fc24ec7f2072226140e39f6903092708b",
-        "camera": "d4a689e0ef1823342b0046a3217b008fa4e0766dd5fd118e8d9b1fcc19748a39",
-        "deterministic": "a71297486a84dd489be59dd7ad532831bb9f55c902e0a384b694ff237fb48df6",
-        "geometry": "2172466785d181ba35fc3e240fde390574be5970566574f5142ceacbd2b31eef",
-        "input": "379cfeb9da8d88566781a152de4eef4fa57ac5d92883fe766a2d09cc85ae352a",
-        "interpolation": "23c5b6acf57e759447f8c68360a1e20ec6d082545860bd79fa5b5154b0db1618",
-        "kinematics": "df75cae52017cc183a38c9fafaaf11b407fc60e09c80652d59ae9ae82d7fd3bd",
-        "particles": "ee2ced6aa85af950ec4499d38fa69c799969bdb961f195a092cec91378408c82",
-        "procedural-motion": "a51234d0fe975f4011cbc165aa3c0c587787a4d31a37ec870ed0df161a51cab8",
-        "rendering": "7ada9da3517e652a0c164e0897bc60ecdc40b0877c453e6ad260cd2a6b6831d5",
-        "simloop": "52013a624c51bf209594dd7c30e58a136277007c45c75b8a88526f68b3e69fa6",
-        "simulation-host-worker": "c8f7a940bf2bedccb46ede1908ab139cdd24a0b87b0c256ea9896a7f10ba7739",
-        "simulation-host": "0dd91924995e4b06bf97b477215c94ca06e2960ddf126c86c39a7e802e2655fe"
-    },
-    "vendoredSha256": {
-        "blob-shadow": "c5a9644bc8b6c4cb64d267639d8ed55199c4cfbb4cae2823d5a224cbf9ef0e40",
-        "camera-feel": "cd4333d266bda159d7f91461f6cb848fc24ec7f2072226140e39f6903092708b",
-        "camera": "d4a689e0ef1823342b0046a3217b008fa4e0766dd5fd118e8d9b1fcc19748a39",
-        "deterministic": "a71297486a84dd489be59dd7ad532831bb9f55c902e0a384b694ff237fb48df6",
-        "geometry": "2172466785d181ba35fc3e240fde390574be5970566574f5142ceacbd2b31eef",
-        "input": "379cfeb9da8d88566781a152de4eef4fa57ac5d92883fe766a2d09cc85ae352a",
-        "interpolation": "a6c0660f89dec2b4c1de9aa68b41fac8dc7f8f04ddf2b7930a9b9b79c4af8172",
-        "kinematics": "df75cae52017cc183a38c9fafaaf11b407fc60e09c80652d59ae9ae82d7fd3bd",
-        "particles": "ee2ced6aa85af950ec4499d38fa69c799969bdb961f195a092cec91378408c82",
-        "procedural-motion": "a51234d0fe975f4011cbc165aa3c0c587787a4d31a37ec870ed0df161a51cab8",
-        "rendering": "7ada9da3517e652a0c164e0897bc60ecdc40b0877c453e6ad260cd2a6b6831d5",
-        "simloop": "52013a624c51bf209594dd7c30e58a136277007c45c75b8a88526f68b3e69fa6",
-        "simulation-host-worker": "c8f7a940bf2bedccb46ede1908ab139cdd24a0b87b0c256ea9896a7f10ba7739",
-        "simulation-host": "0dd91924995e4b06bf97b477215c94ca06e2960ddf126c86c39a7e802e2655fe"
-    },
-    "localExceptions": {
-        "interpolation": {
-            "reason": "Retained packed flat capture API from 0.82 Stone local carry ported to official 0.83.2 class-owned RenderSchema.",
-            "proof": "tools/vendor/gamekit/compat/interpolation-packed-flat.mjs; exact official source plus narrowly scoped adapter, actual 764 packed authority/515 events/47 controls and display regression required."
+    "files": {
+        "gamekit/browser-build.mjs": {
+            "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/browser-build.mjs",
+            "sha256": "75563a89b3393da6a7df7aac6b8c828b48949695aff84821523a246a5ae3ed7a",
+            "bytes": 20625
+        },
+        "gamekit/browser-loader.js": {
+            "url": "https://cdn.jsdelivr.net/gh/byh-playground/bloom-gamekit@v0.83.2/browser-loader.js",
+            "sha256": "fa121a276a8804d54c6995df0fd156051403b77597d94b89963d1968caaf1e44",
+            "bytes": 5641
+        },
+        "deadline.js": {
+            "sourceCommit": "3e1345617e3faae6c6b5c3a7216d4415a6745147",
+            "path": "modules/simloop/deadline.js",
+            "sha256": "4474879cb235281ceb9e7873b2bdec89509f4549cde890706fc4109d6f1337b0"
         }
-    },
-    "distributionCommit": "eb594e0cbba8f239aa33574d4615737dd25927ca",
-    "tagConventionException": {
-        "reason": "Verified immutable dist v0.83.2 tag follows GameKit actual release tag convention.",
-        "scope": "Exact v0.83.2 release only.",
-        "releaseCommit": "eb594e0cbba8f239aa33574d4615737dd25927ca",
-        "manifestGitBlob": "990659e10339e153b4ca31fcf862d14b342dfe77"
     }
 }
