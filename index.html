@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stoneheart · 심장의 섬</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f2ef;color:#263337;font:14px Arial,"Apple SD Gothic Neo",sans-serif;user-select:none;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}canvas:focus{outline:none}
 button{cursor:pointer;border:none;color:inherit;background:transparent;font:inherit;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;white-space:nowrap;transition:background .15s,color .15s;touch-action:manipulation}
 button:hover{background:#dde2dd}button:active{transform:translateY(1px)}button:focus-visible{outline:2px solid #fa771e}
 svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -79,12 +79,12 @@ h1,.stats{padding:5px 8px}header{top:10px}.stats{gap:7px}nav{top:53px;padding:4p
 .large #guide{display:block}.large #radar{width:min(55vw,32vh,290px)}
 aside.large{max-height:94vh;width:min(94vw,424px);overflow:auto}aside.large #map{margin:auto}
 @media(max-width:400px){nav button{padding:6px 4px}nav svg{width:15px}nav{gap:0}.stats span:first-child{display:none}#readout{font-size:10px}}
-.tools{width:max-content;margin:auto}#grab{display:none}
+.tools{width:max-content;margin:auto}.tools button.active{background:#ffbd69;color:#172b27}
 @media(pointer:fine){.tools kbd{display:inline-block}canvas{cursor:crosshair}}
-@media(any-pointer:coarse){#grab{display:flex;touch-action:none}.tools kbd,.hint{display:none}.tools button{min-height:44px}}
+@media(any-pointer:coarse){.tools kbd,.hint{display:none}.tools button{min-height:44px}}
 @media(max-width:420px){#readout{gap:5px;font-size:10px}progress{width:48px}}
 </style>
-<canvas aria-label="돌의 심장 생태계"></canvas>
+<canvas tabindex="0" aria-label="돌의 심장 생태계"></canvas>
 <header><h1><svg viewBox="0 0 32 36"><path d="M15 0 1 8v15l14 12v-6L6 20V11l9-5zm2 0v6l9 5v9l-9 9v6l14-12V8Z"/><path fill="#ff762d" d="m16 10 6 5-6 10-6-10Z"/></svg>STONEHEART</h1>
 <div class="stats"><span><i class="dot"></i><b id="fps">–</b> FPS</span><span>SIM P95 <b id="ms">–</b> ms</span><button id="audio" aria-pressed="true" aria-label="장착 효과음" title="장착 효과음"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button></div></header>
 <aside><button id="map" aria-label="섬 지도와 생태 현황"><canvas width="300" height="300" id="radar"></canvas><span id="region"></span><span id="population"></span></button><div id="census"></div><section id="guide"><b>심장의 섬</b><br>주황 화살표를 따라가면 돌이 저절로 붙어요.<br>협곡의 철광석은 무겁고 단단해요. 분지의 부석은 가벼워요.<br>가까이서 관찰하면 그 생물의 형태를 배워요.<br>위험에 처한 생물을 구하면 동료가 될 수 있어요.<br>붉게 빛날 때 옆으로 피하고, 무릎을 길게 눌러 공격하세요.</section></aside><div id="event" role="status"></div>
@@ -96,9 +96,9 @@ aside.large{max-height:94vh;width:min(94vw,424px);overflow:auto}aside.large #map
 </nav>
 <div id="readout"><span id="power"></span><span id="gait"></span><span id="state">주변 돌 찾기</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
 <footer><div class="tools">
-<button id="grab">잡고 놓기</button>
+
 <button id="dodge"><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg>회피 <kbd>Shift</kbd></button>
 <button id="jump"><svg viewBox="0 0 24 24"><path d="M12 17V3m-7 7 7-7 7 7M4 21h16"/></svg>점프 <kbd>Space</kbd></button>
-</div><p class="hint">WASD 이동　·　좌클릭 공격　·　우클릭 잡고 놓아 던지기</p></footer>
+</div><p class="hint">WASD 이동　·　좌클릭 공격　·　길게 눌러 강타</p></footer>
 <div id="target" hidden></div><div id="pad" hidden><span></span></div><div id="status">심장을 깨우는 중…</div>
 <script>/*APP*/</script></html>

@@ -1,5 +1,5 @@
 import { Hunt } from './hunt.js';
-import { CAP, DENSITY } from './island.js';
+import { ROCK_IDS, DENSITY } from './island.js';
 import { Body } from './body.js';
 import { Mineral } from './field.js';
 import { RADIUS, LIMIT, ACTIVE, META, MAP, INST, WIDTH, MAX, region } from './island.js';
@@ -214,14 +214,14 @@ export class World {
     get description() {
         const d = this.player.description;
         d.slots = this.player.catalog.map((s) => [...s.scale, s.color]);
-        d.stones = Array.from({ length: CAP }, () => [0.18, 0.16, 0.17, 1]);
+        d.stones = this.rocks.map((s) => [...s.scale, s.ore]);
         d.wild = true;
         return d;
     }
     change(form) {
         const old = this.player;
         if (old.rig.form === form) return;
-        if (old.rig.flight || old.action || old.rig.stun || this.hunt.held) {
+        if (old.rig.flight || old.action || old.rig.stun) {
             this.hunt.say('자세를 회복한 뒤 전환하세요');
             return;
         }
@@ -230,7 +230,7 @@ export class World {
             return;
         }
         this.hunt.cancel();
-        this.hunt.held = null;
+
         const owned = old.stones.slice(0, old.count);
 
         old.release();
@@ -311,7 +311,6 @@ export class World {
             c === this.player ||
             c.action ||
             c.freeze > 0 ||
-            this.hunt.held === c ||
             c.count !== c.slots.length ||
             this.creatures.length >= LIMIT
         )
@@ -442,7 +441,7 @@ export class World {
                 this.deaths++;
                 continue;
             }
-            if (c.action || this.hunt.held === c) continue;
+            if (c.action) continue;
             if (c.count === c.slots.length) c.shed += 0.25;
             if (
                 c.count === c.slots.length &&
@@ -486,7 +485,7 @@ export class World {
                 this.bucket(s.p).add(s);
             }
         }
-        this.hunt.grip();
+
         this.hunt.step(this.player);
         this.player.p.clampLength(0, RADIUS);
         const flag = 1 << region(this.player.p.x, this.player.p.z);
@@ -616,6 +615,7 @@ export class World {
         player.write(out);
         this.hunt.write(out);
         out[META] = player.stones.length;
+        for (let index = 0; index < player.stones.length; index++) out[ROCK_IDS + index] = player.stones[index].id;
         out[META + 1] = this.creatures.length - 1;
         out[META + 2] = this.births;
         out[META + 3] = this.deaths;
@@ -650,7 +650,7 @@ export class World {
                 put(
                     s,
                     s.stage === 2 ? s.slot.scale : s.scale,
-                    s.stage === 2 ? s.slot.color + 10 * (c.rig.form + 1) : 7,
+                    s.stage === 2 ? s.slot.color + 10 * (c.rig.form + 1) : s.ore ? 7 + s.ore : s.scale[3],
                     s.id,
                     c,
                 );

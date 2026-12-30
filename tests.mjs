@@ -637,19 +637,6 @@ test('광맥에서 주운 철광석의 질량은 도약 높이와 회피 거리�
         assert.ok(iron.x < light.x && iron.height < light.height);
     }
 });
-test('마우스 놓은 방향으로 던지기와 취소 구분', () => {
-    const { w, b } = duel();
-    w.hunt.grab(b.id);
-    assert.equal(w.hunt.held, b);
-    w.hunt.start();
-    assert.equal(w.hunt.held, b);
-    w.hunt.drop();
-    assert.equal(b.kick.length(), 0);
-    w.hunt.grab(b.id);
-    w.hunt.drop(true, 0, -1);
-    assert.ok(b.kick.z < 0);
-    assert.equal(b.kick.x, 0);
-});
 test('실제 옆 회피로 강타 사거리 이탈', () => {
     const { w, a, b } = duel();
     w.hunt.attack(b, a, -1, 1);
@@ -687,4 +674,108 @@ test('구조 후 나란히 이동한 시간만 동료 신뢰에 반영한다', (
     b.rig.velocity.copy(a.rig.velocity);
     for (let i = 0; i < 24; i++) w.hunt.observe();
     assert.equal(b.bond, 2);
+});
+
+import { StoneHistory, View } from './src/view.js';
+import { HEADER, STRIDE } from './src/field.js';
+import { ROCK_IDS, WIDTH, MAX, CAP } from './src/island.js';
+import { InstancedMesh, Object3D, OrthographicCamera, Vector3 } from 'three';
+
+test('바닥 돌이 몸으로 넘어갈 때 이전 프레임의 위치, 회전, 크기와 색을 유지한다', () => {
+    const w = new World(),
+        a = new Float32Array(w.length),
+        b = new Float32Array(w.length);
+    w.write(a);
+    w.tick();
+    w.write(b);
+    const id = b[ROCK_IDS],
+        h = new StoneHistory(w.rocks.length);
+    assert.equal(b[META], 1);
+    h.index(a);
+    const prev = h.previous(id, a, b, HEADER);
+    assert.ok(prev >= INST);
+    assert.equal(a[prev + 11], id);
+    a.fill(77, HEADER, HEADER + STRIDE);
+    const mesh = () => new InstancedMesh(undefined, undefined, MAX + CAP);
+    const view = Object.assign(Object.create(View.prototype), {
+        desc: w.description,
+        history: h,
+        stones: mesh(),
+        shadow: mesh(),
+        width: 800,
+        height: 600,
+        aspect: 4 / 3,
+        zoom: 1,
+        span: 0,
+        focus: new Vector3(),
+        cam: new OrthographicCamera(),
+        joints: {},
+        lines: {},
+        heart: new Object3D(),
+        renderer: { render() {} },
+        fx: { begin() {}, burst() {} },
+        terrain: { ripple() {} },
+    });
+    view.render(a, b, 0, 16);
+    const e = view.stones.instanceMatrix.array,
+        colors = view.stones.instanceColor.array,
+        scale = w.rocks[id].scale;
+    for (let j = 0; j < 3; j++) {
+        assert.equal(e[12 + j], a[prev + j]);
+        assert.ok(Math.abs(Math.hypot(...e.slice(j * 4, j * 4 + 3)) - scale[j]) < 0.00001);
+    }
+    const initial = colors.slice(0, 3);
+    view.render(a, b, 1, 16);
+    assert.deepEqual(colors.slice(0, 3), initial);
+    let emitted = 0;
+    for (let k = INST; k < b[META + 8]; k += WIDTH) if (b[k + 11] === id) emitted++;
+    assert.equal(emitted, 0);
+});
+test('돌 소유권 변경과 스냅숏 버퍼 재사용 후에도 이전 돌 ID만 추적한다', () => {
+    const w = new World(),
+        a = new Float32Array(w.length),
+        b = new Float32Array(w.length),
+        history = new StoneHistory(w.rocks.length);
+    step(w, 236);
+    w.write(a);
+    history.index(a);
+    const id = a[ROCK_IDS + 1];
+    assert.equal(history.offsets[id], HEADER + STRIDE);
+    const p = w.player,
+        s = p.stones[0];
+    for (const part of p.breakOff(new Set([s]))) {
+        part.eject(p.random);
+        w.drop(part);
+    }
+    w.write(b);
+    assert.equal(b[ROCK_IDS], id);
+    assert.equal(history.previous(id, a, b, HEADER), HEADER + STRIDE);
+    w.tick();
+    w.write(a);
+    history.index(a);
+    assert.equal(history.offsets[id], HEADER);
+});
+test('차지 중 회피와 점프가 우선하고 마우스를 놓아도 공격이 뒤늦게 나가지 않는다', () => {
+    for (const dodge of [true, false]) {
+        const { w, a, b } = duel();
+        w.hunt.start();
+        w.hunt.evade(dodge);
+        w.hunt.release(b.id, -1);
+        assert.equal(a.rig.flight?.dodge, dodge);
+        assert.equal(w.hunt.charge, -1);
+        assert.ok(!a.action);
+    }
+});
+test('착지 경직이 끝나면 마지막 이동 입력 하나만 원래 방향으로 실행한다', () => {
+    const { w, a } = duel();
+    const r = a.rig;
+    r.rest = 0.09;
+    r.move(1, 0);
+    w.hunt.evade(false);
+    w.hunt.evade(true);
+    r.move(0, 0);
+    fight(w, a, w.creatures.at(-1), 16);
+    assert.equal(r.flight?.dodge, true);
+    assert.ok(r.velocity.x > 0);
+    assert.equal(w.hunt.pending, null);
 });

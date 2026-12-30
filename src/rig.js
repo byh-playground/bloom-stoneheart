@@ -345,7 +345,7 @@ export class Rig {
         this.clear();
     }
     // Use only the live contact patch. A bare heart propels itself with a short pulse.
-    launch(dodge) {
+    launch(dodge, direction = this.input) {
         if (this.flight || this.rest > 0 || this.stun || this.air || this.vy > 0 || this.strike) return false;
         const b = this.balance,
             legs = this.feet.filter((c) => c.foot).length;
@@ -355,9 +355,9 @@ export class Rig {
         const support = Math.max(legSupport, Math.min(0.77, tail * 0.09));
         if (!support && legs && this.rise > 0.35) return false;
         const stability = 1 / (1 + 0.48 * b.sink + 0.12 * b.error.length());
-        const power = (0.54 + 0.46 * Math.sqrt(support)) * stability;
+        const power = (0.72 + 0.28 * Math.sqrt(support)) * stability;
         const thrust = power / Math.sqrt(1 + (this.payload || 0) * 0.052);
-        const dir = this.input.clone();
+        const dir = direction.clone();
         if (dodge && !dir.lengthSq()) dir.set(-this.sin, 0, -this.cos);
         const roll = dodge && !legs && !this.tail.length;
         const speed = (dodge ? (roll ? 10 : 7.8) : 2.9) * thrust;
@@ -385,7 +385,7 @@ export class Rig {
         if (this.air > 0) return;
         this.flight = null;
         this.vy = 0;
-        this.rest = (f.dodge ? 0.26 : 0.12) + Math.min(0.18, this.payload * 0.009);
+        this.rest = (f.dodge ? 0.12 : 0.08) + Math.min(0.035, this.payload * 0.009);
         this.velocity.multiplyScalar(0.18);
         this.balance.sink = Math.min(0.28, f.initial * 0.021);
         for (const c of this.feet) {

@@ -13,10 +13,14 @@ class Session {
     savedAt = performance.now();
     tick(n) {
         const t = performance.now();
-        for (let i = 0; i < n * 2; i++) this.body.tick();
+        // Keep a slow renderer from skipping an entire jump, dodge or magnet flight.
+        // Discard excess wall time instead of replaying it as a catch-up burst.
+        const steps = Math.min(n * 2, 12 - (this.body.ticks - this.shown));
+        if (!this.pool.length || steps <= 0) return;
+        for (let i = 0; i < steps; i++) this.body.tick();
         if (t - this.savedAt >= 10000) this.save();
         const data = this.pool.pop();
-        if (!data) return;
+
         this.body.write(data);
 
         this.samples[this.sample++ % 120] = performance.now() - t;
@@ -45,6 +49,7 @@ class Session {
             this.id = m.id;
             if (this.body) this.body.change(m.form);
             else this.body = World.restore(m.save, m.form);
+            this.shown = this.body.ticks;
             this.sample = 0;
             this.cost = 0;
             this.pool = Array.from({ length: 4 }, () => new Float32Array(this.body.length));
@@ -55,12 +60,6 @@ class Session {
         }
         if (!this.body || m.id !== this.id) return;
         switch (m.type) {
-            case 'grab':
-                this.body.hunt.grab(m.target);
-                break;
-            case 'drop':
-                this.body.hunt.drop(m.toss, m.x, m.z);
-                break;
             case 'start':
                 this.body.hunt.start();
                 break;
@@ -73,6 +72,9 @@ class Session {
             case 'jump':
             case 'dodge':
                 this.body.hunt.evade(m.type === 'dodge');
+                break;
+            case 'shown':
+                this.shown = m.tick;
                 break;
             case 'free':
                 this.pool.push(m.data);

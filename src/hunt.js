@@ -63,68 +63,27 @@ export class Hunt {
     evade(dodge) {
         const p = this.w.player,
             r = p.rig;
-        if (p.freeze || p.action || this.held || r.flight || r.stun || this.charge >= 0) return;
-        // Only ordinary locomotion hops may defer a button press until ground contact.
-        this.pending = null;
-        if (r.hopping && r.air) {
-            this.pending = { dodge, until: this.w.ticks + 48 };
-            return;
+        if (r.flight) return;
+        // A movement command takes priority over charging. Releasing the button must not fire.
+        this.cancel();
+        if (p.action && (!p.action.hit || dodge)) p.interrupt();
+        const direction = r.input.clone();
+        if (dodge && !direction.lengthSq()) direction.set(-r.sin, 0, -r.cos);
+        if (!this.tryMove(dodge, direction)) {
+            const waiting = r.hopping && r.air > 0;
+            this.pending = { dodge, direction, until: this.w.ticks + (waiting ? 48 : 20) };
         }
+    }
+    tryMove(dodge, direction) {
+        const p = this.w.player,
+            r = p.rig;
+        if (p.freeze || p.action || r.stun || r.air || r.flight) return false;
         if (r.hopping) r.rest = 0;
-        r.launch(dodge);
-    }
-    grab(id) {
-        const w = this.w,
-            p = w.player,
-            c = id
-                ? w.near.find((c) => c.id === id)
-                : w.near.reduce((best, c) => (!best || distance(p, c) < distance(p, best) ? c : best), null);
-        if (this.charge >= 0 || p.rig.flight || this.held) return;
-        if (!c || distance(p, c) > 2.45 || p.rig.stun || p.action) return this.say('잡기 · 더 가까이 다가가세요');
-        const hand = p.rig.feet.find((l) => !l.foot && !l.bracing);
-        if (p.rig.form === 0 ? !hand : !p.rig.head) return this.say('잡을 수 있는 부위가 필요해요');
-        this.held = c;
-        this.grabUntil = w.ticks + 180;
-        c.bond = -2;
-        c.interrupt();
-        p.rig.strike = {
-            limb: hand,
-            weight: 1,
-            lean: 0.28,
-            direction: new Vector3().subVectors(c.p, p.p).normalize(),
-            point: c.rig.core.p,
-        };
-        this.say('놓으면 던져요');
-    }
-    grip() {
-        const c = this.held;
-        if (!c) return;
-        const w = this.w,
-            p = w.player;
-        if (!w.near.includes(c) || w.ticks > this.grabUntil || distance(p, c) > 3.2 || p.rig.stun || !p.rig.strike)
-            return this.drop();
-        const u = vec.subVectors(p.p, c.p);
-        if (u.length() > 1.2) c.p.addScaledVector(u.normalize(), H * 3.5);
-        c.rig.move(0, 0);
-        c.interrupt();
-    }
-    drop(toss = false, x = 0, z = 0) {
-        const c = this.held;
-        if (!c) return;
-        const p = this.w.player;
-        this.held = null;
-        p.interrupt();
-        if (toss) {
-            const power = Math.min(30, (18 * (p.rig.balance.mass + 1)) / (c.rig.balance.mass + 1));
-            if (Math.hypot(x, z) > 0.05) c.kick.set(x, 0, z);
-            else c.kick.subVectors(c.p, p.p).setY(0);
-            c.kick.setLength(power);
-            c.rig.impulse();
-            this.say('던지기 · 상대가 균형을 잃었어요');
-        }
+        return r.launch(dodge, direction);
     }
     start() {
-        if (this.held || this.w.player.rig.flight) return;
+        if (this.w.player.rig.flight) return;
+        this.pending = null;
         if (this.charge < 0 && !this.w.player.action) this.charge = this.w.ticks;
     }
     cancel() {
@@ -324,7 +283,7 @@ export class Hunt {
     }
     kill(a, b) {
         const w = this.w;
-        if (this.held === b || b === w.player) this.drop();
+
         if (a === w.player) this.rescue(b, true);
         b.release();
         b.interrupt();
@@ -357,21 +316,11 @@ export class Hunt {
             return;
         }
         if (c === this.w.player && this.pending) {
-            if (
-                !c.rig.hopping ||
-                this.w.ticks > this.pending.until ||
-                c.rig.stun ||
-                c.action ||
-                this.held ||
-                this.charge >= 0
-            )
+            const { dodge, direction, until } = this.pending;
+            if (this.w.ticks > until) {
                 this.pending = null;
-            else if (!c.rig.air) {
-                const dodge = this.pending.dodge;
-                this.pending = null;
-                c.rig.rest = 0;
-                c.rig.launch(dodge);
-            }
+                this.say(c.rig.stun ? '균형을 되찾는 중이에요' : '착지 후 다시 시도하세요');
+            } else if (this.tryMove(dodge, direction)) this.pending = null;
         }
         this.advance(c);
         c.p.addScaledVector(c.kick, H);
@@ -392,8 +341,7 @@ export class Hunt {
         out[HUD + 9] = p.rig.flight ? (p.rig.flight.dodge ? 2 : 1) : 0;
         out[HUD + 10] = p.rig.bonus || 0;
         out[HUD + 11] = this.beat || 0;
-        out[HUD + 14] = this.held ? 1 : 0;
+        out[HUD + 14] = this.pending ? (this.pending.dodge ? 2 : 1) : 0;
         out[HUD + 15] = p.stones.reduce((n, s) => n + (s.stage === 2 && s.slot.zone === 0 ? 1 : 0), 0);
-        for (let i = 0; i < p.stones.length; i++) out[1650 + i] = p.stones[i].ore;
     }
 }
