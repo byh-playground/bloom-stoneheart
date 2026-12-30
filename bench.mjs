@@ -17,7 +17,8 @@ for (const [form, name] of ['이족', '사족', '거미', '뱀'].entries()) {
     a.sort((x, y) => x - y);
     rows.push({
         name,
-        stones: b.stones.length,
+        field: b.stones.length,
+        capacity: b.slots.length,
         joints: b.rig.nodes.length,
         constraints: b.rig.links.length,
         bytes: out.byteLength,

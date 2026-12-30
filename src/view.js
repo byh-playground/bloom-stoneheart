@@ -1,9 +1,15 @@
+import { Feedback } from './feedback.js';
+import { HEADER, STRIDE } from './field.js';
 import * as T from 'three';
 const palette = ['#53616c', '#34444e', '#859399', '#727f85', '#607381', '#142532', '#fff9d9', '#ff8c30'];
 const dummy = new T.Object3D(),
     q = new T.Quaternion(),
     v = new T.Vector3(),
     color = new T.Color();
+const colorTarget = new T.Color();
+const dust = new T.Color('#abb6b6');
+const hot = new T.Color('#ff9832'),
+    warm = new T.Color('#ffd289');
 const up = new T.Vector3(0, 1, 0),
     unit = new T.Vector3(1, 1, 1);
 function geometry() {
@@ -32,6 +38,7 @@ function shadows() {
 }
 export class View {
     scene = new T.Scene();
+    fx = new Feedback(this.scene);
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
     renderer = new T.WebGLRenderer({
         canvas: document.querySelector('canvas'),
@@ -119,40 +126,64 @@ export class View {
         this.stones.instanceColor.needsUpdate = true;
     }
     render(a, b, t, dt) {
-        const { stones, form } = this.desc;
+        const { stones, form, slots, range } = this.desc;
         const lerp = (i) => a[i] + (b[i] - a[i]) * t;
         const angle = lerp(2),
             age = b[4];
-        let loX = 1e9,
-            hiX = -1e9,
-            loZ = 1e9,
-            hiZ = -1e9,
-            loY = 1e9,
-            hiY = -1e9;
+        let loX = lerp(0) - range,
+            hiX = lerp(0) + range,
+            loZ = lerp(1) - range,
+            hiZ = lerp(1) + range;
         const serpent = form === 3,
             compact = this.width < 700;
-        const tilt = serpent ? 0.64 : form === 2 ? 0.52 : 0.32,
+        const tilt = serpent ? 0.64 : form === 2 ? 0.54 : 0.48,
             ct = Math.cos(tilt),
             st = Math.sin(tilt);
-        let shadowsCount = 0;
+        let loY = 0.05 * ct - hiZ * st,
+            hiY = 1.85 * ct - loZ * st;
+        this.fx.begin(b, range, lerp);
+        let shadowsCount = 0,
+            visible = 0;
         for (let i = 0; i < stones.length; i++) {
-            const j = 9 + i * 8,
-                [x, y, z, k] = stones[i];
+            const j = HEADER + i * STRIDE,
+                slot = slots[b[j + 8]],
+                ground = stones[i],
+                fit = lerp(j + 9);
+            const x = ground[0] + ((slot?.[0] ?? ground[0]) - ground[0]) * fit,
+                y = ground[1] + ((slot?.[1] ?? ground[1]) - ground[1]) * fit,
+                z = ground[2] + ((slot?.[2] ?? ground[2]) - ground[2]) * fit;
             dummy.position.set(lerp(j), lerp(j + 1), lerp(j + 2));
-            const p = dummy.position;
-            const projected = p.y * ct - p.z * st;
-            loY = Math.min(loY, projected - y);
-            hiY = Math.max(hiY, projected + y);
-            loX = Math.min(p.x - x, loX);
-            hiX = Math.max(p.x + x, hiX);
-            loZ = Math.min(p.z, loZ);
-            hiZ = Math.max(p.z, hiZ);
+            const p = dummy.position,
+                hit = b[j + 10],
+                projected = p.y * ct - p.z * st;
+            const distance = slot ? 0 : Math.hypot(p.x - lerp(0), p.z - lerp(1));
+            if (distance >= 4.2) continue;
+            const visibility = slot ? 1 : 1 - T.MathUtils.smoothstep(distance, 1.87, 4.2);
+            const size = slot ? 1 : visibility ** 0.55;
+
+            if (slot) {
+                loY = Math.min(loY, projected - y);
+                hiY = Math.max(hiY, projected + y);
+                loX = Math.min(p.x - x, loX);
+                hiX = Math.max(p.x + x, hiX);
+                loZ = Math.min(p.z, loZ);
+                hiZ = Math.max(p.z, hiZ);
+            }
+            color.set(palette[ground[3]]);
+            if (slot) color.lerp(colorTarget.set(palette[slot[3]]), fit);
+            if (b[j + 7] === 1) color.lerp(hot, 0.38 * (1 - fit) + 0.12);
+            if (hit > 0) {
+                this.fx.burst(p, hit);
+                color.lerp(warm, 0.8 * (hit / 0.19) ** 3);
+            }
+            if (!slot) color.lerp(dust, 0.14 + 0.51 * (1 - visibility));
+            this.stones.setColorAt(visible, color);
             dummy.quaternion.fromArray(a, j + 3).slerp(q.fromArray(b, j + 3), t);
-            dummy.scale.set(x, y, z);
+            dummy.scale.set(x * size, y * size, z * size);
             dummy.updateMatrix();
-            this.stones.setMatrixAt(i, dummy.matrix);
+            this.stones.setMatrixAt(visible++, dummy.matrix);
             if (p.y < 1.5) {
-                const r = Math.max(x, y, z) * 3.5 + p.y * 0.19;
+                const r = Math.max(x, y, z) * size * 3.5 + p.y * 0.19;
                 dummy.position.set(p.x + 0.11 * p.y, 0, p.z - 0.09 * p.y);
                 dummy.rotation.set(-Math.PI / 2, 0, 0);
                 dummy.scale.set(r, r, 1);
@@ -160,29 +191,29 @@ export class View {
                 this.shadow.setMatrixAt(shadowsCount, dummy.matrix);
                 this.shadow.setColorAt(
                     shadowsCount++,
-                    color.setScalar((0.112 * (1 - p.y / 1.5) ** 2) / (1 + p.y * 2.9)),
+                    color.setScalar((visibility * 0.112 * (1 - p.y / 1.5) ** 2) / (1 + p.y * 2.9)),
                 );
             }
-            if (k === 6 || k === 7) this.stones.setColorAt(i, color.set(b[j + 7] === 2 ? palette[k] : palette[1]));
         }
+        this.stones.count = visible;
         this.shadow.count = shadowsCount;
         this.stones.instanceMatrix.needsUpdate = this.stones.instanceColor.needsUpdate = true;
         this.shadow.instanceMatrix.needsUpdate = this.shadow.instanceColor.needsUpdate = true;
         this.heart.position.set(lerp(6), lerp(7), lerp(8));
-        this.heart.scale.setScalar((0.208 + Math.sin(age * 5) * 0.013) * (1 + Math.max(0, 1 - age) * 0.46));
+        this.heart.scale.setScalar(
+            (0.208 + Math.sin(age * 5) * 0.013) * (1 + Math.max(0, 1 - age) * 0.46 + 0.18 * (b[10] / 0.135) ** 2),
+        );
         this.heart.rotation.set(-0.12, angle + 0.1, 0.05);
         if (form !== 0) this.heart.rotation.set(-0.45, 0.32, 0.09);
         this.skeleton(lerp);
         const fx = serpent ? (loX + hiX) * 0.5 : lerp(0),
             fz = serpent ? (loZ + hiZ) * 0.5 : lerp(1);
-        const h = serpent ? ((loY + hiY) / 2 + fz * st) / ct - 0.18 : [1.55, 1.02, 0.61][form];
+        const h = serpent ? ((loY + hiY) / 2 + fz * st) / ct - 0.18 : [1.34, 0.85, 0.61][form];
         const span = Math.max(
             serpent ? (hiY - loY) * 1.47 : 0,
             serpent ? ((hiX - loX) * 1.25) / this.aspect : 0,
-            [6.15, 4.85, 6.3, 6.1][form] * (compact ? 1.26 : 1),
+            [7.05, 6.0, 6.45, 6.1][form] * (compact ? 1.26 : 1),
             [5.15, 5.65, 7.45, 7.46][form] / this.aspect,
-            Math.max(0, 1 - age / 3.25) * 3.4 + 4.9,
-            (Math.max(0, Math.min(1, 3.35 - age)) * 9) / this.aspect,
         );
         const blend = this.span ? 1 - Math.exp(-dt * 0.007) : 1;
         this.span += (span - this.span) * (span > this.span ? Math.max(blend, 0.24) : blend);
@@ -202,7 +233,7 @@ export class View {
     skeleton(lerp) {
         this.joints.visible = this.lines.visible = this.bones;
         if (!this.bones) return;
-        const start = 9 + this.stones.count * 8;
+        const start = HEADER + this.desc.stones.length * STRIDE;
         const pos = (i, out) => {
             const j = start + 3 * i;
             return out.set(lerp(j), lerp(j + 1), lerp(j + 2));

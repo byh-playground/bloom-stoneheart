@@ -1,3 +1,4 @@
+import { Field, STRIDE, HEADER, RANGE } from './field.js';
 import { Vector3 as V, Quaternion as Q, Euler } from 'three';
 import { Rig, H, smooth } from './rig.js';
 const tip = new V(),
@@ -5,23 +6,20 @@ const tip = new V(),
     tilt = new Q(),
     up = new V(0, 1, 0),
     delta = new V(),
-    goal = new V(),
-    rot = new Q(),
     vec = new V();
-export const STRIDE = 8;
-class Stone {
+
+class Socket {
     constructor(a, b, t, offset, scale, color, random) {
         Object.assign(this, { a, b, t, offset, scale, color });
-        this.p = new V();
-        this.vel = new V();
-        this.q = new Q();
         this.local = new Q().setFromEuler(
             new Euler(...[1, 2, 3].map(() => (color >= 6 ? 0 : (random() - 0.5) * 0.63))),
         );
         this.floor = Math.min(...scale) * 0.8;
-        this.stage = 0;
+        this.point = new V();
+        this.rotation = new Q();
     }
-    target(world) {
+    pose(world) {
+        const { point: goal, rotation: rot } = this;
         goal.copy(this.a.p);
         if (this.b) {
             goal.lerp(this.b.p, this.t);
@@ -30,59 +28,43 @@ class Stone {
         goal.add(vec.copy(this.offset).applyQuaternion(rot));
         rot.multiply(this.local);
         goal.y = Math.max(this.floor, goal.y);
-    }
-    tick(time, world) {
-        this.target(world);
-        if (this.stage === 2) {
-            this.p.copy(goal);
-            this.q.copy(rot);
-            return;
-        }
-        if (time < this.start) {
-            this.vel.y -= 18 * H;
-            this.p.addScaledVector(this.vel, H);
-            if (this.p.y < this.floor) {
-                this.p.y = this.floor;
-                this.vel.y = Math.abs(this.vel.y) * 0.24;
-                this.vel.x *= 0.83;
-                this.vel.z *= 0.83;
-                if (this.vel.y < 0.12) this.vel.y = 0;
-            }
-            return;
-        }
-        if (this.stage === 0) {
-            this.from.copy(this.p);
-            this.stage = 1;
-            this.spin.copy(this.q);
-        }
-        const u = Math.min(1, (time - this.start) / this.duration);
-        this.p.lerpVectors(this.from, goal, smooth(u));
-        this.p.y += Math.sin(Math.PI * u) * this.lift;
-        this.q.slerpQuaternions(this.spin, rot, smooth(u));
-        if (u === 1) this.stage = 2;
+        return this;
     }
 }
 export class Body {
-    stones = [];
+    slots = [];
     age = 0;
     seed = 19374;
-    count = 0;
+    get count() {
+        return this.field.count;
+    }
+    get stones() {
+        return this.field.stones;
+    }
     cycle = 0;
     constructor(form = 0) {
         this.rig = new Rig(form);
         this.world = new Q().setFromAxisAngle(up, this.rig.angle);
         this.build();
-        this.reset(false);
+        this.order();
+        this.seed = 8041;
+        this.field = new Field(this.slots, this.random);
     }
     random = () => {
         this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
         return this.seed / 4294967296;
     };
     piece(a, x, y, z, sx, sy, sz, color, b = null, t = 0) {
-        const r = new Stone(a, b, t, new V(x, y, z), [sx, sy, sz], color ?? Math.floor(this.random() * 5), this.random);
-        r.from = new V();
-        r.spin = new Q();
-        this.stones.push(r);
+        const r = new Socket(
+            a,
+            b,
+            t,
+            new V(x, y, z),
+            [sx, sy, sz],
+            color ?? Math.floor(this.random() * 5),
+            this.random,
+        );
+        this.slots.push(r);
     }
     cluster(n, x, y, z, w, h, l, k) {
         this.piece(n, x, y, z, w * 0.86, h * 0.88, l * 0.84, k);
@@ -156,26 +138,47 @@ export class Body {
             this.piece(n, 0, r * 0.74, 0, r * 0.46, r * 0.43, r * 0.56, i % 4 ? 1 : 7);
         }
     }
-    reset(explode = true) {
+    order() {
+        const { core, hip, head, feet, tail } = this.rig;
+        const byNode = (n) => this.slots.filter((s) => s.a === n);
+        const chest = byNode(core),
+            face = byNode(head),
+            waist = byNode(hip);
+        // Start with a recognizable heart casing and face, then fill limbs in pairs.
+        const eyes = face.filter((s) => s.color === 6);
+        const front = [chest[0], face[0], face[1], ...eyes, waist[0], chest[1], chest[4], ...face].filter(Boolean);
+        const pairs = feet.slice(0, feet.length / 2).flatMap((chain, i) => [chain, feet[i + feet.length / 2]]);
+        const groups = pairs.map((c) => this.slots.filter((s) => s.a === c.base || s.a === c.joint || s.a === c.tip));
+        for (const g of groups) {
+            const [base, joint, ...parts] = g;
+            const path = parts.filter((s) => s.b && !s.offset.lengthSq());
+            g.splice(
+                0,
+                g.length,
+                ...new Set([base, ...path.slice(0, path.length / 2), joint, ...path.slice(path.length / 2), ...parts]),
+            );
+        }
+        const seq = new Set(front);
+        const fill = [...chest, ...waist].filter((s) => !seq.has(s));
+        for (let i = 0; i < Math.max(0, ...groups.map((g) => g.length)); i++) {
+            for (const g of groups) if (g[i]) seq.add(g[i]);
+            for (let j = 0; j < 2 && fill.length; j++) seq.add(fill.shift());
+        }
+        if (tail.length) {
+            for (const n of tail) {
+                const pieces = byNode(n);
+                seq.add(pieces[0]);
+                seq.add(pieces[1]);
+                if (fill.length) seq.add(fill.shift());
+            }
+        }
+        this.slots = [...new Set([...seq, ...this.slots])];
+        this.slots.forEach((s, i) => (s.id = i));
+    }
+    reset() {
         this.age = 0;
         this.cycle++;
-        this.count = 0;
-        const { origin } = this.rig;
-        for (const [i, r] of this.stones.entries()) {
-            const a = this.random() * Math.PI * 2,
-                dist = 0.92 + this.random() * 2.95;
-            if (explode) {
-                r.vel.set(Math.sin(a) * dist, 2 + this.random() * 3, Math.cos(a) * dist);
-            } else {
-                r.p.set(origin.x + Math.sin(a) * dist, r.floor, origin.z + Math.cos(a) * dist);
-                r.vel.set(0, 0, 0);
-            }
-            r.q.setFromEuler(new Euler(a, this.random() * 4, this.random() * 4));
-            r.stage = 0;
-            r.start = (explode ? 1.04 : 0.34) + (i / this.stones.length) * 2.28 + this.random() * 0.17;
-            r.duration = 0.39 + this.random() * 0.21;
-            r.lift = 0.27 + this.random() * 0.65;
-        }
+        this.field.release(this.random);
     }
     tick() {
         this.rig.tick();
@@ -186,14 +189,10 @@ export class Body {
         tip.subVectors(head.p, core.p).normalize();
         tilt.setFromUnitVectors(tipGoal, tip);
         this.world.premultiply(tilt);
-        this.count = 0;
-        for (const r of this.stones) {
-            r.tick(this.age, this.world);
-            if (r.stage === 2) this.count++;
-        }
+        this.field.tick(this.rig, this.world);
     }
     get length() {
-        return 9 + this.stones.length * STRIDE + this.rig.nodes.length * 3;
+        return HEADER + this.stones.length * STRIDE + this.rig.nodes.length * 3;
     }
     write(out) {
         const { rig } = this;
@@ -208,11 +207,18 @@ export class Body {
             .applyQuaternion(this.world)
             .add(rig.core.p);
         vec.toArray(out, 6);
-        let i = 9;
+        out[9] = this.field.reserved - this.count;
+        out[10] = this.field.beat;
+        out[11] = Number.isFinite(this.field.heading) ? this.field.heading : 0;
+        out[12] = this.field.reserved < this.slots.length && Number.isFinite(this.field.heading) ? 1 : 0;
+        let i = HEADER;
         for (const r of this.stones) {
             r.p.toArray(out, i);
             r.q.toArray(out, i + 3);
             out[i + 7] = r.stage;
+            out[i + 8] = r.slot?.id ?? -1;
+            out[i + 9] = r.fit;
+            out[i + 10] = r.impact;
             i += STRIDE;
         }
         for (const n of rig.nodes) {
@@ -227,7 +233,9 @@ export class Body {
             form: rig.form,
             links: rig.links.map((l) => [l.a.id, l.b.id]),
             nodes: rig.nodes.length,
-            stones: this.stones.map((s) => [...s.scale, s.color]),
+            range: RANGE,
+            stones: this.stones.map((s) => s.scale),
+            slots: this.slots.map((s) => [...s.scale, s.color]),
         };
     }
 }
