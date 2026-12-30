@@ -1,3 +1,4 @@
+import { BodyStrike } from './body-strike.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockSlot, rockSpecial } from './rock-motion-columns.js';
 import { DT, advanceReference, timeBlend } from './time.js';
@@ -25,6 +26,7 @@ export function advanceActorTimers(a, priorY, rollStoppedAtVein, TAU) {
 // timer progression and before mine preview/rig settlement as before.
 export function advanceActorCombat(a, baseSocket) {
     if (this.phase === 1) {
+        if (BodyStrike.advance(this, a)) return;
         a.aim = a.escapeGoal ? -1 : this.targetFor(a);
         if (a.wind > 0) advanceCommittedWind.call(this, a);
         else if (!a.cool && a.aim >= 0) beginActorWind.call(this, a, baseSocket);
@@ -64,19 +66,7 @@ function advanceCommittedWind(a) {
         }
         a.attackX = a.attackCommit?.x ?? b.x;
         a.attackY = a.attackCommit?.y ?? b.y;
-        const payload = this.rocks[a.throwId],
-            moving =
-                payload &&
-                DetMath.hypot(this.rockMotion.poseVX[payload.id] || 0, this.rockMotion.poseVY[payload.id] || 0) > 18;
-        // Release at the actual forward stroke, not an arbitrary timer
-        // endpoint after a tail has already come to rest.
-        const driving =
-            a.form &&
-            a.wind <= 5 &&
-            moving &&
-            (this.rockMotion.poseVX[payload.id] || 0) * (a.attackX - this.rockMotion.x[payload.id]) +
-                (this.rockMotion.poseVY[payload.id] || 0) * (a.attackY - this.rockMotion.y[payload.id]) >
-                0;
+        const driving = forwardStroke.call(this, a);
         if (!a.wind || driving) {
             const fired = this.shot(a, b);
             if (fired || !a.wind) {
@@ -117,4 +107,21 @@ function beginActorWind(a, baseSocket) {
         rock: a.throwId,
         serial: r.serial,
     });
+}
+
+function forwardStroke(a) {
+    const payload = this.rocks[a.throwId],
+        moving =
+            payload &&
+            DetMath.hypot(this.rockMotion.poseVX[payload.id] || 0, this.rockMotion.poseVY[payload.id] || 0) > 18;
+    // Release at the actual forward stroke, not an arbitrary timer
+    // endpoint after a tail has already come to rest.
+    const driving =
+        a.form &&
+        a.wind <= 5 &&
+        moving &&
+        (this.rockMotion.poseVX[payload.id] || 0) * (a.attackX - this.rockMotion.x[payload.id]) +
+            (this.rockMotion.poseVY[payload.id] || 0) * (a.attackY - this.rockMotion.y[payload.id]) >
+            0;
+    return driving;
 }

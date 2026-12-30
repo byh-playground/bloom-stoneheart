@@ -1,0 +1,34 @@
+[
+    {
+        "path": "src/actor-intent.js",
+        "base": "a6bd43d0ab00261ad9baab712efbdfb564a2ac93b3ed23c465e93f0b4c51fb1e",
+        "candidate": "e689d109b0ec3b878dc481222b4b6aa340f44f7d9bf9b006269f1cf9e89efa21",
+        "prior": "e8576b2fbd183262c6b3b5097ca803c8580eeefed7f73554fe6337df798385ef",
+        "next": "e8576b2fbd183262c6b3b5097ca803c8580eeefed7f73554fe6337df798385ef",
+        "counts": [2, 2]
+    },
+    {
+        "path": "src/loose-tick-contacts.js",
+        "base": "88e65a573f728d0acfbf838c978bef4eff3999adcfc22a162b612cc1b204b1f3",
+        "candidate": "b05075967e409899c63268e6eb9ead4be8204287608e451139ab7f3696bcca7f",
+        "prior": "9908b98321560c8995ad07733ccf22dc04b42e1282bd36d49ff7626ef6e1f728",
+        "next": "80a22e4ba9a9ae422ebf726383b56e888142cb24331bd00960d2d2c4bed0e1d8",
+        "counts": [3, 3]
+    },
+    {
+        "path": "src/main.js",
+        "base": "d05e202c3cd63b5b1e3c7002a578874e660778ce674120e88e6400a3a6f1ae8e",
+        "candidate": "50c19b93513dce2d09e2f8e52ef3496f2134b74105446ceb0efa555eb2ee92ba",
+        "prior": "ea629f86e908542376008e0302182492edf9573124d2b55553aa52405e2d9711",
+        "next": "ea629f86e908542376008e0302182492edf9573124d2b55553aa52405e2d9711",
+        "counts": [3, 3]
+    },
+    {
+        "path": "src/world.js",
+        "base": "9040aab9636ac2c7ff98ccc7a96c486481cc0596eb57b468b29bd66aa3057525",
+        "candidate": "f95e6457dec9c8d61a75dbfc4992cc97dbe2b01d53c6ea7c94762be178acb378",
+        "prior": "2bdf44dc6124871916e0576962a005f275d8afb8eb11ccc597d3d80a9eb09a51",
+        "next": "5690a1181dc92e81964a0bfbb187e42db393019b36e0d7e920996c35aba51acc",
+        "counts": [38, 38]
+    }
+]

@@ -9,6 +9,7 @@ const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z),
 function fixture(distance = 205, stock = true) {
     const w = new Valley(79, { form: 1, gallery: true, reef: true }),
         a = w.p;
+    w.projectileCombat = true;
     w.phase = 1;
     w.surface = true;
     w.rocks = [];

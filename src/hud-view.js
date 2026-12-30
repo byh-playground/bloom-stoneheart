@@ -1,3 +1,4 @@
+import { updateSpecial, specialName } from './strike-hud.js';
 import { HudDom } from './hud-dom.js';
 import { createRegionReadout } from './region-readout.js';
 import { splitStoryGoal } from './story-goal.js';
@@ -99,18 +100,19 @@ export class HudView {
         hudDom.data('leap', 'growth', String(upgradeReady && (!p.leapLandingTicks || p.leapLandingBuild > 0)));
         const action = [
             ['구르기', '⟳', '자동 투척'],
-            ['돌진', '⇢', '자동 발차기'],
-            ['옆걸음', '↔', '자동 다리치기'],
-            ['급가속', '»', '자동 꼬리치기'],
+            ['돌진', '⇢', '자동 몸통박치기'],
+            ['옆걸음', '↔', '자동 연속 찌르기'],
+            ['급가속', '»', '자동 물기'],
         ][p.form || 0];
         const button = $('roll');
+        updateSpecial($, p);
         if (button.dataset.actionForm !== String(p.form || 0)) {
             button.dataset.actionForm = String(p.form || 0);
             button.firstChild.textContent = action[1];
             button.querySelector('small').textContent = action[0];
             button.setAttribute('aria-label', action[0]);
             this.document.querySelector('.hint').textContent =
-                'WASD 이동 · J ' + action[0] + ' · K 도약 · ' + action[2];
+                'WASD 이동 · J ' + action[0] + ' · K 도약 · L ' + specialName(p.form) + ' · ' + action[2];
         }
         hudDom.attr('roll', 'aria-disabled', String(!p.canRoll));
         hudDom.attr('leap', 'aria-disabled', String(!p.canLeap));

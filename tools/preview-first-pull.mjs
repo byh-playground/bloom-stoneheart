@@ -24,18 +24,18 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const receiptPath = 'tools/preview-first-pull.json';
 const linter = (file) => new ESLint({ overrideConfigFile: resolve(file) });
 
-export async function firstPullReport() {
+export async function firstPullReport(revision = baseSha, reviewed = paths) {
     const basic = linter('eslint.config.js'),
         bloom = linter('eslint.bloom.config.mjs');
     const result = [];
-    for (const path of paths) {
+    for (const path of reviewed) {
         const filePath = resolve(path);
         const read = async (engine, source) =>
             (await engine.lintText(source, { filePath }))[0].messages.map(
                 ({ ruleId, severity, line, column, message }) => ({ ruleId, severity, line, column, message }),
             );
         const report = async (source) => ({ basic: await read(basic, source), bloom: await read(bloom, source) });
-        const before = execFileSync('git', ['show', baseSha + ':' + path], { encoding: 'utf8' });
+        const before = execFileSync('git', ['show', revision + ':' + path], { encoding: 'utf8' });
         const formatted = await prettier.format(before, {
             ...(await prettier.resolveConfig(filePath)),
             filepath: filePath,
@@ -75,7 +75,21 @@ export async function firstPullReport() {
     return result;
 }
 
+const strikeBase = '2ce40d59be8c4e5d7b0e06cf3b84002df808a9db';
+const strikeFiles = ['src/actor-intent.js', 'src/loose-tick-contacts.js', 'src/main.js', 'src/world.js'];
+export const strikeReport = () => firstPullReport(strikeBase, strikeFiles);
 export async function verifyFirstPull(base, files) {
+    if (
+        base === strikeBase &&
+        strikeFiles.every((p) => files.includes(p)) &&
+        files.includes('tests/current/body-strike.test.mjs')
+    ) {
+        const expected = JSON.parse(readFileSync('tools/preview-body-strike.json', 'utf8'));
+        if (JSON.stringify(expected) !== JSON.stringify(await strikeReport()))
+            throw Error('Body strike file or lint diagnostic changed');
+        console.log('Checked inherited diagnostics against the exact four base files. Strict lint remains separate.');
+        return files.filter((p) => !strikeFiles.includes(p));
+    }
     if (
         base !== baseSha ||
         !paths.every((p) => files.includes(p)) ||

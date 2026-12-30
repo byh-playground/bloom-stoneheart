@@ -1,3 +1,4 @@
+import { strikePower } from './body-strike.js';
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { rockPoint, assignRockPose, setRockOffset, setRockOffsetXYZ } from './rock-motion-columns.js';
 import { nextOrderedContact } from './loose-contact-discovery.js';
@@ -129,15 +130,8 @@ function commitRam(best, d) {
     const b = a,
         ram = m.ram,
         dist = Math.max(1, d(ram, b));
-    ram.rammed.add(b.id);
-    this.hurt(
-        b,
-        (b.x - ram.x) / dist,
-        (b.y - ram.y) / dist,
-        Math.min(3.4, 1.15 + (ram.mass / Math.max(24, b.mass)) * 1.05),
-        ram.id,
-        part,
-    );
+
+    this.hurt(b, (b.x - ram.x) / dist, (b.y - ram.y) / dist, strikePower(ram, b, m), ram.id, part);
     const e = this.events.at(-1);
     if (e) {
         e.toi = t;
@@ -146,6 +140,8 @@ function commitRam(best, d) {
     this.event('ram', b.x, b.y, ram.id, b.id);
     Object.assign(this.events.at(-1), {
         form: ram.form,
+        striker: m.striker,
+        heavy: ram.strike?.heavy,
         hitPart: part,
         toi: t,
     });

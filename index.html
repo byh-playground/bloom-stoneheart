@@ -182,6 +182,7 @@
                 display: none;
             }
             #stick,
+            #special,
             #roll,
             #leap {
                 position: absolute;
@@ -211,6 +212,7 @@
                 background: #e5d6a495;
                 border: 1px solid #fff9;
             }
+            #special,
             #roll,
             #leap {
                 width: 64px;
@@ -229,6 +231,13 @@
                 font-weight: 600;
                 line-height: 1;
             }
+            #special {
+                right: 94px;
+                bottom: max(102px, env(safe-area-inset-bottom));
+                background: #743c20c4;
+                border-color: #ffd699;
+            }
+            #special[aria-disabled='true'],
             #roll[aria-disabled='true'],
             #leap[aria-disabled='true'] {
                 opacity: 0.42;
@@ -397,10 +406,11 @@
             <div id="banner"></div>
             <button id="pause" aria-label="일시정지" hidden>Ⅱ</button><button id="skip" hidden>건너뛰기 ›</button>
             <div id="bar">
-                <div class="hint">WASD 이동 · J 구르기 · K 도약 · 자동 투척</div>
+                <div class="hint">WASD 이동 · J 구르기 · K 도약 · L 내려찍기 · 자동 투척</div>
                 <div class="touch">
                     <div id="stick" aria-label="이동"><div id="nub"></div></div>
-                    <button id="roll" aria-label="구르기">⟳<small>구르기</small></button
+                    <button id="special" aria-label="특수기">✦<small>특수기</small></button
+                    ><button id="roll" aria-label="구르기">⟳<small>구르기</small></button
                     ><button id="leap" aria-label="도약">➶<small>도약</small></button>
                 </div>
             </div>
@@ -409,7 +419,7 @@
                     <span id="eyebrow">STONEHEART</span>
                     <h1 id="headline">돌의 심장</h1>
                     <span id="caption">거인의 유산</span>
-                    <div id="form-picker" hidden aria-label="형태 연습">
+                    <div id="form-picker" hidden aria-label="골렘 형태 선택">
                         <button data-form="0" aria-pressed="true">이족</button
                         ><button data-form="1" aria-pressed="false">사족</button
                         ><button data-form="2" aria-pressed="false">거미</button

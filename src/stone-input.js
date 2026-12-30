@@ -12,6 +12,7 @@ const keys = {
     Space: 'skipOrLeap',
     KeyK: 'leap',
     KeyJ: 'roll',
+    KeyL: 'special',
     ShiftLeft: 'roll',
     Escape: 'pause',
 };

@@ -11,6 +11,7 @@ const U = 0.9473684210526315,
 function make(two) {
     const w = new Valley(79, { form: 2, gallery: true, reef: true }),
         a = w.p;
+    w.projectileCombat = true;
     w.phase = 1;
     w.surface = true;
     w.rocks = [];
