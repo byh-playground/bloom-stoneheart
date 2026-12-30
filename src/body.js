@@ -22,8 +22,9 @@ class Socket {
         const { point: goal, rotation: rot } = this;
         goal.copy(this.a.p);
         if (this.b) {
-            goal.lerp(this.b.p, this.t);
-            rot.setFromUnitVectors(up, delta.subVectors(this.b.p, this.a.p).normalize());
+            delta.subVectors(this.b.p, this.a.p);
+            goal.addScaledVector(delta, this.t / (this.b.fill || 1));
+            rot.setFromUnitVectors(up, delta.normalize());
         } else rot.copy(world);
         goal.add(vec.copy(this.offset).applyQuaternion(rot));
         rot.multiply(this.local);
@@ -82,7 +83,7 @@ export class Body {
         }
     }
     build() {
-        const { core, head, hip, form, feet, tail } = this.rig;
+        const { core, head, hip, form, feet, tail } = this.rig.plan;
         const b = form === 0,
             s = form === 2;
         this.cluster(core, 0, 0, 0, b ? 0.81 : 0.65, b ? 0.65 : 0.57, b ? 0.45 : 0.78);
@@ -139,7 +140,7 @@ export class Body {
         }
     }
     order() {
-        const { core, hip, head, feet, tail } = this.rig;
+        const { core, hip, head, feet, tail } = this.rig.plan;
         const byNode = (n) => this.slots.filter((s) => s.a === n);
         const chest = byNode(core),
             face = byNode(head),
@@ -148,21 +149,41 @@ export class Body {
         const eyes = face.filter((s) => s.color === 6);
         const front = [chest[0], face[0], face[1], ...eyes, waist[0], chest[1], chest[4], ...face].filter(Boolean);
         const pairs = feet.slice(0, feet.length / 2).flatMap((chain, i) => [chain, feet[i + feet.length / 2]]);
+        // Front and rear pairs give the spider a stable four-foot crawl first.
+        if (this.rig.form === 2) pairs.splice(2, 0, ...pairs.splice(6, 2));
         const groups = pairs.map((c) => this.slots.filter((s) => s.a === c.base || s.a === c.joint || s.a === c.tip));
         for (const g of groups) {
             const [base, joint, ...parts] = g;
             const path = parts.filter((s) => s.b && !s.offset.lengthSq());
+            const cap = parts.find((s) => !s.b);
             g.splice(
                 0,
                 g.length,
-                ...new Set([base, ...path.slice(0, path.length / 2), joint, ...path.slice(path.length / 2), ...parts]),
+                ...new Set([
+                    base,
+                    ...path.slice(0, path.length / 2),
+                    joint,
+                    ...path.slice(path.length / 2),
+                    cap,
+                    ...parts,
+                ]),
             );
         }
         const seq = new Set(front);
         const fill = [...chest, ...waist].filter((s) => !seq.has(s));
-        for (let i = 0; i < Math.max(0, ...groups.map((g) => g.length)); i++) {
+        // Build complete opposing pairs before decorative layers. No invisible feet.
+        for (const g of groups) seq.add(g[0]);
+        const structural = this.rig.form === 2 ? 9 : 7;
+        for (let pair = 0; pair < groups.length; pair += 2) {
+            for (let i = 1; i < structural; i++) {
+                seq.add(groups[pair][i]);
+                seq.add(groups[pair + 1][i]);
+                if (i % 2 === 0 && fill.length) seq.add(fill.shift());
+            }
+        }
+        for (let i = structural; i < Math.max(0, ...groups.map((g) => g.length)); i++) {
             for (const g of groups) if (g[i]) seq.add(g[i]);
-            for (let j = 0; j < 2 && fill.length; j++) seq.add(fill.shift());
+            if (fill.length) seq.add(fill.shift());
         }
         if (tail.length) {
             for (const n of tail) {
@@ -179,20 +200,23 @@ export class Body {
         this.age = 0;
         this.cycle++;
         this.field.release(this.random);
+        this.rig.clear();
     }
     tick() {
         this.rig.tick();
         this.age += H;
         const { core, head } = this.rig;
         this.world.setFromAxisAngle(up, this.rig.angle);
-        tipGoal.subVectors(head.target, core.target).normalize();
-        tip.subVectors(head.p, core.p).normalize();
-        tilt.setFromUnitVectors(tipGoal, tip);
-        this.world.premultiply(tilt);
+        if (head) {
+            tipGoal.subVectors(head.target, core.target).normalize();
+            tip.subVectors(head.p, core.p).normalize();
+            tilt.setFromUnitVectors(tipGoal, tip);
+            this.world.premultiply(tilt);
+        }
         this.field.tick(this.rig, this.world);
     }
     get length() {
-        return HEADER + this.stones.length * STRIDE + this.rig.nodes.length * 3;
+        return HEADER + this.stones.length * STRIDE + this.rig.plan.mounts.length * 3 + this.rig.plan.maxLinks * 2;
     }
     write(out) {
         const { rig } = this;
@@ -203,7 +227,7 @@ export class Body {
         out[4] = this.age;
         out[5] = rig.stun;
         vec.set(0, [0, 0.615, 0.63, 0.63][rig.form], [0.469, -0.07, 0.095, -0.08][rig.form])
-            .multiplyScalar(smooth(this.age * 1.9))
+            .multiplyScalar(this.count ? smooth(this.count / 2) : 0)
             .applyQuaternion(this.world)
             .add(rig.core.p);
         vec.toArray(out, 6);
@@ -211,6 +235,10 @@ export class Body {
         out[10] = this.field.beat;
         out[11] = Number.isFinite(this.field.heading) ? this.field.heading : 0;
         out[12] = this.field.reserved < this.slots.length && Number.isFinite(this.field.heading) ? 1 : 0;
+        out[13] = rig.nodes.length;
+        out[14] = rig.links.length;
+        out[15] = rig.support;
+        out[16] = ['hop', 'rise', 'walk', 'slither', 'crawl'].indexOf(rig.mode);
         let i = HEADER;
         for (const r of this.stones) {
             r.p.toArray(out, i);
@@ -225,14 +253,18 @@ export class Body {
             n.p.toArray(out, i);
             i += 3;
         }
+        i = HEADER + this.stones.length * STRIDE + rig.plan.mounts.length * 3;
+        for (const c of rig.links) {
+            out[i++] = c.a.id;
+            out[i++] = c.b.id;
+        }
         return out;
     }
     get description() {
         const { rig } = this;
         return {
             form: rig.form,
-            links: rig.links.map((l) => [l.a.id, l.b.id]),
-            nodes: rig.nodes.length,
+            maxNodes: rig.plan.mounts.length,
             range: RANGE,
             stones: this.stones.map((s) => s.scale),
             slots: this.slots.map((s) => [...s.scale, s.color]),

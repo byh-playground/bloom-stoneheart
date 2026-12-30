@@ -59,6 +59,14 @@ for (const [f, name] of names.entries()) {
         const b = new Body(f),
             r = b.rig,
             buf = new Float32Array(b.length);
+        assert.equal(r.feet.length, 0);
+        step(b, 300);
+        for (let i = 0; i < 1900; i++) {
+            if (b.field.reserved < b.slots.length) r.move(Math.sin(b.field.heading), Math.cos(b.field.heading));
+            else r.move(0, 0);
+            b.tick();
+        }
+        assert.equal(b.count, b.slots.length);
         assert.equal(r.feet.filter((c) => c.foot).length, [2, 4, 8, 0][f]);
         step(b, 430);
         const before = r.core.p.y;
@@ -152,7 +160,89 @@ test('분해는 흡수 중 선점도 취소하고 멀리 있는 돌을 소환하
 test('이족은 초반에 양쪽 어깨를 모두 구성한다', () => {
     const b = new Body(0);
     step(b, 350);
-    for (const chain of b.rig.feet.filter((c) => !c.foot)) {
+    for (const chain of b.rig.plan.feet.filter((c) => !c.foot)) {
         assert.ok(b.stones.some((s) => s.stage === 2 && s.slot.a === chain.base));
     }
+});
+for (const [f, name] of names.entries()) {
+    test(name + ' · 선점만으로는 관절이 생기지 않으며 다리 없이 도약하고 착지한다', () => {
+        const b = new Body(f),
+            r = b.rig;
+        step(b, 35);
+        assert.deepEqual([r.nodes.length, r.links.length, r.feet.length], [1, 0, 0]);
+        step(b, 300);
+        assert.equal(r.nodes.length, [5, 3, 3, 3][f]);
+        assert.ok(r.core.massWeight < r.core.baseWeight);
+        for (const s of b.stones) if (!s.slot) s.p.x += 100;
+        const y = r.core.p.y;
+        let peak = y,
+            pauses = 0;
+        r.move(1, 0);
+        for (let j = 0; j < 240; j++) {
+            const x = r.origin.x;
+            b.tick();
+            if (r.origin.x === x) pauses++;
+            peak = Math.max(peak, r.core.p.y);
+            assert.equal(r.phase, 0);
+            assert.equal(r.mode, 'hop');
+        }
+        assert.ok(peak > y + 0.09 && pauses > 15 && r.origin.x > 1);
+        assert.equal(b.count, 14);
+        assert.equal(r.feet.length, 0);
+    });
+    test(name + ' · 실제 연결과 장착이 일치하고 분해 시 활성 뼈대가 사라진다', () => {
+        const b = new Body(f),
+            r = b.rig,
+            out = new Float32Array(b.length),
+            modes = new Set();
+        for (let i = 0; i < 2300; i++) {
+            const h = b.field.heading;
+            if (i > 300 && Number.isFinite(h) && b.field.reserved < b.slots.length) r.move(Math.sin(h), Math.cos(h));
+            else r.move(0, 0);
+            const count = b.count;
+            b.tick();
+            modes.add(r.mode);
+            if (b.count === count) continue;
+            const parts = new Set([r.plan.core]);
+            for (const s of b.stones) if (s.stage === 2) parts.add(s.slot.b || s.slot.a);
+            assert.deepEqual(new Set(r.nodes), new Set([...parts].map((p) => p.live)));
+            for (const c of r.links) assert.ok(r.nodes.includes(c.a) && r.nodes.includes(c.b));
+            assert.equal(r.feet.length, r.plan.feet.filter((p) => p.joint.capped && p.tip.capped).length);
+            b.write(out);
+            assert.deepEqual([...out.slice(13, 16)], [r.nodes.length, r.links.length, r.support]);
+        }
+        assert.ok(modes.has('hop') && modes.has(f === 3 ? 'slither' : 'walk'));
+        if (f === 2) assert.ok(modes.has('crawl'));
+        assert.equal(b.count, b.slots.length);
+        assert.equal(r.nodes.length, [15, 15, 27, 17][f]);
+        b.reset();
+        b.write(out);
+        assert.deepEqual([...out.slice(13, 17)], [1, 0, 0, 0]);
+        assert.equal(r.phase, 0);
+        assert.equal(r.feet.length + r.tail.length, 0);
+    });
+}
+test('이족 · 한쪽 발만 완성되면 계속 도약하고 두 번째 발이 접지한 후 일어선다', () => {
+    const b = new Body(0),
+        r = b.rig;
+    b.stones.forEach((s, i) => s.p.set(i < 44 ? 0.5 : 100, s.p.y, 0));
+    step(b, 900);
+    assert.equal(r.support, 1);
+    assert.equal(r.mode, 'hop');
+    r.move(1, 0);
+    step(b, 120);
+    assert.equal(r.phase, 0);
+    r.move(0, 0);
+    step(b, 100);
+    b.stones[44].p.copy(r.origin);
+    let rising = false;
+    for (let i = 0; i < 240; i++) {
+        b.tick();
+        if (r.mode === 'rise') {
+            assert.equal(r.support, 2);
+            rising = true;
+        }
+    }
+    assert.ok(rising);
+    assert.equal(r.mode, 'walk');
 });
