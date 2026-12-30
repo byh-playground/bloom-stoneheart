@@ -1,6 +1,6 @@
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { countSupportIds } from './owner-id-table.js';
-import { idSlice, idFilter } from './owner-id-table.js';
+import { idSlice } from './owner-id-table.js';
 import {
     setPieceSize,
     rockX,
@@ -1827,7 +1827,6 @@ export function planGalleryAttachment(w, a, r, hit, api) {
         serial: r.serial,
         generation: r.generation,
         rock: r.id,
-        repair: a.repair,
         root: [a.x, a.y, a.z, a.bodyYaw, a.galleryPitch ?? 0],
         footIds: a.footIds?.slice() ?? [],
         retained,
@@ -1855,7 +1854,6 @@ export function validGalleryAttachmentPlan(w, a, r, plan) {
             plan.rock === r.id &&
             plan.serial === r.serial &&
             plan.generation === r.generation &&
-            plan.repair === a.repair &&
             plan.ids.length === a.ids.length &&
             plan.ids.every((id, i) => id === a.ids[i])
         )

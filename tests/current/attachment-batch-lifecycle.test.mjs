@@ -200,15 +200,12 @@ for (const form of [0, 1, 2, 3])
                 }
                 if (w.t === 410) {
                     assert.equal(canLeap(w.p), true, 'actual legal sacrifice');
-                    if (form === 0 || form === 3) {
-                        // The captured legacy heading crosses the actual tunnel wall.
-                        // Batch growth changes earlier ecology/shape. Current source replay
-                        // proves this exact original trajectory invalid for forms 0 and 3.
-                        // Require atomic rejection before the verified ordinary east choice.
+                    {
+                        // With automatic intake all four bodies reach the tunnel wall
+                        // on this captured heading. Require atomic rejection, then leap east.
                         const state = () => ({
                             ids: Array.from(w.p.ids),
                             mass: w.p.mass,
-                            repair: w.p.repair,
                             corePower: w.p.corePower,
                             leapCd: w.p.leapCd,
                             air: w.p.air,
@@ -245,11 +242,14 @@ for (const form of [0, 1, 2, 3])
                         w.command({ type: 'move', x: 1, y: 0 });
                         const alternate = forecastLeap(w, w.p);
                         assert.equal(alternate.valid, true, 'actual east-facing trajectory is legal');
-                        assert.ok(alternate.build > 0);
-                    } else {
-                        const original = forecastLeap(w, w.p);
-                        assert.equal(original.valid, true, 'current original legal trajectory');
-                        assert.ok(original.build > 0);
+                        if (form === 1) {
+                            // The quadruped has collected the stock east of this launch.
+                            assert.equal(alternate.build, 0);
+                            w.command({ type: 'move', x: 0, y: 1 });
+                            const south = forecastLeap(w, w.p);
+                            assert.equal(south.valid, true);
+                            assert.ok(south.build > 0);
+                        } else assert.ok(alternate.build > 0);
                     }
                     w.command({ type: 'leap' });
                 }
@@ -298,11 +298,7 @@ for (const form of [0, 1, 2, 3])
                             assert.equal(rockClaim(w, r), -1);
                         }
                     }
-                    for (const [id, row] of reservations)
-                        assert.ok(
-                            row.slots.size <= Math.floor(w.actors[id].repair + 1e-8),
-                            'actual repair-backed reservation prefix',
-                        );
+                    for (const row of reservations.values()) assert.equal(row.slots.size, row.targets.size);
                     if (owners.size > 1) multiactor++;
                     for (const a of w.actors) {
                         assert.equal(new Set(a.ids).size, a.ids.length);
@@ -326,7 +322,8 @@ for (const form of [0, 1, 2, 3])
                             }
                             if (e.type === 'land') land = true;
                             if (e.type === 'attach') {
-                                assert.ok(Math.abs(e.repairBefore - e.repairAfter - 1) < 1e-8);
+                                assert.equal(e.seated, true);
+                                assert.ok(!('repairAfter' in e));
                                 assert.ok(!spent.has(e.serial));
                                 if (leap) postPaid++;
                                 else prePaid++;

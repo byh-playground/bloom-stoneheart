@@ -12,7 +12,8 @@ import {
 test('actual authority import closure covers all recursive current simulation modules without presentation', () => {
     const files = simulationModuleClosure();
     assert.ok(files.includes('src/world.js'));
-    assert.ok(files.includes('src/actor-repair.js'));
+    assert.ok(!files.includes('src/actor-repair.js'));
+    assert.ok(files.includes('src/loose-tick-proposal.js'));
     assert.ok(files.includes('src/actor-root-motion.js'));
     assert.ok(files.includes('src/bare-core-clearance.js'));
     assert.ok(files.includes('src/loose-tick-contacts.js'));

@@ -70,7 +70,7 @@ test('stale flat marker, nonfinite, foreign, lifted and forced native body fall 
 // Exact applied commands from the prior published ordinary play route, with
 // transport timestamps omitted. This is a regression input, not a compatible
 // replay of the former authority version.
-test('actual authored snake damage preserves retained radii and recovers twelve true contacts before paid growth', () => {
+test('real projectile impact preserves authored snake parts through first automatic pickup', () => {
     const w = new Valley(79, { gallery: true, reef: true });
     const bytes = new Uint8Array(SIZE);
     const inputs = new Map([
@@ -101,16 +101,16 @@ test('actual authored snake damage preserves retained radii and recovers twelve 
         }
         w.tick();
         publish(w, bytes);
-        if (w.t === 676) {
+        if (w.t === 677) {
             assert.equal(a.ids.length, 43);
             assert.equal(a.contactCount, 12);
             assert.ok(a.rig.authoredPhysical && a.physicalFlat);
         }
-        if (w.t === 677) {
+        if (w.t === 678) {
             const chip = w.events.find((e) => e.type === 'chip' && e.who === 4);
-            assert.equal(chip.what, 8);
-            assert.equal(chip.rock, 424);
-            assert.equal(a.ids.length, 35);
+            assert.equal(chip.what, 7);
+            assert.equal(chip.rock, 419);
+            assert.equal(a.ids.length, 36);
             assert.equal(a.contactCount, 0);
             assert.equal(a.traction, 0);
             assert.ok(a.snakeLoss && a.rig.authoredPhysical);
@@ -118,7 +118,7 @@ test('actual authored snake damage preserves retained radii and recovers twelve 
             assert.ok(Math.abs(w.ownedPartRadius(a, 106, 0) - 11.393391485249396) < 1e-9);
             retained = new Map(Array.from(a.ids, (id) => [id, w.rocks[id].serial]));
         }
-        if (w.t >= 677 && w.t <= 684) {
+        if (w.t >= 678 && w.t <= 689) {
             assert.deepEqual(
                 Array.from(a.ids, (id) => [id, w.rocks[id].serial]),
                 [...retained],
@@ -131,7 +131,62 @@ test('actual authored snake damage preserves retained radii and recovers twelve 
                 if (a.snakeLoss) assert.equal(m.planted[id], 0);
             }
         }
-        if (w.t === 684) {
+        if (w.t > 678)
+            for (const e of w.events.filter((e) => e.type === 'attach' && e.who === 4)) {
+                assert.equal(e.seated, true);
+                assert.equal(m.owner[e.what], 4);
+                paid.push([e.tick, e.serial]);
+            }
+        w.events = [];
+    }
+    assert.deepEqual(paid, [[690, 105]]);
+    assert.equal(a.ids.length, 37);
+});
+
+test('eight lost stones recover twelve physical contacts before two new attachments', () => {
+    const { w, a } = native(),
+        bytes = new Uint8Array(SIZE),
+        m = w.rockMotion,
+        paid = [];
+    w.phase = 1;
+    for (let i = 0; i < 27; i++) w.rock(a.x + 45 * Math.cos(i), a.y + 45 * Math.sin(i), 0);
+    while (w.t < 151) {
+        w.tick();
+        publish(w, bytes);
+        w.events = [];
+    }
+    assert.equal(a.ids.length, 25);
+    assert.equal(a.contactCount, 12);
+    assert.ok(a.rig.authoredPhysical && a.physicalFlat);
+    w.hurt(a, 1, 0, 1.5, 0, a.ids[11]);
+    assert.equal(w.events.find((e) => e.type === 'chip' && e.who === 4).what, 8);
+    assert.equal(a.ids.length, 17);
+    assert.ok(a.snakeLoss);
+    assert.equal(a.traction, 0);
+    assert.equal(a.contactCount, 0);
+    const retained = new Map(Array.from(a.ids, (id) => [id, w.rocks[id].serial]));
+    while (w.t < 185) {
+        w.events = [];
+        if (w.t === 165) {
+            w.rock(a.x + 15, a.y, 0);
+            w.rock(a.x - 15, a.y, 0);
+        }
+        w.tick();
+        publish(w, bytes);
+        if (w.t <= 165) {
+            assert.deepEqual(
+                Array.from(a.ids, (id) => [id, w.rocks[id].serial]),
+                [...retained],
+            );
+            for (const [j, id] of Array.from(a.ids).entries()) {
+                const r = w.ownedPartRadius(a, id, j);
+                assert.equal(m.owner[id], a.id);
+                assert.ok(Math.abs(r - m.pieceSize[id] * 0.48) < 1e-9);
+                assert.ok(m.z[id] >= r - 1e-6);
+                if (a.snakeLoss) assert.equal(m.planted[id], 0);
+            }
+        }
+        if (w.t === 165) {
             assert.ok(!a.snakeLoss && a.rig.authoredPhysical);
             assert.equal(a.contactCount, 12);
             assert.equal(a.traction, 1);
@@ -141,17 +196,17 @@ test('actual authored snake damage preserves retained radii and recovers twelve 
                 assert.ok(Math.abs(m.z[id] - w.ownedPartRadius(a, id, j)) < 1e-6);
             }
         }
-        if (w.t > 684)
+        if (w.t > 151)
             for (const e of w.events.filter((e) => e.type === 'attach' && e.who === 4)) {
-                assert.equal(e.repairBefore - e.repairAfter, 1);
+                assert.equal(e.seated, true);
                 assert.equal(m.owner[e.what], 4);
                 paid.push([e.tick, e.serial]);
             }
         w.events = [];
     }
     assert.deepEqual(paid, [
-        [694, 561],
-        [696, 117],
+        [173, 464],
+        [182, 544],
     ]);
-    assert.equal(a.ids.length, 37);
+    assert.equal(a.ids.length, 19);
 });

@@ -13,12 +13,12 @@ test('first post-land paid and first eligible newly unlocked real material are d
  const v=createSacrificeVfx(),p0={...part,id:1,owner:0,spent:false,k:0},p1={...part,id:2,serial:72,owner:0,spent:false,k:1},p2={...part,id:3,serial:73,owner:0,spent:false,k:1};
  const L={...leap,coreStageBefore:0,coreStageAfter:1},land={type:'land',who:0,tick:20,x:20,y:10};
  const f=(tick,rs)=>({tick,phase:1,rocks:rs,actors:[{...actor,air:0,n:1,groundZ:0}]});
- const paid=(r,tick,cost=1)=>({type:'attach',what:r.id,serial:r.serial,generation:r.generation,who:0,tick,repairBefore:6,repairAfter:6-cost});
+ const paid=(r,tick)=>({type:'attach',what:r.id,serial:r.serial,generation:r.generation,who:0,tick,seated:true});
  const A=paid(p0,21),B=paid(p1,23),C=paid(p2,24);
  v.update(f(1,[null,part]),[L],50,floor);
  v.update(f(21,[null,p0,p1,p2]),[land,A],1051,floor);
  assert.equal(v.seat(A,p0).first,true);assert.equal(v.seat(A,p0).newStage,false);
- v.update(f(23,[null,p0,p1,p2]),[land,A,{...B,repairAfter:6}],1151,floor);
+ v.update(f(23,[null,p0,p1,p2]),[land,A,{...B,seated:false}],1151,floor);
  assert.equal(v.seat(B,p1),null);
  v.update(f(23,[null,p0,p1,p2]),[land,A,B],1152,floor);
  assert.equal(v.seat(B,p1).first,false);assert.equal(v.seat(B,p1).newStage,true);
@@ -27,6 +27,6 @@ test('first post-land paid and first eligible newly unlocked real material are d
  assert.equal(v.seat(A,p0).at,1050);assert.equal(v.seat(B,p1).at,1150);
 });
 test('same-stage rebuild first seat has no fabricated unlock',()=>{
- const v=createSacrificeVfx(),r={...part,owner:0,spent:false,k:1},L={...leap,coreStageBefore:1,coreStageAfter:1},land={type:'land',who:0,tick:20,x:20,y:10},A={type:'attach',what:1,serial:r.serial,generation:r.generation,who:0,tick:21,repairBefore:6,repairAfter:5};
+ const v=createSacrificeVfx(),r={...part,owner:0,spent:false,k:1},L={...leap,coreStageBefore:1,coreStageAfter:1},land={type:'land',who:0,tick:20,x:20,y:10},A={type:'attach',what:1,serial:r.serial,generation:r.generation,who:0,tick:21,seated:true};
  v.update(frame(part),[L],50,floor);v.update(frame(r,{...actor,air:0,n:1},21),[land,A],1051,floor);assert.equal(v.seat(A,r).first,true);assert.equal(v.seat(A,r).newStage,false);
 });

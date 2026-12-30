@@ -3,7 +3,6 @@ import { stageSnakeWrap, stageDrySnakeAppend } from './snake-attachment-topology
 import { deterministicMath as DetMath } from './gamekit/deterministic.js';
 import { GrowthReservationPlan } from './growth-reservation-plan.js';
 export { SIMULATION_VERSION } from './simulation-contract.js';
-import { advanceActorRepair } from './actor-repair.js';
 import { countSupportIds } from './owner-id-table.js';
 import { advanceActorTimers, advanceActorCombat } from './actor-action.js';
 import { advanceAuthoredPrelude, finishAuthoredPrelude } from './prequel-lifecycle.js';
@@ -163,13 +162,6 @@ import {
 import { SeededPRNG } from './gamekit/deterministic.js';
 import { SweptCircleContact } from './gamekit/geometry.js';
 export { veinGeometry } from './vein-lifecycle.js';
-export const REPAIR = Object.freeze({
-    max: 12,
-    cost: 1,
-    near: 90,
-    nearTravel: 24,
-    farTravel: 48,
-});
 export function coreStage(a) {
     return Math.floor((Math.sqrt(1 + Math.max(0, a.corePower || 0)) - 1) / 2);
 }
@@ -188,9 +180,6 @@ export function coreNext(a) {
     return 4 * (s + 1) * (s + 2);
 }
 
-export function repairMax(a) {
-    return REPAIR.max + coreStage(a) * 2 + Math.floor(Math.sqrt(a.corePower || 0) * 0.5);
-}
 export function attractionRange(a) {
     return 52 + radius(a) * 0.8 + coreStage(a) * 5 + Math.sqrt(a.corePower || 0) * 1.8;
 }
@@ -291,7 +280,7 @@ function staticLeapTrajectory(w, a, power) {
 }
 export function forecastLeap(w, a) {
     if (!canLeap(a)) return invalidLeapForecast(a);
-    const { gain, count } = sacrificeValue(w, a);
+    const { gain } = sacrificeValue(w, a);
     const { q, model, ticks, valid } = staticLeapTrajectory(w, a, (a.corePower || 0) + gain);
     if (!valid) return invalidLeapForecast(a);
     const reach = attractionRange(model),
@@ -319,22 +308,20 @@ export function forecastLeap(w, a) {
         )
             ore++;
     }
-    const budget = Math.min(repairMax(model), a.repair + count * 0.9);
     return {
         x: q.x,
         y: q.y,
         z: q.z,
         supportId: w.groundSupportAt(q.x, q.y, q.z).id,
         ore,
-        build: Math.min(ore, Math.floor(budget + 1e-8)),
+        build: ore,
         ticks,
         valid: true,
     };
 }
-export function canRepair(a) {
+export function canReceiveStone(a) {
     return !!(
         a.life &&
-        a.repair >= REPAIR.cost &&
         !a.air &&
         !a.roll &&
         !a.recover &&
@@ -1331,8 +1318,6 @@ export class Valley {
             mass: 0,
             life: 1,
             corePower: 0,
-            repair: REPAIR.max,
-            repairBlocked: 0,
             brace: 0,
             braceNX: 0,
             braceNY: 0,
@@ -1342,9 +1327,7 @@ export class Valley {
             bracePart: -1,
             braceVein: -1,
             braceTick: -1,
-            repairNotice: -100,
             spaceNotice: -100,
-            repairGain: 0,
             cool: 0,
             roll: 0,
             rollAngle: 0,
@@ -1453,7 +1436,7 @@ export class Valley {
             this.rockMotion.owner[r.id] >= 0 ||
             !!this.rockMotion.spent[r.id] ||
             !canAbsorbMaterial(a, this.rockMotion.k[r.id], this.rockMotion.special[r.id]) ||
-            !canRepair(a) ||
+            !canReceiveStone(a) ||
             referenceTick(this.t - (a.spaceNotice ?? -100)) < 18
         )
             return;
@@ -1507,7 +1490,7 @@ export class Valley {
         return new GrowthReservationPlan(this, a, GROWTH_PREVIEW_API);
     }
     // One physical admission contract for a prospective socket and the ordered
-    // actual contact. A preview never transfers ownership or pays repair.
+    // actual contact. A preview never transfers ownership.
     magneticAdmission(a, r, hit, pickup, priorTickPose, preview = false, view = null) {
         return this.#attachmentAuthority.magneticAdmission(a, r, hit, pickup, priorTickPose, preview, view);
     }
@@ -1524,7 +1507,7 @@ export class Valley {
             !!this.rockMotion.spent[r.id] ||
             !a.life ||
             !canAbsorbMaterial(a, this.rockMotion.k[r.id], this.rockMotion.special[r.id]) ||
-            (!initial && (!canRepair(a) || !this.canAttachSpace(a, r, null, pickup)))
+            (!initial && (!canReceiveStone(a) || !this.canAttachSpace(a, r, null, pickup)))
         )
             return false;
         if (!initial && usesDryPrimaryAppend(this, a) && !this.rockMotion.special[r.id]) {
@@ -1575,8 +1558,6 @@ export class Valley {
                 return false;
             }
         }
-        const repairBefore = a.repair;
-        if (!initial) a.repair = Math.max(0, a.repair - REPAIR.cost);
         r.debrisImpact = null;
         setRockShedSize(this, r, 0);
         setRockShedRegion(this, r, -1);
@@ -1649,9 +1630,8 @@ export class Valley {
         this.rockMotion.vx[r.id] = this.rockMotion.vy[r.id] = this.rockMotion.vz[r.id] = 0;
         if (!initial) {
             this.event('attach', this.rockMotion.x[r.id], this.rockMotion.y[r.id], a.id, r.id);
+            this.events.at(-1).seated = true;
             Object.assign(this.events.at(-1), {
-                repairBefore,
-                repairAfter: a.repair,
                 mat: this.rockMotion.k[r.id],
                 serial: r.serial,
                 generation: r.generation,
@@ -1956,9 +1936,6 @@ export class Valley {
             if (!a.id) this.phase = 2;
             return;
         }
-        const repairBefore = a.repair;
-        a.repair = 0;
-        a.repairGain = 0;
         let n = Math.max(5, Math.ceil(force * 5), Math.ceil((this.actors[source]?.mass || 0) * 0.12)),
             all = force >= 3.1 || a.ids.length <= n;
         const ids = this.scatter(a, dirx, diry, all, n, hitId);
@@ -1980,7 +1957,6 @@ export class Valley {
             a.recover = 12;
         }
         this.event(all ? 'shatter' : 'chip', a.x, a.y, a.id, ids.length);
-        Object.assign(this.events.at(-1), { repairBefore, repairAfter: a.repair });
         return ids;
     }
     // A transferred iron impulse can spend itself on an actual solid ore contact.
@@ -2118,9 +2094,7 @@ export class Valley {
             })),
             consumedIds = [],
             before = a.corePower,
-            stageBefore = coreStage(a),
-            capacityBefore = repairMax(a),
-            repairBefore = a.repair;
+            stageBefore = coreStage(a);
         // Snapshot actual centers before any owned topology is removed.
         const release =
             this.phase === 1
@@ -2185,7 +2159,6 @@ export class Valley {
             }
         }
         a.corePower += gain;
-        a.repair = Math.min(repairMax(a), a.repair + consumedIds.length * 0.9);
         a.rollAngle = 0;
         a.evade = 0;
         a.gait = null;
@@ -2209,10 +2182,6 @@ export class Valley {
             coreStageBefore: stageBefore,
             coreStageAfter: coreStage(a),
             coreNext: coreNext(a),
-            capacityBefore,
-            capacityAfter: repairMax(a),
-            repairBefore,
-            repairAfter: a.repair,
         });
         for (let level = stageBefore + 1; level <= Math.min(MINERAL.length - 1, coreStage(a)); level++) {
             this.event('unlock', a.x, a.y, a.id, level);
@@ -3666,7 +3635,7 @@ export class Valley {
         );
     }
     ironLaneIntent(a, b, home) {
-        if (a.id <= 1 || a.form || a.escapeGoal || a.wind || a.repair < 2 || !b) return null;
+        if (a.id <= 1 || a.form || a.escapeGoal || a.wind || !b) return null;
         const id = this.projectile(a, b);
         if (
             id < 0 ||
@@ -3953,8 +3922,7 @@ export class Valley {
                     a.traction = a.contactCount ? 1 : 0;
                 }
             }
-            const startedForced = !!(a.air || a.roll || a.rollAngle || a.recover || a.hit || a.evade),
-                n = a.ids.length,
+            const n = a.ids.length,
                 tetherDrive = snakeGroundTraction(this, a),
                 fluid = actorWaterState(this, a),
                 drive = n >= 2 ? Math.max(0, Math.min(1, Math.max(a.traction, tetherDrive, fluid?.swimDrive ?? 0))) : 1,
@@ -4030,29 +3998,6 @@ export class Valley {
                 requestedStep,
                 rollStoppedAtVein,
             } = intent;
-            // In a wet site's proximity band, defer recharge until this tick's
-            // real root and owned rock pose has committed. Dry ordering is unchanged.
-            const repairSite = this.water ? faultAt(this, a.x, a.y, REPAIR.near + 6) : null,
-                deferredWetRepair = !!(
-                    repairSite &&
-                    (this.water.siteId === undefined || repairSite.id === this.water.siteId)
-                );
-            const repairBeforeTimers = dryContact
-                ? { air: a.air, roll: a.roll, rollAngle: a.rollAngle, recover: a.recover, hit: a.hit }
-                : null;
-            if (!dryContact && !oldWalkingPose && !deferredWetRepair)
-                advanceActorRepair.call(
-                    this,
-                    a,
-                    a,
-                    startedForced,
-                    mx,
-                    my,
-                    run,
-                    priorY,
-                    deferredWetRepair,
-                    ACTOR_REPAIR_API,
-                );
             advanceActorTimers(a, priorY, rollStoppedAtVein, TAU);
             advanceActorCombat.call(this, a, baseSocket);
             let previewMine = null;
@@ -4116,19 +4061,6 @@ export class Valley {
                 a.vy = (a.y - intent.bareRecovery.from.y) / DT;
             }
             if (!dryContact && oldWalkingPose && this.phase === 1) this.mineTick(a, mx, my);
-            if (!dryContact && oldWalkingPose && !deferredWetRepair)
-                advanceActorRepair.call(
-                    this,
-                    a,
-                    a,
-                    startedForced,
-                    mx,
-                    my,
-                    run,
-                    priorY,
-                    deferredWetRepair,
-                    ACTOR_REPAIR_API,
-                );
             if (a.faultMotion && !a.unifiedLocal) {
                 const committed = { x: a.x, y: a.y, z: a.z };
                 this.faultRecheck(a, a.prevX, priorY);
@@ -4200,19 +4132,6 @@ export class Valley {
                     reasons: structuredClone(galleryPose?.reasons),
                 });
             if ((oldGalleryPose || dryContact) && this.phase === 1) this.mineTick(a, mx, my);
-            if (dryContact && !deferredWetRepair)
-                advanceActorRepair.call(
-                    this,
-                    a,
-                    oldWalkingPose ? a : repairBeforeTimers,
-                    startedForced,
-                    mx,
-                    my,
-                    run,
-                    priorY,
-                    deferredWetRepair,
-                    ACTOR_REPAIR_API,
-                );
             if (galleryPose && this.qaGalleryArticulation)
                 this.qaGalleryArticulation.push({
                     tick: this.t,
@@ -4235,19 +4154,6 @@ export class Valley {
                 oldWalkingPose,
                 OWNED_POSE_API,
             );
-            if (deferredWetRepair)
-                advanceActorRepair.call(
-                    this,
-                    a,
-                    a,
-                    startedForced,
-                    mx,
-                    my,
-                    run,
-                    priorY,
-                    deferredWetRepair,
-                    ACTOR_REPAIR_API,
-                );
             if (this.phase === 1) this.shoveOreContact(a, requestedStep, a.prevX, priorY);
             if (!a.brace) {
                 a.bracePart = -1;
@@ -4286,7 +4192,7 @@ const LOOSE_TICK_API = Object.freeze({
     attractionRange,
     canAbsorb,
     canAbsorbRock,
-    canRepair,
+    canReceiveStone,
     coreStage,
     d,
     heartPose,
@@ -4325,7 +4231,7 @@ const ATTACHMENT_AUTHORITY_API = Object.freeze({
     coreRadius,
     barrierPartSweep,
     socket,
-    canRepair,
+    canReceiveStone,
     canAbsorbMaterial,
     planDryPrimaryAppend,
     validateInsertion,
@@ -4338,8 +4244,7 @@ const ATTACHMENT_AUTHORITY_API = Object.freeze({
 const GROWTH_PREVIEW_API = Object.freeze({
     d,
     MASS,
-    REPAIR,
-    canRepair,
+    canReceiveStone,
     partSize,
     socket,
     radius,
@@ -4351,7 +4256,6 @@ const WALKING_POSE_API = Object.freeze({ radius, d });
 const OWNED_POSE_API = Object.freeze({ partSize, heartPose, socket, d, radius });
 
 const VEIN_API = Object.freeze({ d, dRock, partSize, radius, canAbsorb, rnd, heartPose, TAU });
-const ACTOR_REPAIR_API = Object.freeze({ REPAIR, repairMax, coreStage, dRock, heartPose, canAbsorbMaterial });
 
 const ACTOR_ROOT_MOTION_API = Object.freeze({
     radius,

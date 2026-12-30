@@ -10,7 +10,7 @@ import {
     rockShot,
     rockGrace,
 } from './rock-motion-columns.js';
-import { TPS, referenceTick, tickDeadline } from './time.js';
+import { TPS, referenceTick } from './time.js';
 import { footSlots } from './rig.js';
 import { faultRouteIntent, nativeFaultRouteContext } from './fault-route-ai.js';
 import { combatIntent } from './combat-intent.js';
@@ -138,13 +138,11 @@ function selectActorIntent(
             }
             if (a.escapeGoal) goal = a.escapeGoal;
             else if (a.territorial) {
-                if (enemy && a.repair < 1 && a.ids.length <= 5)
-                    goal = { x: a.x + (a.x - enemy.x), y: a.y + (a.y - enemy.y) };
-                else if (enemy && near < 190 && d(enemy, home) < Math.max(155, a.territory - 1))
+                if (enemy && near < 190 && d(enemy, home) < Math.max(155, a.territory - 1))
                     goal = near < 85 ? { x: a.x + (a.x - enemy.x), y: a.y + (a.y - enemy.y) } : enemy;
                 else if (!goal) goal = home;
             } else if (a.id === 1 && a.x < 1300) goal = home;
-            else if (enemy && a.ids.length >= 4 && near < 260 && a.repair >= 2) {
+            else if (enemy && a.ids.length >= 4 && near < 260) {
                 const clear = (x, y) => this.tacticalClear(a, x, y);
                 const armed = a.ids.some(
                     (id, i) =>
@@ -163,38 +161,6 @@ function selectActorIntent(
             }
             const ironLane = this.ironLaneIntent(a, enemy, home);
             if (ironLane) goal = ironLane;
-            if (!a.escapeGoal && a.repair < 2 && !a.roll && !a.air) {
-                if (!a.chargeGoal || d(a, a.chargeGoal) < 24 || a.chargeUntil < this.t) {
-                    let bestScore = -Infinity,
-                        safe = null;
-                    for (const r of this.rocks) {
-                        if (
-                            rockOwner(this, r) >= 0 ||
-                            rockSpent(this, r) ||
-                            rockShot(this, r) ||
-                            !canAbsorbRock(this, a, r) ||
-                            this.rockMotion.z[r.id] > 20
-                        )
-                            continue;
-                        const dist = dRock(this, r, a);
-                        if (dist < 95 || dist > 360 || (a.territorial && dRock(this, r, home) > a.territory - 30))
-                            continue;
-                        const score = -Math.abs(dist - 155) + (enemy ? Math.min(240, dRock(this, r, enemy)) * 0.55 : 0);
-                        if (score > bestScore) {
-                            bestScore = score;
-                            safe = rockPoint(this, r);
-                        }
-                    }
-                    a.chargeGoal = safe
-                        ? { x: safe.x, y: safe.y }
-                        : {
-                              x: a.x + DetMath.cos(referenceTick(this.t) * 0.031 + a.id) * 130,
-                              y: a.y + DetMath.sin(referenceTick(this.t) * 0.031 + a.id) * 130,
-                          };
-                    a.chargeUntil = tickDeadline(this.t, 70);
-                }
-                goal = a.chargeGoal;
-            } else if (a.repair >= 2) a.chargeGoal = null;
             if (!goal && a.ids.length < 2) {
                 let best = Infinity;
                 for (const r of this.rocks) {

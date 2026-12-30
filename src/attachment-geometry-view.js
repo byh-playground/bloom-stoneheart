@@ -93,10 +93,9 @@ export class AttachmentGeometryView {
         row.planted = value;
     }
 
-    #stageArticulated(rock, plan, { mass, cost, partSize, stoneRegion, radius }) {
+    #stageArticulated(rock, plan, { mass, partSize, stoneRegion, radius }) {
         const a = this.#actor,
             p = plan.p;
-        a.repair = Math.max(0, a.repair - cost);
         appendOwnerId(a, rock.id);
         a.mass += mass;
         a.supportKey = null;
@@ -132,7 +131,7 @@ export class AttachmentGeometryView {
     reserveArticulated(rock, api) {
         const a = this.#actor,
             w = this.#world;
-        if (!api.canRepair(a)) return null;
+        if (!api.canReceiveStone(a)) return null;
         const target = articulatedReceivingTarget(w, a, rock, {
             socket: api.socket,
             radius: api.radius,
@@ -142,10 +141,8 @@ export class AttachmentGeometryView {
         const prior = snapshotArticulatedGrowthPose(w, a, api.radius, api.heartPose, api.coreRadius, api.scale, this);
         const admitted = w.magneticAdmission(a, rock, target, target, prior, true, this);
         if (!admitted?.galleryPlan || admitted.dryAppendPlan) return null;
-        const repairBefore = a.repair;
         const row = this.#stageArticulated(rock, admitted.galleryPlan, {
             mass: api.MASS[rockKind(w, rock)],
-            cost: api.REPAIR.cost,
             partSize: api.partSize,
             stoneRegion: api.stoneRegion,
             radius: api.radius,
@@ -153,8 +150,6 @@ export class AttachmentGeometryView {
         return {
             row,
             target: { ...target },
-            repairBefore,
-            repairAfter: a.repair,
             logical: this.#articulatedLogical(a, rock),
         };
     }
@@ -180,7 +175,7 @@ export class AttachmentGeometryView {
     reserveAdvisoryArticulated(rock, api) {
         const a = this.#actor,
             w = this.#world;
-        if (!api.canRepair(a)) return null;
+        if (!api.canReceiveStone(a)) return null;
         const target = this.nextTarget(api, rock);
         if (!target?.articulatedReceiver || target.role === 'foot') return null;
         const p = prospectiveArticulatedState(w, a, rock, (k) => api.MASS[k]);
@@ -198,19 +193,16 @@ export class AttachmentGeometryView {
             { heartPose: api.heartPose, coreRadius: api.coreRadius, partSize: api.partSize },
         );
         if (foreign) return null;
-        p.repair = Math.max(0, a.repair - api.REPAIR.cost);
         this.#actor = p;
         return {
             row: { id: rock.id, serial: rock.serial, generation: rock.generation, slot: logical.slot },
             target,
             logical,
-            repairBefore: a.repair,
-            repairAfter: p.repair,
         };
     }
 
-    nextTarget({ canRepair, socket, radius, MASS }, rock = null) {
-        if (!canRepair(this.#actor)) return null;
+    nextTarget({ canReceiveStone, socket, radius, MASS }, rock = null) {
+        if (!canReceiveStone(this.#actor)) return null;
         const a = this.#actor;
         if (a.form === FORM.BIPED) return socket(a, a.ids.length, false);
         if (!rock) return null;
@@ -241,11 +233,9 @@ export class AttachmentGeometryView {
             : null;
     }
 
-    #stageRecord(rock, target, { MASS, REPAIR, socket, partSize, stoneRegion }) {
-        const repairBefore = this.#actor.repair;
+    #stageRecord(rock, target, { MASS, socket, partSize, stoneRegion }) {
         const row = this.#stageOrdinaryBiped(rock, target, {
             mass: MASS[rockKind(this.#world, rock)],
-            cost: REPAIR.cost,
             socket,
             partSize,
             stoneRegion,
@@ -253,15 +243,12 @@ export class AttachmentGeometryView {
         return Object.freeze({
             row,
             target: Object.freeze({ ...target }),
-            repairBefore,
-            repairAfter: this.#actor.repair,
         });
     }
 
-    #stageOrdinaryBiped(rock, hit, { mass, cost, socket, partSize, stoneRegion }) {
+    #stageOrdinaryBiped(rock, hit, { mass, socket, partSize, stoneRegion }) {
         const a = this.#actor;
         const slot = a.ids.length;
-        a.repair = Math.max(0, a.repair - cost);
         appendOwnerId(a, rock.id);
         syncBipedSlots(a);
         a.supportKey = null;
@@ -288,7 +275,7 @@ export class AttachmentGeometryView {
     reserveDrySnake(rock, api, entryWindow = null) {
         const a = this.#actor,
             w = this.#world;
-        if (!api.canRepair(a)) return null;
+        if (!api.canReceiveStone(a)) return null;
         const target = snakeIntake(w, a, rock, null, this);
         if (!target) return null;
         // This candidate proves only homogeneous dry primary pairs or
@@ -297,21 +284,18 @@ export class AttachmentGeometryView {
         if (entryWindow !== null && !w.previewSnakeBatchEntry(a, rock, target, entryWindow, this)) return null;
         const admitted = w.magneticAdmission(a, rock, target, target, null, true, this);
         if (!admitted || admitted.galleryPlan || !!target.dryAppend !== !!admitted.dryAppendPlan) return null;
-        const repairBefore = a.repair;
         const row = this.#stageDrySnake(rock, target, target, admitted.dryAppendPlan, {
             mass: api.MASS[rockKind(w, rock)],
-            cost: api.REPAIR.cost,
             socket: api.socket,
             partSize: api.partSize,
             stoneRegion: api.stoneRegion,
             d: api.d,
         });
-        return { row, target: { ...target }, repairBefore, repairAfter: a.repair };
+        return { row, target: { ...target } };
     }
-    #stageDrySnake(rock, hit, pickup, appendPlan, { mass, cost, socket, partSize, stoneRegion, d }) {
+    #stageDrySnake(rock, hit, pickup, appendPlan, { mass, socket, partSize, stoneRegion, d }) {
         const a = this.#actor,
             slot = a.ids.length;
-        a.repair = Math.max(0, a.repair - cost);
         appendOwnerId(a, rock.id);
         stageSnakeWrap(a, rock.id, slot, pickup);
         a.supportKey = null;

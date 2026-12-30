@@ -48,7 +48,6 @@ function field() {
         groundZ: 0,
         corePower: 0,
         cool: 999,
-        repair: 12,
         fx: 1,
         fy: 0,
         bodyX: 1,
@@ -66,7 +65,6 @@ function field() {
         territorial: true,
         territory: 55,
         cool: 999,
-        repair: 12,
         fx: -1,
         fy: 0,
         bodyYaw: Math.PI,
@@ -206,7 +204,7 @@ test('post-hit real quad: authority chip, actual retained IDs and paid returns, 
     assert.ok(Array.isArray(lost) && lost.length > 0 && lost.length < before.length, 'actual partial chip');
     const survivors = before.filter((id) => !lost.includes(id));
     assert.deepEqual(inventory(a), survivors);
-    assert.equal(a.repair, 0);
+    assert.equal('repair' in a, false);
     assert.ok(a.hit > 0);
     assert.ok(w.events.some((e) => e.type === 'chip' && e.who === a.id && e.what === lost.length));
     for (const id of lost) assert.equal(val(w, w.rocks[id], 'owner'), -1);
@@ -239,7 +237,7 @@ test('post-hit real quad: authority chip, actual retained IDs and paid returns, 
             (e) => e.type === 'attach' && e.who === a.id && e.serial === proof.serials[id],
         );
         assert.equal(paid.length, 1, 'same returned serial paid once');
-        assert.equal(paid[0].repairBefore - paid[0].repairAfter, 1, 'actual one repair paid');
+        assert.equal(paid[0].seated, true, 'actual returned stone seated');
     }
     assert.ok(
         !proof.events.some((e) => ['chip', 'shatter', 'shot', 'impact'].includes(e.type)),

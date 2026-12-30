@@ -5,16 +5,12 @@ import {
     heartPose,
     canRoll,
     canLeap,
-    canRepair,
-    REPAIR,
     coreStage,
     coreNext,
     coreScale,
-    repairMax,
     attractionRange,
     leapSpeed,
     leapRise,
-    MASS,
     forecastLeap,
     sacrificeValue,
 } from './world.js';
@@ -76,7 +72,6 @@ export function publish(w, bytes) {
         a.hz = h.z;
         a.canRoll = +canRoll(a, w);
         a.canLeap = +canLeap(a);
-        a.repairMax = repairMax(a);
         a.coreStage = coreStage(a);
         a.coreNext = coreNext(a);
         a.coreScale = coreScale(a);
@@ -97,7 +92,6 @@ export function publish(w, bytes) {
         a.leapLandingOre = forecast.ore;
         a.leapLandingBuild = forecast.build;
         a.leapLandingTicks = forecast.ticks;
-        a.canRepair = +canRepair(a);
         a.attackCommitted = +!!a.attackCommit;
         a.attackCommitX = a.attackCommit?.x ?? 0;
         a.attackCommitY = a.attackCommit?.y ?? 0;

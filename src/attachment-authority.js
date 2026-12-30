@@ -347,7 +347,7 @@ export class AttachmentAuthority {
 
     #admissionEligible(a, r, pickup, preview, view) {
         const w = this.#world,
-            { canRepair, canAbsorbMaterial } = this.#api;
+            { canReceiveStone, canAbsorbMaterial } = this.#api;
         if (
             view &&
             (!preview ||
@@ -361,7 +361,7 @@ export class AttachmentAuthority {
             !((view ? view.owner(r) : w.rockMotion.owner[r.id]) >= 0) &&
             !w.rockMotion.spent[r.id] &&
             !w.rockMotion.shot[r.id] &&
-            canRepair(a) &&
+            canReceiveStone(a) &&
             canAbsorbMaterial(a, w.rockMotion.k[r.id], w.rockMotion.special[r.id])
         );
     }

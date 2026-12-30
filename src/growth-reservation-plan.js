@@ -51,7 +51,6 @@ export class GrowthReservationPlan {
     #records = [];
     #revision;
     #tick;
-    #repair;
     #root;
     #retained;
     #rigWitness;
@@ -64,7 +63,6 @@ export class GrowthReservationPlan {
         this.#view = new AttachmentGeometryView(world, owner);
         this.#revision = ownerTopologyRevision(owner);
         this.#tick = world.t;
-        this.#repair = owner.repair;
         this.#root = rootWitness(owner);
         this.#rigWitness = owner.form === FORM.BIPED ? null : structuredClone(articulatedWitness(owner));
         this.#retained = Array.from(owner.ids, (id) => rowWitness(world, world.rocks[id]));
@@ -78,7 +76,6 @@ export class GrowthReservationPlan {
             world.t === this.#tick &&
             world.actors[a.id] === a &&
             ownerTopologyRevision(a) === this.#revision &&
-            a.repair === this.#repair &&
             rootWitness(a).every((v, i) => Object.is(v, this.#root[i])) &&
             (this.#rigWitness === null || sameGeometryValue(articulatedWitness(a), this.#rigWitness)) &&
             a.ids.length === this.#retained.length &&
