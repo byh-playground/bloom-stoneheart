@@ -203,6 +203,26 @@ export class Body {
         this.slots = [...new Set([...seq, ...this.slots])];
         this.slots.forEach((s, i) => (s.id = i));
     }
+    anatomy() {
+        const { core, head, feet, tail } = this.rig.plan;
+        this.base = this.slots.length;
+        // Extra stones grow on the outside in staggered rings. Each has a physical owner.
+        for (let i = 0; i < 36; i++) {
+            const t = i * 2.4,
+                y = ((i % 5) - 2) * 0.145;
+            this.piece(core, 0.77 * Math.cos(t), y, 0.59 * Math.sin(t), 0.22, 0.245, 0.19);
+        }
+        this.catalog = this.slots.slice();
+        this.slots.length = this.base;
+        for (const [i, s] of this.catalog.entries()) {
+            s.id = i;
+            const n = s.b || s.a;
+            s.chain = feet.findIndex((c) => c.base === n || c.joint === n || c.tip === n);
+            const c = feet[s.chain];
+            s.tail = tail.indexOf(n);
+            s.zone = c ? (c.foot ? 4 : 2) + (c.offset.x > 0) : n === head ? 1 : s.tail >= 0 ? 6 : 0;
+        }
+    }
     reset() {
         this.age = 0;
         this.cycle++;

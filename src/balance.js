@@ -63,6 +63,7 @@ export class Balance {
             capacity += c.capacity;
         }
         if (legs === 1) for (const c of r.feet) if (!c.foot && c.offset.x * this.leg.offset.x < 0) this.brace = c;
+        if (legs === 1 && !this.brace) this.brace = r.feet.find((c) => !c.foot) || null;
         this.gait = !!this.brace && !r.air && !r.stun;
         this.force = Math.min(1, capacity);
         pressure.copy(center).setY(0);

@@ -345,6 +345,7 @@ function intact(w) {
             assert.ok(!s.flying);
             mark(s);
         }
+    if (w.hunt.exchange) mark(w.hunt.exchange.fresh);
     for (const s of w.flying) {
         assert.equal(s.slot, null);
         mark(s);
@@ -414,6 +415,10 @@ test('섬 · 원거리 생태와 근거리 물리 전환, 해안, 형태 변경,
     assert.ok(w.visited & 4);
     assert.ok(w.player.p.x > 45);
     const x = w.player.p.x;
+    w.hunt.study[3] = 0;
+    w.change(3);
+    assert.equal(w.rig.form, 0);
+    w.hunt.study[3] = 100;
     w.change(3);
     assert.equal(w.player.p.x, x);
     step(w, 120);
@@ -440,8 +445,173 @@ test('포식 · 파동으로 쫓아내기와 공격 후 돌 방출', () => {
     assert.equal(w.player.count, 21);
     assert.ok(snake.rig.input.x > 0);
     snake.scared = 0;
+    snake.kick.setScalar(0);
+    snake.rig.move(0, 0);
+    step(snake, 175);
+    snake.p.set(1.7, 0, 0);
     w.steer(snake);
-    assert.equal(w.player.count, 0);
-    assert.equal(w.flying.size, 21);
+    assert.ok(snake.action);
+    assert.equal(w.player.count, 21);
+    for (let i = 0; i < 90; i++) w.hunt.step(snake);
+    assert.ok(w.player.count > 0 && w.player.count < 21);
+    assert.equal(w.flying.size, 21 - w.player.count);
     intact(w);
+});
+function duel(form = 0) {
+    const w = new World(),
+        a = w.player,
+        b = w.spawn(form, 2, 0);
+    for (const c of [a, b]) {
+        while (c.count < c.base) {
+            const s = w.nearest(c.p, 30);
+            w.take(s);
+            c.seat(s);
+        }
+        c.wake();
+        step(c, 180);
+    }
+    w.refresh();
+    return { w, a, b };
+}
+function fight(w, a, b, n) {
+    for (let i = 0; i < n; i++) {
+        w.ticks++;
+        w.hunt.step(a);
+        w.hunt.step(b);
+    }
+}
+test('조준 · 무릎 연결이 끊기면 반대 발과 손으로 버티고 빈 다리부터 복구한다', () => {
+    const { w, a, b } = duel();
+    const leg = b.rig.plan.feet[1],
+        knee = b.stones.find((s) => s.slot.a === leg.joint && !s.slot.b);
+    const arm = b.stones.filter((s) => s.slot.zone === 2);
+    assert.ok(w.hunt.attack(a, b, knee.slot.id, 1));
+    fight(w, a, b, 255);
+    assert.equal(b.rig.mode, 'limp');
+    assert.ok(arm.every((s) => b.stones.includes(s)));
+    assert.ok(w.flying.has(knee));
+    assert.equal(b.rig.feet.filter((c) => c.foot).length, 1);
+    assert.ok(!b.stones.some((s) => s.slot.a === leg.tip));
+    intact(w);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    assert.equal(copy.creatures.at(-1).rig.feet.filter((c) => c.foot).length, 1);
+    while (b.count < b.base) {
+        const s = w.nearest(b.p, 38);
+        w.take(s);
+        b.seat(s);
+    }
+    step(b, 300);
+    assert.equal(b.rig.mode, 'walk');
+    intact(w);
+});
+test('공격 예고 중 회피 가능 · 빗나간 후 회복 중 추가 입력 폐기', () => {
+    const { w, a, b } = duel();
+    assert.ok(w.hunt.attack(a, b, -1, 1));
+    b.p.x += 3;
+    fight(w, a, b, 42);
+    assert.ok(a.action.hit);
+    assert.equal(b.count, b.base);
+    assert.equal(w.hunt.attack(a, b, -1, 1), false);
+    fight(w, a, b, 120);
+    assert.ok(!a.action);
+});
+test('부위 교체 · 같은 팔의 철광석이 부석보다 느리게 가속하고 늦게 복귀', () => {
+    const times = [];
+    for (const ore of [1, 2]) {
+        const { w, a, b } = duel();
+        for (let i = 0; i < 37; i++) {
+            const stone = w.nearest({ x: ore === 1 ? -30 : 28, z: 0 }, 20, ore);
+            w.take(stone);
+            stone.p.copy(a.p);
+            w.bucket(stone.p).add(stone);
+        }
+        for (const zone of [2, 3]) {
+            w.hunt.tune(zone, ore);
+            for (let i = 0; i < 1450; i++) {
+                w.ticks++;
+                w.hunt.swap();
+            }
+            assert.ok(a.stones.filter((s) => s.slot.zone === zone).every((s) => s.ore === ore));
+        }
+        assert.ok(a.stones.filter((s) => s.slot.zone === 1).every((s) => s.ore === 0));
+        w.hunt.attack(a, b, -1, 1);
+        times.push(a.action);
+        intact(w);
+    }
+    assert.ok(times[0].wind > times[1].wind && times[0].recovery > times[1].recovery);
+    assert.ok(times[0].speed < times[1].speed);
+});
+test('공명 · 같은 개체만 기억하고 연구와 동료 상태가 저장된다', () => {
+    const { w, a, b } = duel(1);
+    for (const s of b.detach(12)) {
+        s.eject(b.random);
+        w.drop(s);
+    }
+    w.hunt.resonate(b.id);
+    b.settle();
+    assert.equal(b.bond, 1);
+    w.hunt.resonate(b.id);
+    assert.equal(b.bond, 1);
+    w.ticks += 961;
+    w.hunt.resonate(b.id);
+    b.settle();
+    assert.equal(b.bond, 2);
+    assert.ok(w.creatures.filter((c) => c !== b).every((c) => !c.bond));
+    assert.ok(w.hunt.xp > 0);
+    for (let i = 0; i < 40; i++) w.hunt.observe();
+    assert.equal(w.hunt.study[1], 100);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    assert.equal(copy.creatures.at(-1).bond, 2);
+    assert.equal(copy.hunt.xp, w.hunt.xp);
+    assert.equal(copy.hunt.study[1], 100);
+    assert.equal(a.count, a.base - 6);
+    intact(copy);
+});
+test('심장 성장과 사망 · 질량 한도 체감 증가와 70% 계승, 기존 광물 보존', () => {
+    const { w, a, b } = duel();
+    w.hunt.reward(90);
+    const mid = a.slots.length;
+    w.hunt.reward(90);
+    assert.ok(mid - a.base > a.slots.length - mid);
+    while (a.count < a.slots.length) {
+        const s = w.nearest(a.p, 30);
+        w.take(s);
+        a.seat(s);
+    }
+    step(a, 100);
+    assert.ok(a.rig.scale > 1.1);
+    w.hunt.study[2] = 100;
+    a.release();
+    w.hunt.attack(b, a, -1, 1);
+    fight(w, a, b, 110);
+    assert.equal(w.hunt.fallen, 1);
+    assert.equal(w.hunt.xp, 126);
+    assert.equal(w.hunt.study[2], 100);
+    intact(w);
+});
+test('철광석 과중량 · 공명으로 부담이 줄고 저장 뒤에도 한도와 광물이 유지된다', () => {
+    const w = new World(),
+        a = w.player;
+    while (a.count < a.base) {
+        const s = w.nearest({ x: -30, z: 0 }, 20, 1);
+        w.take(s);
+        a.seat(s);
+    }
+    a.wake();
+    a.field.cooldown = 10;
+    step(a, 80);
+    const slow = a.rig.pace;
+    assert.ok(a.excess > 0);
+    w.hunt.reward(180);
+    step(a, 80);
+    assert.equal(a.excess, 0);
+    assert.ok(a.rig.pace > slow);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    assert.equal(copy.player.limit, a.limit);
+    assert.ok(copy.player.stones.every((s) => s.ore === 1));
+    assert.deepEqual(
+        copy.player.stones.map((s) => s.id),
+        a.stones.map((s) => s.id),
+    );
+    intact(copy);
 });

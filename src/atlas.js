@@ -29,7 +29,7 @@ export class Atlas {
             }
         document.querySelector('#map').onclick = () => document.querySelector('aside').classList.toggle('large');
     }
-    update(data) {
+    update(data, note) {
         if (data[META + 7] - this.last < 10) return;
         this.last = data[META + 7];
         const g = this.ctx,
@@ -66,7 +66,7 @@ export class Atlas {
             '　소멸 ' +
             data[META + 3];
         document.querySelector('#event').textContent =
-            notes[data[META + 5]] || (danger ? '붉은 뱀이 근처에 있어요 · 파동으로 밀어내세요' : '');
+            note || notes[data[META + 5]] || (danger ? '붉은 뱀이 근처에 있어요 · 파동으로 밀어내세요' : '');
         document.querySelector('#cool').textContent = data[META + 4] > 0 ? Math.ceil(data[META + 4]) + '초' : '파동';
     }
 }

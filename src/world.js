@@ -1,3 +1,5 @@
+import { Hunt } from './hunt.js';
+import { CAP, DENSITY } from './island.js';
 import { Body } from './body.js';
 import { Mineral } from './field.js';
 import { RADIUS, LIMIT, ACTIVE, META, MAP, INST, WIDTH, MAX, region } from './island.js';
@@ -7,11 +9,79 @@ const delta = new Vector3();
 const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 class Creature extends Body {
     active = false;
+    kick = new Vector3();
+    freeze = 0;
+    bond = 0;
+    share = 0;
+    nextGift = 0;
+    wounds = {};
+    interrupt() {
+        this.action = this.rig.strike = null;
+    }
+    expand(xp) {
+        const ratio = xp / (90 + xp);
+        this.rig.bonus = ratio;
+        this.limit = this.base * (1 + ratio * 1.6);
+        this.massTime = 0;
+        const cap = this.base + Math.floor(ratio * 36);
+        if (cap < this.slots.length) this.slots.splice(cap);
+        while (this.slots.length < cap) this.slots.push(this.catalog[this.slots.length]);
+    }
+    breakOff(remove) {
+        const lost = [],
+            pending = [],
+            keep = [],
+            empty = [];
+        for (const s of this.stones) {
+            if (remove.has(s)) lost.push(s);
+            else if (s.stage === 1) pending.push(s);
+            else keep.push(s);
+        }
+        const retained = keep.concat(pending);
+        const kept = new Set(retained.map((s) => s.slot));
+        for (const slot of this.slots) if (!kept.has(slot)) empty.push(slot);
+        this.slots.splice(0, this.slots.length, ...retained.map((s) => s.slot), ...empty.sort((a, b) => a.id - b.id));
+        this.field.count = this.field.reserved = this.stones.length = 0;
+        this.rig.clear();
+        for (const s of keep) this.seat(s);
+        this.stones.push(...pending);
+        this.field.reserved += pending.length;
+        this.field.cooldown = 0;
+        return lost;
+    }
+    tick() {
+        if (this.rig.load !== this.lastMassCount || this.age >= this.massTime) {
+            let mass = 0;
+            for (const s of this.stones) if (s.stage === 2) mass += DENSITY[s.ore];
+            this.mass = mass;
+            this.excess = Math.max(0, mass / this.limit - 1);
+            this.rig.resize(
+                1 +
+                    Math.min(
+                        0.29,
+                        (this.rig.bonus || 0) * 0.11 * Math.min(1, this.count / this.base) +
+                            Math.max(0, this.count - this.base) * 0.005,
+                    ),
+            );
+            this.rig.pace =
+                Math.min(
+                    1.2,
+                    Math.max(0.68, 1 + (1 - mass / Math.max(1, this.count)) * 0.33 + (this.rig.bonus || 0) * 0.06),
+                ) /
+                (1 + this.excess * 0.4);
+            this.lastMassCount = this.rig.load;
+            this.massTime = this.age + 0.3;
+        }
+        super.tick();
+    }
+
     scared = 0;
     life = 0;
     hunt = 0;
     constructor(form, land, id, x, z) {
         super(form, land);
+        this.anatomy();
+        this.limit = this.base;
         this.id = id;
         this.seed += id;
         this.p = this.rig.origin;
@@ -34,7 +104,7 @@ class Creature extends Body {
         s.stage = 2;
         s.elapsed = 1;
         s.impact = 0;
-        this.rig.grow(s.slot);
+        this.rig.grow(s.slot, DENSITY[s.ore]);
         this.field.count++;
     }
     settle() {
@@ -68,6 +138,10 @@ class Creature extends Body {
         return pieces;
     }
     release() {
+        this.interrupt();
+        this.wounds = {};
+        this.slots.splice(0, this.slots.length, ...this.catalog.slice(0, this.slots.length));
+
         if (!this.active) for (const s of this.stones) s.p.copy(this.p).setY(0.5);
         this.reset();
         this.field.cooldown = 1.25;
@@ -108,6 +182,7 @@ export class World {
     constructor(form = 0) {
         this.player = this.spawn(form, 0, 0);
         this.player.active = true;
+        this.hunt = new Hunt(this);
         this.scatter(0, 0, 14, 1.5);
         for (let i = 0; i < 8; i++) this.scatter(Math.cos(i * 0.7854) * 4.25, Math.sin(i * 0.7854) * 4.25, 10, 1.16);
         for (let i = 0; i < 188; i++) {
@@ -144,19 +219,44 @@ export class World {
     }
     get description() {
         const d = this.player.description;
-        d.stones = d.slots.map(() => [0.18, 0.16, 0.17, 1]);
+        d.slots = this.player.catalog.map((s) => [...s.scale, s.color]);
+        d.stones = Array.from({ length: CAP }, () => [0.18, 0.16, 0.17, 1]);
         d.wild = true;
         return d;
     }
     change(form) {
         const old = this.player;
         if (old.rig.form === form) return;
+        if (old.action || old.rig.stun || this.hunt.held) {
+            this.hunt.say('자세를 회복한 뒤 전환하세요');
+            return;
+        }
+        if (this.hunt.study[form] < 100) {
+            this.hunt.say('구조 미습득 · 가까이 관찰하거나 공명하세요');
+            return;
+        }
+        this.hunt.cancel();
+        this.hunt.held = null;
+        this.hunt.abortSwap();
+        this.hunt.tuning = false;
+        const owned = old.stones.slice(0, old.count);
+
         old.release();
         this.player = new Creature(form, this, old.id, old.p.x, old.p.z);
         this.creatures[0] = this.player;
+        for (const c of this.near) if (c.action?.b === old) c.action.b = this.player;
         this.player.active = true;
-        this.player.field.cooldown = 0.45;
-        this.tell(1);
+        this.player.expand(this.hunt.xp);
+        const next = this.player;
+        for (const s of owned.slice(0, next.slots.length)) {
+            this.flying.delete(s);
+            s.flying = false;
+            s.launch(next.slots[next.field.reserved++], next.rig);
+            s.elapsed = -next.field.reserved * 0.022;
+            next.stones.push(s);
+        }
+        next.field.cooldown = 0.45;
+        this.hunt.say('형태 전환 · 보유 광물 재조립');
     }
     spawn(form, x, z) {
         const c = new Creature(form, this, ++this.serial, x, z);
@@ -165,6 +265,7 @@ export class World {
     }
     make(x, z) {
         const s = new Mineral(this.rocks.length, x, z, this.random);
+        s.ore = region(x, z);
         this.rocks.push(s);
         return s;
     }
@@ -182,7 +283,7 @@ export class World {
             this.bucket(s.p).add(s);
         }
     }
-    nearest(p, radius) {
+    nearest(p, radius, ore = -1) {
         let best = radius * radius,
             next = null;
         const right = this.cell(p.x + radius),
@@ -191,6 +292,7 @@ export class World {
         for (let j = this.cell(p.z - radius); j <= bottom; j++)
             for (let i = left; i <= right; i++) {
                 for (const s of this.cells[j * 16 + i]) {
+                    if (ore >= 0 && s.ore !== ore) continue;
                     const d = sq(p, s.p);
                     if (d <= best) {
                         best = d;
@@ -215,6 +317,9 @@ export class World {
         this.until = this.ticks + 300;
     }
     reset() {
+        this.hunt.cancel();
+        this.hunt.held = null;
+        this.hunt.abortSwap();
         this.player.release();
         this.tell(1);
     }
@@ -223,14 +328,20 @@ export class World {
         this.pulse = 3;
         let scared = 0;
         for (const c of this.creatures)
-            if (c !== this.player && sq(this.player.p, c.p) < 25) {
+            if (c !== this.player && c.bond < 2 && sq(this.player.p, c.p) < 25) {
                 c.scared = 3.5;
+                c.interrupt();
+                c.kick.subVectors(c.p, this.player.p).setY(0).setLength(16);
                 c.rig.impulse();
                 scared++;
             }
         this.tell(scared ? 2 : 3);
     }
     split(c = this.player) {
+        if (c.action || c.freeze > 0 || (c === this.player && this.hunt.held)) {
+            if (c === this.player) this.hunt.say('동작이 끝난 뒤 분열하세요');
+            return false;
+        }
         if (c.count !== c.slots.length || this.creatures.length >= LIMIT) {
             if (c === this.player) this.tell(this.creatures.length >= LIMIT ? 5 : 4);
             return false;
@@ -241,6 +352,8 @@ export class World {
         for (const s of c.detach(14)) child.seat(s);
         c.nextBud = c.life + 48;
         child.hunt = 18;
+        child.kin = c === this.player || !!c.kin;
+        if (child.kin) child.bond = 2;
         child.home.copy(child.p);
         if (c === this.player) this.refresh();
 
@@ -258,6 +371,7 @@ export class World {
             if (this.near.includes(c)) {
                 if (!c.active) c.wake();
             } else if (c.active) {
+                c.interrupt();
                 c.settle();
                 c.active = false;
             }
@@ -273,6 +387,13 @@ export class World {
             friend = null;
         for (const other of this.creatures) {
             if (other === c) continue;
+            if (c.bond >= 2 && other.bond >= 2) continue;
+            if (other === this.player && c.bond >= 2) continue;
+            if (other === this.player && c.active && c.bond < 0 && c.count > 8 && sq(p, other.p) < 64) {
+                prey = other;
+                continue;
+            }
+            if (other === this.player && !c.active) continue;
             const d = sq(p, other.p);
             if (d < 4) {
                 repelX += (p.x - other.p.x) / (d + 0.02);
@@ -292,19 +413,35 @@ export class World {
         }
         let x, z;
         const food = c.field.cooldown < 0.3 && c.count < c.slots.length ? this.nearest(p, 10) : null;
+        if (c.bond >= 2) {
+            if (sq(c, this.player) > 12) friend = this.player;
+            if (threat && sq(this.player.p, threat.p) < 22) {
+                prey = threat;
+                threat = null;
+            }
+        }
+        if (prey === this.player && this.ticks < this.hunt.safeUntil) prey = null;
         if (c.scared > 0) threat = this.player;
         if (threat) {
             x = p.x - threat.p.x;
             z = p.z - threat.p.z;
-        } else if (prey && c.hunt <= 0 && c.count < c.slots.length) {
+        } else if (prey && c.hunt <= 0 && (c.count < c.slots.length || c.bond !== 0)) {
             x = prey.p.x - p.x;
             z = prey.p.z - p.z;
-            if (x * x + z * z < 2.1) {
-                prey.release();
-                prey.rig.impulse();
-                c.hunt = 12;
-                if (prey === this.player) this.tell(7);
+            if (x * x + z * z < 5.6) {
+                const parts = prey.stones.filter((s) => s.stage === 2 && s.slot.chain >= 0);
+                const target =
+                    parts.length && this.random() < 0.42 ? parts[Math.floor(this.random() * parts.length)].slot.id : -1;
+                if (c.active && prey.active) {
+                    if (this.hunt.attack(c, prey, target, 0.58)) c.hunt = 3.25;
+                } else if (prey !== this.player && !prey.active && !c.active) {
+                    prey.release();
+                    c.hunt = 12;
+                }
             }
+        } else if (c.bond >= 2 && friend === this.player) {
+            x = friend.p.x - p.x;
+            z = friend.p.z - p.z;
         } else if (food) {
             x = food.p.x - p.x;
             z = food.p.z - p.z;
@@ -339,6 +476,7 @@ export class World {
                 this.deaths++;
                 continue;
             }
+            if (c.action || this.hunt.held === c) continue;
             if (c.count === c.slots.length) c.shed += 0.25;
             if (
                 c.count === c.slots.length &&
@@ -368,6 +506,7 @@ export class World {
             }
         }
         this.refresh();
+        this.hunt.observe();
     }
     tick() {
         this.ticks++;
@@ -382,12 +521,19 @@ export class World {
                 this.bucket(s.p).add(s);
             }
         }
-        this.player.tick();
+        this.hunt.grip();
+        this.hunt.step(this.player);
+        this.hunt.swap();
         this.player.p.clampLength(0, RADIUS);
-        this.visited |= 1 << region(this.player.p.x, this.player.p.z);
+        const flag = 1 << region(this.player.p.x, this.player.p.z);
+        if (!(this.visited & flag)) {
+            this.hunt.reward(15);
+            this.hunt.say('새 서식지 · 공명 +15');
+        }
+        this.visited |= flag;
         if (this.ticks % 30 === 0) this.ecology();
         for (const c of this.near) {
-            c.tick();
+            if (this.creatures.includes(c)) this.hunt.step(c);
             c.p.clampLength(0, RADIUS);
         }
     }
@@ -401,6 +547,7 @@ export class World {
             }
         return {
             version: 1,
+            evolution: { xp: this.hunt.xp, study: this.hunt.study, fallen: this.hunt.fallen },
             ground,
             seed: this.seed,
             ticks: this.ticks,
@@ -418,6 +565,16 @@ export class World {
                 c.shed,
                 c.nextBud ?? null,
                 c.stones.slice(0, c.count).map((s) => s.id),
+                {
+                    order: c.slots.map((s) => s.id),
+                    bond: c.bond,
+                    kin: c.kin,
+                    gifted: c.gifted,
+                    fought: c.fought,
+                    nextGift: c.nextGift,
+                    share: c.share,
+                    wounds: c.wounds,
+                },
             ]),
         };
     }
@@ -443,7 +600,7 @@ export class World {
                 const s = use(data.ground[i], data.ground[i + 1] / 100, data.ground[i + 2] / 100);
                 w.bucket(s.p).add(s);
             }
-            for (const [type, x, z, age, span, course, hunt, shed, bud, ids] of data.actors) {
+            for (const [type, x, z, age, span, course, hunt, shed, bud, ids, extra] of data.actors) {
                 if (
                     ![0, 1, 2, 3].includes(type) ||
                     ![x, z, age, span, course, hunt, shed].every(Number.isFinite) ||
@@ -451,6 +608,17 @@ export class World {
                 )
                     throw Error();
                 const c = w.spawn(type, x, z);
+                if (extra) {
+                    if (w.creatures.length === 1) c.expand(data.evolution.xp);
+                    if (
+                        extra.order.length !== c.slots.length ||
+                        new Set(extra.order).size !== c.slots.length ||
+                        extra.order.some((i) => !Number.isInteger(i) || i < 0 || i >= c.slots.length)
+                    )
+                        throw Error();
+                    c.slots.splice(0, c.slots.length, ...extra.order.map((i) => c.catalog[i]));
+                    for (const k of ['bond', 'kin', 'gifted', 'fought', 'nextGift', 'share', 'wounds']) c[k] = extra[k];
+                }
                 c.life = age;
                 c.span = span;
                 c.course = course;
@@ -465,6 +633,13 @@ export class World {
                 w[key] = data[key];
             }
             w.player = w.creatures[0];
+            w.hunt = new Hunt(w);
+            if (data.evolution)
+                Object.assign(w.hunt, {
+                    xp: data.evolution.xp,
+                    study: data.evolution.study.slice(),
+                    fallen: data.evolution.fallen,
+                });
             w.player.wake();
             w.refresh();
             return w;
@@ -476,6 +651,7 @@ export class World {
         const player = this.player,
             p = player.p;
         player.write(out);
+        this.hunt.write(out);
         out[META] = player.stones.length;
         out[META + 1] = this.creatures.length - 1;
         out[META + 2] = this.births;
@@ -493,7 +669,7 @@ export class World {
             out[j++] = c.id;
         }
         let i = INST;
-        const put = (s, scale, color, id) => {
+        const put = (s, scale, color, id, c = null) => {
             if (i >= out.length) return;
             s.p.toArray(out, i);
             s.q.toArray(out, i + 3);
@@ -502,8 +678,16 @@ export class World {
             out[i + 9] = scale[2];
             out[i + 10] = color;
             out[i + 11] = id;
+            out[i + 12] = c?.id || 0;
+            out[i + 13] = s.slot?.id ?? -1;
+            out[i + 14] = s.slot?.zone ?? 0;
+            out[i + 15] = c?.freeze > 0 ? 4 : c?.action && !c.action.hit ? 3 : c?.bond >= 2 ? 2 : c?.bond < 0 ? 1 : 0;
             i += WIDTH;
         };
+        if (this.hunt.exchange) {
+            const rock = this.hunt.exchange.fresh;
+            put(rock, rock.scale, 7, rock.id);
+        }
         for (const c of this.near) {
             for (const s of c.stones)
                 put(
@@ -511,14 +695,16 @@ export class World {
                     s.stage === 2 ? s.slot.scale : s.scale,
                     s.stage === 2 ? s.slot.color + 10 * (c.rig.form + 1) : 7,
                     s.id,
+                    c,
                 );
             const h = c.rig.core;
-            put({ p: h.p, q: c.world }, [0.23, 0.23, 0.23], 7, -c.id);
+            put({ p: h.p, q: c.world }, [0.23, 0.23, 0.23], 7, -c.id, c);
         }
-        for (const s of this.flying) if (sq(s.p, p) < 225) put(s, s.scale, s.scale[3], s.id);
+        for (const s of this.flying) if (sq(s.p, p) < 225) put(s, s.scale, s.ore ? 7 + s.ore : s.scale[3], s.id);
         for (let z = this.cell(p.z - 16); z <= this.cell(p.z + 16); z++)
             for (let x = this.cell(p.x - 16); x <= this.cell(p.x + 16); x++)
-                for (const s of this.cells[z * 16 + x]) if (sq(s.p, p) < 225) put(s, s.scale, s.scale[3], s.id);
+                for (const s of this.cells[z * 16 + x])
+                    if (sq(s.p, p) < 225) put(s, s.scale, s.ore ? 7 + s.ore : s.scale[3], s.id);
         out[META + 8] = i;
         return out;
     }
