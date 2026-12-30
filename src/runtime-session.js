@@ -1,3 +1,4 @@
+import { ActiveField } from './active-field.js';
 import { Valley } from './world.js';
 import { drainEvents } from './runtime-frame.js';
 
@@ -7,7 +8,8 @@ const validForm = (form) => Number.isInteger(form) && form >= 0 && form <= 3;
 // Session controls own world identity, input admission and actual command
 // events. The runtime scheduler owns only fixed ticks and publication cadence.
 export class RuntimeSession {
-    constructor(seed, form, gallery, reef) {
+    constructor(seed, form, gallery, reef, nearby = false) {
+        this.nearby = nearby;
         this.seed = seed;
         this.selectedForm = validForm(form) ? form : 0;
         this.gallery = gallery;
@@ -86,6 +88,7 @@ export class RuntimeSession {
                 this.w.input = { x: 0, y: 0 };
                 return;
             case 'resume':
+                if (this.nearby) ActiveField.start(this.w);
                 this.playing = true;
                 this.clock.start();
                 return;
@@ -99,12 +102,14 @@ export class RuntimeSession {
                 if (this.w.phase !== 0 || !validForm(c.form)) return;
                 this.selectedForm = c.form;
                 this.w.command(c);
+                if (this.nearby) ActiveField.start(this.w);
                 this.resetBoundary('form');
                 return;
             case 'skip':
                 if (this.w.phase !== 0) return;
                 this.stopInputs();
-                this.w.command(c);
+                if (this.nearby) ActiveField.start(this.w);
+                else this.w.command(c);
                 this.resetBoundary('skip');
                 if (this.playing) this.clock.start();
         }

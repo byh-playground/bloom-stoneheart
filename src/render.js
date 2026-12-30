@@ -26,7 +26,7 @@ const rgb = (r, g, b, a = 1) => [r, g, b, a];
 function createSession(canvas, atlas) {
     const { dev, regions } = atlas;
     const fx = createVisualFloor(dev, {
-            tier: 'med',
+            tier: 'low',
             reducedMotion: matchMedia('(prefers-reduced-motion:reduce)').matches,
             faultDepth: atlas.faultDepth,
         }),

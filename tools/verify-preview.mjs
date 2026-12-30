@@ -20,6 +20,7 @@ const historicalAimCoverageHashes = {
 };
 const attachmentFixtureHash = 'b670e0a8e334136627b3cc4d2b6e816acbecfc54f6d9cd446fbe9205621da7aa';
 const baselineHashes = {
+    'current/active-field.test.mjs': '86b2675fe21329b00edbd6396bafc025bab85fe8d48581ae4c768c72a88be327',
     'current/body-strike.test.mjs': 'f02bae2ed24f777861332ee71917d35f11cce74a859a650dbbd2dc38099b6746',
     'current/bare-core-tube-clearance.test.mjs': 'fb16b6e209bd080743857118efeca94050fa23e85dc4e07a8cd5e3dc8b708211',
     'current/bare-core-clearance.test.mjs': '38e42109120de17936989053f2ba46a295848e6a53425e5ccd772940e907a094',
@@ -120,8 +121,8 @@ const normalized = (message) => String(message).replace(/\s+/g, ' ').trim();
 const entry = (file) => resolve(root, 'tests', file);
 
 if (
-    manifest.current.length !== 49 ||
-    new Set(manifest.current).size !== 49 ||
+    manifest.current.length !== 50 ||
+    new Set(manifest.current).size !== 50 ||
     manifest.contracts.some((p) => !manifest.current.includes(p))
 )
     fail('Current preview inventory changed');
@@ -292,8 +293,8 @@ if (passedAim.size !== 5 || !passedAim.has(currentAimName))
     unexpected.push('Missing passing actual both-direction aim coverage');
 if (
     !final ||
-    final.tests !== 162 ||
-    final.passed !== 160 ||
+    final.tests !== 165 ||
+    final.passed !== 163 ||
     final.failed !== 2 ||
     final.cancelled ||
     final.skipped ||

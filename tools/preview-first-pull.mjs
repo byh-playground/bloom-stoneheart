@@ -78,7 +78,26 @@ export async function firstPullReport(revision = baseSha, reviewed = paths) {
 const strikeBase = '2ce40d59be8c4e5d7b0e06cf3b84002df808a9db';
 const strikeFiles = ['src/actor-intent.js', 'src/loose-tick-contacts.js', 'src/main.js', 'src/world.js'];
 export const strikeReport = () => firstPullReport(strikeBase, strikeFiles);
+const perfBase = '322e15f6299b59fdd4308972bf50d08265dae086';
+const perfFiles = [
+    'src/frame.js',
+    'src/loose-tick-proposal.js',
+    'src/main.js',
+    'src/stone-presentation.js',
+    'src/world.js',
+];
+export const perfReport = () => firstPullReport(perfBase, perfFiles);
 export async function verifyFirstPull(base, files) {
+    if (
+        base === perfBase &&
+        perfFiles.every((p) => files.includes(p)) &&
+        files.includes('tests/current/active-field.test.mjs')
+    ) {
+        const expected = JSON.parse(readFileSync('tools/preview-active-field.json', 'utf8'));
+        if (JSON.stringify(expected) !== JSON.stringify(await perfReport()))
+            throw Error('Active field sources or lint diagnostics changed');
+        return files.filter((p) => !perfFiles.includes(p));
+    }
     if (
         base === strikeBase &&
         strikeFiles.every((p) => files.includes(p)) &&

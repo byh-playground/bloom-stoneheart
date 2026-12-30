@@ -1,0 +1,42 @@
+[
+    {
+        "path": "src/frame.js",
+        "base": "8b73f3a097b2e3c6837663a0cd90887965aec79a16ab21fb4618e3d48a23af1b",
+        "candidate": "d0bc20ad23abdcbf90323ab38d4f3c6509fd647a0df292bd24f1a052592c58ef",
+        "prior": "57e786865c4d048de5e21a416f469e5c4d7241663994fbb6aca313d0fe3515d0",
+        "next": "1492881c431cbbabf0ceb0f50d3cc4a696902cca73ee86ac2ef1d9b70e7227c7",
+        "counts": [2, 2]
+    },
+    {
+        "path": "src/loose-tick-proposal.js",
+        "base": "fe321af3a75ae4c195028ed142471cb164a5c6e7c175f28d640abdb757d2e4fa",
+        "candidate": "67c4244a8cafe2c04355263898044169f84515d228eda4cc25124e5d98a890fd",
+        "prior": "dd1706e307b57638516188431404cfd77849345e1f11ab02e42182ead7ed7ec6",
+        "next": "e8a94e678eb1f03b04f66b7074e7324cd6d29165aca4859997381e08f7514e90",
+        "counts": [2, 2]
+    },
+    {
+        "path": "src/main.js",
+        "base": "50c19b93513dce2d09e2f8e52ef3496f2134b74105446ceb0efa555eb2ee92ba",
+        "candidate": "02a8e8d67b7b27189c056e3ec291c34c51e0deff30383dfd232e07c6c62ccaee",
+        "prior": "ea629f86e908542376008e0302182492edf9573124d2b55553aa52405e2d9711",
+        "next": "0c92740a6cb1c0349e07a973ed7d35632d1f86fe9e0cb6374225b989a8136fdd",
+        "counts": [3, 3]
+    },
+    {
+        "path": "src/stone-presentation.js",
+        "base": "66279bd5dc82c01dff196570ec72a9251086478c199919b44afe0ce3d746ed01",
+        "candidate": "b085447354654b3b499480973a17b2959a4537f13e419cca220735eb61a2496a",
+        "prior": "357ed74927ad9b4303d7a39239c250173bb6e88950ea2b978605a7bc9ec5ce70",
+        "next": "b1033c9650165cb65d91b1272ba783c088bdc60c1d7bb80bcf5051dff5cce810",
+        "counts": [3, 3]
+    },
+    {
+        "path": "src/world.js",
+        "base": "f95e6457dec9c8d61a75dbfc4992cc97dbe2b01d53c6ea7c94762be178acb378",
+        "candidate": "ee63f371c50ede5be996c68c629ff5b0c95f5298a375297e3f82f885bfa80dbe",
+        "prior": "5690a1181dc92e81964a0bfbb187e42db393019b36e0d7e920996c35aba51acc",
+        "next": "9468bcdc11d19f4f6dea1f455f720ca6958d6cc173c133ac85f5a53d6c22a32d",
+        "counts": [38, 37]
+    }
+]

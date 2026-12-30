@@ -24,7 +24,21 @@
 
 근접 공격은 실제 몸에 붙은 돌의 이동 경로가 상대 돌이나 심장에 닿아야 적중한다. 같은 동작으로 같은 상대에게 피해를 한 번만 준다. 떨어진 파편은 먼저 당기기 시작한 쪽이 가져간다. 몸이 벗겨진 심장이 다시 맞으면 쓰러진다.
 
+## 경량 실행
+
+형태 선택 직후 광산에서 시작한다. 프롤로그 184틱과 수중 지형은 기본 플레이에서 제외했다. 원거리 골렘은 플레이어가 접근할 때 깨어난다. 이미 시작한 흡수, 날아가는 돌과 피격은 계속 계산한다. 플레이어와 주변 돌은 연속 보간하고 먼 돌은 시뮬레이션 스냅샷으로 표시한다. 화면 해상도 상한은 1280×800이다.
+
 ## 로컬 실행
+
+BLOOM Compiler가 광물 거리 일괄 계산을 WASM으로 빌드한다. 아래는 새로 설치할 때의 예시다. 기존 컴파일러가 있으면 해당 리비전의 별도 작업 경로를 `BLOOM_COMPILER_DIR`로 지정할 수 있다.
+
+```sh
+git clone https://github.com/byh-playground/bloom-compiler.git ../bloom-compiler
+git -C ../bloom-compiler checkout --detach f4ef2121834f833671b990a5be457614974f7aa5
+npm ci --prefix ../bloom-compiler --omit=dev --ignore-scripts
+rustup toolchain install 1.101.0 --profile minimal --component rustfmt --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.101.0
+```
 
 ```sh
 npm ci

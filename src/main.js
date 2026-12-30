@@ -61,8 +61,7 @@ export async function startGame() {
             seed: 79,
             simulationVersion: SIMULATION_VERSION,
             diagnostic,
-            gallery: globalThis.STONE_WATER_GALLERY === true,
-            reef: globalThis.STONE_WATER_REEF === true,
+            nearby: true,
         },
         onEvent(e) {
             if (e.type === 'frameBoundary') {

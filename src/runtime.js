@@ -9,14 +9,15 @@ export { drainEvents } from './runtime-frame.js';
 
 export function createSimulationRuntime(
     io,
-    { seed = 79, form = 0, gallery = false, reef = false, diagnostic = false, simulationVersion } = {},
+    { seed = 79, form = 0, gallery = false, reef = false, nearby = false, diagnostic = false, simulationVersion } = {},
 ) {
     assertSimulationVersion(simulationVersion);
-    const session = new RuntimeSession(seed, form, gallery, reef),
+    const session = new RuntimeSession(seed, form, gallery, reef, nearby),
         frames = new RuntimeFrames(io, session.w),
-        qa = diagnostic === true ? new RuntimeDiagnostics(io, seed, form, gallery, reef) : null;
+        qa = diagnostic === true ? new RuntimeDiagnostics(io, seed, form, gallery, reef, nearby) : null;
     const inputs = createTickInput((c, row) => session.applyInput(c, row, qa), { diagnostic: !!qa });
     const clock = createDeadlineScheduler({
+        maxBacklogTicks: nearby ? 2 : undefined,
         getIntervalMs: () => STEP,
         pulse: (_, tick) => {
             for (let i = 0; i < tick.due; i++) {

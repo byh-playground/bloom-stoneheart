@@ -1,3 +1,4 @@
+import { activeActors } from './active-field.js';
 import { BodyStrike, strikePose, captureBeforeStrike } from './body-strike.js';
 import { AttachmentAuthority } from './attachment-authority.js';
 import { stageSnakeWrap, stageDrySnakeAppend } from './snake-attachment-topology.js';
@@ -293,6 +294,11 @@ export function forecastLeap(w, a) {
             rockSpecial(w, r) ||
             rockSpent(w, r) ||
             rockShot(w, r) ||
+            !(
+                (wetLanding
+                    ? DetMath.hypot(rockX(w, r) - q.x, rockY(w, r) - q.y, rockZ(w, r) - (q.z + coreRadius(model)))
+                    : dRock(w, r, q)) <= reach
+            ) ||
             !canAbsorbRock(w, model, r) ||
             (!wetLanding && rockZ(w, r) > (q.faultMotion ? q.groundZ : 0) + 20) ||
             (wetLanding
@@ -302,12 +308,7 @@ export function forecastLeap(w, a) {
             (rockGrace(w, r) > referenceTick(ticks) && rockFrom(w, r) === a.id)
         )
             continue;
-        if (
-            (wetLanding
-                ? DetMath.hypot(rockX(w, r) - q.x, rockY(w, r) - q.y, rockZ(w, r) - (q.z + coreRadius(model)))
-                : dRock(w, r, q)) <= reach
-        )
-            ore++;
+        ore++;
     }
     return {
         x: q.x,
@@ -3868,9 +3869,8 @@ export class Valley {
         this.t++;
         this.events = [];
         if (this.phase === 2) return;
-        const p = this.p,
-            ra = this.rival;
-        advanceAuthoredPrelude.call(this, p, ra);
+        const p = this.p;
+        advanceAuthoredPrelude.call(this, p, this.rival);
         const oldActors = this.actors.map((a) => heartPose(a)),
             oldCenters = this.actors.map((a) => ({ x: a.x, y: a.y })),
             tickPoses = beginTickPoses(this, this.rocks.length),
@@ -3881,7 +3881,7 @@ export class Valley {
         const actorContacts =
             this.phase === 1 ? createActorContactScene(this, { heartPose, coreRadius, partSize }) : null;
         const intent = { mx: 0, my: 0, routeSpeed: 1, routeUsed: false, actorContacts, oldGalleryPoses };
-        for (const a of this.actors) {
+        for (const a of activeActors(this)) {
             if (!a.life) continue;
             // An externally placed actor (setup/restart/editor) has no valid
             // world-foot history at the former pose center. Ordinary movement

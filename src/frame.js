@@ -148,17 +148,35 @@ export function publish(w, bytes) {
                 ? motion[k]
                 : null,
         );
-    for (const r of w.rocks)
-        for (let j = 0; j < RK.length; j++) {
-            const k = RK[j],
-                lane = lanes[j];
-            f[i++] =
-                k === 'shedFlight'
-                    ? +!!r.debrisImpact
-                    : ((lane ? lane[r.id] : r[k]) ?? (OPTIONAL_NEGATIVE.has(k) ? -1 : 0));
-        }
+    i = packMinerals(w.rocks, lanes, f, i);
     for (const b of w.barriers) for (const k of BK) f[i++] = b[k];
     for (const v of veins) for (const k of VK) f[i++] = v[k] ?? 0;
     if (i > f.length) throw Error('World frame exceeds transport; increase layout size, never drop physical entities');
     return i * 4;
+}
+
+// Keep the transport row layout while walking one typed source lane per pass.
+function packMinerals(rocks, lanes, f, offset) {
+    for (let j = 0; j < RK.length; j++) {
+        const k = RK[j],
+            lane = lanes[j],
+            fallback = OPTIONAL_NEGATIVE.has(k) ? -1 : 0;
+        let index = offset + j;
+        if (lane) {
+            for (const r of rocks) {
+                f[index] = lane[r.id];
+                index += RK.length;
+            }
+        } else {
+            for (const r of rocks) {
+                f[index] = rockProperty(r, k, fallback);
+                index += RK.length;
+            }
+        }
+    }
+    return offset + rocks.length * RK.length;
+}
+
+function rockProperty(r, k, fallback) {
+    return k === 'shedFlight' ? +!!r.debrisImpact : (r[k] ?? fallback);
 }

@@ -12,7 +12,7 @@ function resizeViewport(canvas, fx, state) {
     if (w !== state.cw || h !== state.ch) {
         state.cw = w;
         state.ch = h;
-        const a = fx.resize(w, h, Math.min(devicePixelRatio || 1, 1.25));
+        const a = fx.resize(w, h, Math.min(devicePixelRatio || 1, 1, 1280 / w, 800 / h));
         canvas.width = a.width;
         canvas.height = a.height;
     }
