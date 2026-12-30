@@ -118,8 +118,8 @@ export class View {
     load(desc) {
         this.desc = desc;
         this.stones.count = desc.stones.length;
-        this.joints.count = desc.nodes;
-        this.lines.count = desc.links.length;
+        this.joints.count = 0;
+        this.lines.count = 0;
         this.focus = new T.Vector3();
         this.span = 0;
         for (let i = 0; i < desc.stones.length; i++) this.stones.setColorAt(i, color.set(palette[desc.stones[i][3]]));
@@ -205,7 +205,7 @@ export class View {
         );
         this.heart.rotation.set(-0.12, angle + 0.1, 0.05);
         if (form !== 0) this.heart.rotation.set(-0.45, 0.32, 0.09);
-        this.skeleton(lerp);
+        this.skeleton(lerp, a, b);
         const fx = serpent ? (loX + hiX) * 0.5 : lerp(0),
             fz = serpent ? (loZ + hiZ) * 0.5 : lerp(1);
         const h = serpent ? ((loY + hiY) / 2 + fz * st) / ct - 0.18 : [1.34, 0.85, 0.61][form];
@@ -230,12 +230,15 @@ export class View {
         this.cam.updateProjectionMatrix();
         this.renderer.render(this.scene, this.cam);
     }
-    skeleton(lerp) {
+    skeleton(lerp, a, b) {
+        this.joints.count = b[13];
+        this.lines.count = b[14];
         this.joints.visible = this.lines.visible = this.bones;
         if (!this.bones) return;
         const start = HEADER + this.desc.stones.length * STRIDE;
         const pos = (i, out) => {
             const j = start + 3 * i;
+            if (i >= a[13] || a[13] > b[13]) return out.fromArray(b, j);
             return out.set(lerp(j), lerp(j + 1), lerp(j + 2));
         };
         dummy.quaternion.identity();
@@ -245,7 +248,10 @@ export class View {
             dummy.updateMatrix();
             this.joints.setMatrixAt(i, dummy.matrix);
         }
-        this.desc.links.forEach(([i, j], k) => {
+        const at = start + this.desc.maxNodes * 3;
+        for (let k = 0; k < b[14]; k++) {
+            const i = b[at + 2 * k],
+                j = b[at + 2 * k + 1];
             pos(i, dummy.position);
             pos(j, v).sub(dummy.position);
             dummy.position.addScaledVector(v, 0.5);
@@ -253,7 +259,7 @@ export class View {
             dummy.quaternion.setFromUnitVectors(up, v.normalize());
             dummy.updateMatrix();
             this.lines.setMatrixAt(k, dummy.matrix);
-        });
+        }
         this.lines.instanceMatrix.needsUpdate = this.joints.instanceMatrix.needsUpdate = true;
     }
 }

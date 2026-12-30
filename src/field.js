@@ -3,7 +3,7 @@ import { H, smooth, clamp } from './rig.js';
 
 export const RANGE = 1.8,
     STRIDE = 11,
-    HEADER = 13;
+    HEADER = 17;
 const toward = new V(),
     dock = new V(),
     side = new V(),
@@ -73,7 +73,7 @@ export class Mineral {
             this.vel.set(0, 0, 0);
         }
     }
-    tick(world) {
+    tick(world, next) {
         if (!this.slot) {
             if (this.flying) this.fall();
             return false;
@@ -95,7 +95,8 @@ export class Mineral {
         // Capture only at the moving socket. A committed pull follows its owner.
         this.p.lerp(point, 0.78);
         this.q.slerp(rotation, 0.82);
-        if (this.p.distanceToSquared(point) > 0.035 ** 2 || this.q.angleTo(rotation) > 0.075) return false;
+        if (this.slot.id !== next || this.p.distanceToSquared(point) > 0.035 ** 2 || this.q.angleTo(rotation) > 0.075)
+            return false;
         this.stage = 2;
         this.impact = 0.19;
         this.fit = 1;
@@ -179,7 +180,8 @@ export class Field {
         this.beat = Math.max(0, this.beat - H);
         if (this.reserved < this.slots.length) this.seek(rig);
         for (const r of this.stones) {
-            if (r.tick(world)) {
+            if (r.tick(world, this.count)) {
+                rig.grow(r.slot);
                 this.count++;
                 this.beat = 0.135;
             }

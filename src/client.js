@@ -53,6 +53,9 @@ class Client {
                     : m.data[9]
                       ? '장착 중'
                       : '주변 돌 찾기';
+        const mode = ['통통 이동', '일어서기', '걷기', '꿈틀 이동', '기어가기'][m.data[16]];
+        const detail = this.view.bones ? mode + ' · 관절 ' + m.data[13] + ' · 연결 ' + m.data[14] : mode;
+        if (this.detail !== detail) $('#gait').textContent = this.detail = detail;
         if (count > this.count) this.sound.lock(count);
 
         if (this.label !== label || this.count !== count || this.n !== n) {
