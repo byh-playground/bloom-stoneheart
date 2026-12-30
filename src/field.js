@@ -3,7 +3,7 @@ import { H, smooth, clamp } from './rig.js';
 
 export const RANGE = 1.8,
     STRIDE = 11,
-    HEADER = 17;
+    HEADER = 40;
 const toward = new V(),
     dock = new V(),
     side = new V(),

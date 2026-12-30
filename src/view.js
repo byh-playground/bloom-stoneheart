@@ -50,7 +50,7 @@ export class View {
     stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), 180);
     joints = new T.InstancedMesh(
         new T.SphereGeometry(1, 8, 6),
-        new T.MeshBasicMaterial({ color: 0xff6420, depthTest: false }),
+        new T.MeshBasicMaterial({ color: 0xffffff, depthTest: false }),
         64,
     );
     lines = new T.InstancedMesh(
@@ -247,6 +247,39 @@ export class View {
             dummy.scale.copy(unit).multiplyScalar(0.044);
             dummy.updateMatrix();
             this.joints.setMatrixAt(i, dummy.matrix);
+            this.joints.setColorAt(i, color.set(0xff6420));
+        }
+        // Point size shows the share of body weight carried by each contact.
+        for (let k = 0; k < b[23]; k++) {
+            const i = b[24 + k * 2],
+                load = b[25 + k * 2];
+            if (load <= 0.001) continue;
+            pos(i, dummy.position);
+            dummy.scale.setScalar(0.05 + 0.105 * Math.sqrt(load));
+            dummy.updateMatrix();
+            this.joints.setMatrixAt(i, dummy.matrix);
+            this.joints.setColorAt(i, color.set(0x00e6ac));
+        }
+        const markers = b[23] ? 2 : 1;
+        for (let k = 0; k < markers; k++) {
+            const i = b[13] + k,
+                j = 17 + 3 * k;
+            dummy.position.set(lerp(j), k ? 0.035 : lerp(j + 1), lerp(j + 2));
+            if (k && !a[23]) dummy.position.fromArray(b, j).setY(0.035);
+            dummy.scale.set(0.108, k ? 0.035 : 0.108, 0.108);
+            dummy.updateMatrix();
+            this.joints.setMatrixAt(i, dummy.matrix);
+            this.joints.setColorAt(i, color.set(k ? 0x007559 : 0x00ccff));
+        }
+        this.joints.count += markers;
+        this.joints.instanceColor.needsUpdate = true;
+        if (b[23]) {
+            const i = b[14];
+            dummy.position.set(lerp(17), lerp(18) * 0.5, lerp(19));
+            dummy.scale.set(0.009, lerp(18), 0.009);
+            dummy.updateMatrix();
+            this.lines.setMatrixAt(i, dummy.matrix);
+            this.lines.count++;
         }
         const at = start + this.desc.maxNodes * 3;
         for (let k = 0; k < b[14]; k++) {
