@@ -107,7 +107,7 @@ class Creature extends Body {
     settle() {
         for (const s of this.stones) if (s.stage === 1) this.commit(s);
     }
-    wake() {
+    wake(warm = true) {
         // Rebase the sleeping skeleton once, without integrating missed time.
         const r = this.rig;
         delta.subVectors(this.p, r.core.p).setY(0);
@@ -123,7 +123,7 @@ class Creature extends Body {
         }
         this.active = true;
         this.field.cooldown = 0.25;
-        for (let i = 0; i < 5; i++) this.tick();
+        if (warm) for (let i = 0; i < 5; i++) this.tick();
     }
     detach(n) {
         const pieces = this.stones.splice(-n);
@@ -231,7 +231,7 @@ export class World {
         }
         this.hunt.cancel();
 
-        const owned = old.stones.slice(0, old.count);
+        const owned = old.stones.slice();
 
         old.release();
         this.player = new Creature(form, this, old.id, old.p.x, old.p.z);
@@ -501,7 +501,8 @@ export class World {
         }
     }
     save() {
-        // Persist ownership and settled positions, never transient IK or render buffers.
+        // Older readers still see unseated stones on the ground. Reclaim their IDs
+        // before the first tick so a reload cannot turn a shape change into a loss.
         const ground = [];
         for (const s of this.rocks)
             if (s.stage !== 2) {
@@ -530,6 +531,9 @@ export class World {
                 c.stones.slice(0, c.count).map((s) => s.id),
                 {
                     order: c.slots.map((s) => s.id),
+                    pulls: c.stones
+                        .slice(c.count)
+                        .map((s) => [s.id, s.elapsed, ...s.p.toArray(), ...s.q.toArray(), ...s.spin.toArray()]),
                     bond: c.bond,
                     kin: c.kin,
                     trust: c.trust,
@@ -588,6 +592,26 @@ export class World {
                 c.shed = shed;
                 c.nextBud = bud;
                 for (const id of ids) c.seat(use(id, x, z));
+                for (const pull of extra?.pulls ?? []) {
+                    const [id, elapsed] = pull,
+                        stone = w.rocks[id];
+                    if (
+                        !stone ||
+                        stone.slot ||
+                        !used.has(id) ||
+                        pull.length !== 13 ||
+                        !pull.every(Number.isFinite) ||
+                        c.field.reserved >= c.slots.length
+                    )
+                        throw Error();
+                    w.take(stone);
+                    stone.launch(c.slots[c.field.reserved++], c.rig);
+                    stone.elapsed = elapsed;
+                    stone.p.fromArray(pull, 2);
+                    stone.q.fromArray(pull, 5);
+                    stone.spin.fromArray(pull, 9);
+                    c.stones.push(stone);
+                }
             }
             if (used.size !== w.rocks.length) throw Error();
             for (const key of ['seed', 'ticks', 'visited', 'births', 'deaths']) {
@@ -602,7 +626,7 @@ export class World {
                     study: data.evolution.study.slice(),
                     fallen: data.evolution.fallen,
                 });
-            w.player.wake();
+            w.player.wake(false);
             w.refresh();
             return w;
         } catch {
@@ -640,7 +664,7 @@ export class World {
             out[i + 10] = color;
             out[i + 11] = id;
             out[i + 12] = c?.id || 0;
-            out[i + 13] = s.slot?.id ?? -1;
+            out[i + 13] = s.stage === 1 ? -2 : (s.slot?.id ?? -1);
             out[i + 14] = s.slot?.zone ?? 0;
             out[i + 15] = c?.freeze > 0 ? 4 : c?.action && !c.action.hit ? 3 : c?.bond >= 2 ? 2 : c?.bond < 0 ? 1 : 0;
             i += WIDTH;

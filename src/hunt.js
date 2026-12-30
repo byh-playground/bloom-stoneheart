@@ -63,27 +63,33 @@ export class Hunt {
     evade(dodge) {
         const p = this.w.player,
             r = p.rig;
-        if (r.flight) return;
+        if (r.flight) {
+            // No double jump. Only the final 120ms of descent can buffer a landing input.
+            if (r.vy >= 0 || r.air / Math.abs(r.vy) > 0.12) {
+                this.say('공중 · 착지 후 다시 시도하세요');
+                this.until = this.w.ticks + 36;
+                return;
+            }
+        }
         // A movement command takes priority over charging. Releasing the button must not fire.
         this.cancel();
-        if (p.action && (!p.action.hit || dodge)) p.interrupt();
+        if (p.action) p.interrupt();
         const direction = r.input.clone();
         if (dodge && !direction.lengthSq()) direction.set(-r.sin, 0, -r.cos);
         if (!this.tryMove(dodge, direction)) {
             const waiting = r.hopping && r.air > 0;
-            this.pending = { dodge, direction, until: this.w.ticks + (waiting ? 48 : 20) };
+            this.pending = { dodge, direction, until: this.w.ticks + (waiting ? 48 : r.flight ? 36 : 20) };
         }
     }
     tryMove(dodge, direction) {
         const p = this.w.player,
             r = p.rig;
-        if (p.freeze || p.action || r.stun || r.air || r.flight) return false;
+        if (p.freeze > 0 || p.action || r.stun || r.air || r.flight) return false;
         if (r.hopping) r.rest = 0;
         return r.launch(dodge, direction);
     }
     start() {
-        if (this.w.player.rig.flight) return;
-        this.pending = null;
+        if (this.w.player.rig.flight || this.pending) return;
         if (this.charge < 0 && !this.w.player.action) this.charge = this.w.ticks;
     }
     cancel() {
@@ -93,7 +99,7 @@ export class Hunt {
     release(id, slot) {
         if (this.charge < 0) return;
         const charge = Math.min(1, (this.w.ticks - this.charge) / 90);
-        this.cancel();
+        this.charge = -1;
         const c = this.w.near.find((c) => c.id === id);
         if (!c) return this.say('공격할 생물의 부위를 누르세요');
         this.attack(this.w.player, c, slot, charge);
@@ -312,7 +318,7 @@ export class Hunt {
     }
     step(c) {
         if (c.freeze > 0) {
-            c.freeze -= H;
+            c.freeze = Math.max(0, c.freeze - H);
             return;
         }
         if (c === this.w.player && this.pending) {
@@ -320,7 +326,10 @@ export class Hunt {
             if (this.w.ticks > until) {
                 this.pending = null;
                 this.say(c.rig.stun ? '균형을 되찾는 중이에요' : '착지 후 다시 시도하세요');
-            } else if (this.tryMove(dodge, direction)) this.pending = null;
+            } else if (this.tryMove(dodge, direction)) {
+                this.pending = null;
+                if (this.event.startsWith('공중')) this.until = 0;
+            }
         }
         this.advance(c);
         c.p.addScaledVector(c.kick, H);
@@ -338,6 +347,7 @@ export class Hunt {
         out[HUD + 6] = this.charge < 0 ? -1 : Math.min(1, (w.ticks - this.charge) / 90);
         out[HUD + 7] = p.action ? (p.action.hit ? 2 : 1) : 0;
         out[HUD + 8] = this.fallen;
+        out[HUD + 18] = p.rig.flight ? p.rig.air : 0;
         out[HUD + 9] = p.rig.flight ? (p.rig.flight.dodge ? 2 : 1) : 0;
         out[HUD + 10] = p.rig.bonus || 0;
         out[HUD + 11] = this.beat || 0;

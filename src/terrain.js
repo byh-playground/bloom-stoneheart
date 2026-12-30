@@ -47,6 +47,8 @@ export class Terrain {
             scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true })));
         }
         const o = new T.Object3D();
+        this.plants = new T.Group();
+        scene.add(this.plants);
         // Small batches keep distant plants outside the camera frustum.
         for (let i = -5; i < 5; i++)
             for (let j = -5; j < 5; j++) {
@@ -77,7 +79,7 @@ export class Terrain {
                 }
                 if (n) {
                     plants.count = n;
-                    scene.add(plants);
+                    this.plants.add(plants);
                 }
             }
         const crystal = new T.InstancedMesh(
@@ -113,12 +115,11 @@ export class Terrain {
     }
     static blade = new T.ConeGeometry(1, 1, 4);
     static leaf = new T.MeshBasicMaterial();
-    ripple(pulse, x, z) {
-        this.wave.visible = pulse > 2.42;
+    ripple(height, x, z) {
+        this.wave.visible = height > 0.005;
         if (!this.wave.visible) return;
-        const t = (3 - pulse) / 0.58;
-        this.wave.position.set(x, 0.12, z);
-        this.wave.scale.setScalar(5 * Math.sqrt(t));
-        this.wave.material.opacity = 1 - t;
+        this.wave.position.set(x, 0.015, z);
+        this.wave.scale.setScalar(0.53 + 0.23 * Math.min(2, height));
+        this.wave.material.opacity = 0.36;
     }
 }

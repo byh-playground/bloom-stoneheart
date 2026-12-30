@@ -5,6 +5,13 @@ import { View } from './view.js';
 const $ = (s) => document.querySelector(s);
 const forms = [...document.querySelectorAll('nav button')];
 class Client {
+    practice = new URLSearchParams(location.search).get('playtest') === '1';
+    get storage() {
+        return this.practice ? sessionStorage : localStorage;
+    }
+    get saveKey() {
+        return this.practice ? 'stoneheart-playtest' : 'stoneheart-island-v1';
+    }
     sound = new Click();
     atlas = new Atlas();
     id = 0;
@@ -13,6 +20,7 @@ class Client {
     last = 0;
     start = 0;
     constructor() {
+        if (this.practice) $('h1').lastChild.textContent = '연습';
         this.view = new View();
         this.worker = new Worker(URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' })));
         this.worker.onmessage = (e) => this.receive(e.data);
@@ -25,7 +33,14 @@ class Client {
         this.worker.postMessage({ type, id: this.id, ...data });
     }
     choose(form) {
-        if (this.id && this.view.desc?.form === form && this.latest) return;
+        if (this.latest) {
+            if (this.view.desc.form === form) return;
+            if (this.latest[HUD + 2 + form] < 100) {
+                $('#event').textContent = '가까이서 관찰하면 형태를 배워요';
+                this.send('locked');
+                return;
+            }
+        }
         this.id++;
         this.count = 0;
         this.shown = -1;
@@ -34,7 +49,7 @@ class Client {
         let save;
         if (this.id === 1)
             try {
-                save = JSON.parse(localStorage.getItem('stoneheart-island-v1'));
+                save = JSON.parse(this.storage.getItem(this.saveKey));
             } catch {
                 save = null;
             }
@@ -45,7 +60,7 @@ class Client {
         if (m.id !== this.id) return;
         if (m.save) {
             try {
-                localStorage.setItem('stoneheart-island-v1', JSON.stringify(m.save));
+                this.storage.setItem(this.saveKey, JSON.stringify(m.save));
             } catch {
                 $('#population').title = '자동 저장 불가';
             }
@@ -226,12 +241,12 @@ class Client {
                 }
                 if (e.repeat || !['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return;
                 this.keys.add(e.code);
-                this.move();
+                if (this.pointer == null) this.move();
             },
             { capture: true },
         );
         addEventListener('keyup', (e) => {
-            if (this.keys.delete(e.code)) this.move();
+            if (this.keys.delete(e.code) && this.pointer == null) this.move();
         });
         const c = $('canvas'),
             pad = $('#pad');
@@ -305,6 +320,12 @@ class Client {
         c.onpointercancel = () => this.clear();
         c.oncontextmenu = (e) => e.preventDefault();
         c.onlostpointercapture = (e) => {
+            if (this.finger === e.pointerId) {
+                this.finger = null;
+                this.send('cancel');
+                this.view.aim = null;
+                $('#target').hidden = true;
+            }
             if (this.pointer === e.pointerId) {
                 this.pointer = null;
                 $('#pad').hidden = true;
