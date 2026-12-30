@@ -330,3 +330,118 @@ for (const [form, count] of [
         assert.ok(r.origin.z > 1);
     });
 }
+
+import { World } from './src/world.js';
+import { ACTIVE, INST, META, RADIUS } from './src/island.js';
+function intact(w) {
+    const found = new Set();
+    const mark = (s) => {
+        assert.ok(!found.has(s.id));
+        found.add(s.id);
+    };
+    for (const cell of w.cells)
+        for (const s of cell) {
+            assert.equal(s.slot, null);
+            assert.ok(!s.flying);
+            mark(s);
+        }
+    for (const s of w.flying) {
+        assert.equal(s.slot, null);
+        mark(s);
+    }
+    for (const c of w.creatures) {
+        assert.ok(c.p.length() <= RADIUS + 0.001);
+        assert.equal(c.stones.length, c.field.reserved);
+        assert.equal(c.stones.filter((s) => s.stage === 2).length, c.count);
+        for (const [i, s] of c.stones.entries()) {
+            assert.equal(c.slots[i], s.slot);
+            mark(s);
+        }
+    }
+    assert.equal(found.size, w.rocks.length);
+    assert.ok(w.near.length <= ACTIVE);
+}
+test('공유 광물 · 먼저 당긴 개체가 선점하고 분해 시 다른 개체도 흡수한다', () => {
+    const w = new World(),
+        p = w.player,
+        c = w.spawn(0, 0, 0);
+    const rock = w.nearest(c.p, 1.8);
+    c.tick();
+    p.tick();
+    assert.equal(c.stones[0], rock);
+    assert.notEqual(p.stones[0], rock);
+    c.release();
+    assert.ok(w.flying.has(rock));
+    step(w, 225);
+    assert.ok(!w.flying.has(rock));
+    intact(w);
+});
+test('생태 · 분열할 때 돌 14개 이전 후 주변으로 돌아가고 수명 종료 시 회수된다', () => {
+    const w = new World(),
+        p = w.player;
+    assert.ok(!w.split());
+    while (p.count < p.slots.length) {
+        const s = w.nearest(p.p, 10);
+        w.take(s);
+        p.seat(s);
+    }
+    const n = w.creatures.length;
+    assert.ok(w.split());
+    const child = w.creatures.at(-1);
+    assert.equal(child.count, 14);
+    assert.equal(p.count, 72);
+    assert.equal(w.creatures.length, n + 1);
+    intact(w);
+    child.life = child.span;
+    step(w, 30);
+    assert.ok(!w.creatures.includes(child));
+    assert.equal(w.deaths, 1);
+    intact(w);
+});
+test('섬 · 원거리 생태와 근거리 물리 전환, 해안, 형태 변경, 저장과 복원', () => {
+    const w = new World(),
+        out = new Float32Array(w.length);
+    for (let i = 0; i < 4200; i++) {
+        w.rig.move(1, 0);
+        w.tick();
+        if (i % 180 === 0) {
+            intact(w);
+            w.write(out);
+            assert.ok(out[META + 8] > INST && out[META + 8] <= w.length);
+            assert.ok(out.every(Number.isFinite));
+        }
+    }
+    assert.ok(w.visited & 4);
+    assert.ok(w.player.p.x > 45);
+    const x = w.player.p.x;
+    w.change(3);
+    assert.equal(w.player.p.x, x);
+    step(w, 120);
+    const copy = World.restore(JSON.parse(JSON.stringify(w.save())), 0);
+    assert.equal(copy.ticks, w.ticks);
+    assert.equal(copy.player.rig.form, 3);
+    assert.equal(copy.creatures.length, w.creatures.length);
+    assert.equal(copy.player.count, w.player.count);
+    intact(copy);
+    assert.equal(World.restore({ version: 1, actors: [] }, 0).ticks, 0);
+});
+test('포식 · 파동으로 쫓아내기와 공격 후 돌 방출', () => {
+    const w = new World(),
+        snake = w.creatures.find((c) => c.rig.form === 3);
+    while (w.player.count < 21) {
+        const s = w.nearest(w.player.p, 10);
+        w.take(s);
+        w.player.seat(s);
+    }
+    snake.p.set(0.45, 0, 0);
+    snake.hunt = 0;
+    w.hit();
+    w.steer(snake);
+    assert.equal(w.player.count, 21);
+    assert.ok(snake.rig.input.x > 0);
+    snake.scared = 0;
+    w.steer(snake);
+    assert.equal(w.player.count, 0);
+    assert.equal(w.flying.size, 21);
+    intact(w);
+});

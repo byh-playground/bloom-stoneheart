@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stoneheart · Core</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stoneheart · 심장의 섬</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f2ef;color:#263337;font:14px Arial,"Apple SD Gothic Neo",sans-serif;user-select:none;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -46,10 +46,34 @@ header{background:linear-gradient(to bottom,#f1f2ef 10%,#f1f2ef00)}
 #gait{display:block;margin-bottom:5px;color:#394e52;font-weight:700}
 @media(max-width:850px),(max-height:520px){#gait{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#f1f2efec;border-radius:6px;padding:3px 6px}}
 @media(max-height:520px){#gait{left:auto;right:0;transform:none}}
+
+header{top:18px}
+h1,.stats,nav,#readout,.hint,aside,#event{background:#fffef4eb;box-shadow:0 4px 18px #14281b16;border-radius:16px}
+h1,.stats{padding:8px 14px}
+.stats span,.stats b,.hint{color:#33473e}
+nav,#readout{padding:9px}
+.hint{padding:6px 10px}
+#reset{background:transparent}#hit,.ready{background:#ff934f}
+aside{position:fixed;right:3%;top:92px;text-align:center;overflow:hidden;padding:10px}
+#map{display:grid;justify-items:center;gap:5px;font-size:12px}
+#radar{position:static;width:116px;height:116px;border-radius:50%;cursor:pointer}
+#population{font-size:11px;color:#546866;font-weight:500}
+#census{display:none;white-space:pre-line;font-size:12px;line-height:1.9}
+aside.large{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);z-index:3;padding:18px}
+.large #census{display:block}.large #radar{width:min(64vw,48vh,390px);height:auto}
+#event{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);top:10%;padding:9px 14px;font-size:13px;text-align:center}
+#event:empty{display:none}
+@media(max-width:850px),(max-height:520px){
+h1,.stats{padding:5px 8px}header{top:10px}.stats{gap:7px}nav{top:53px;padding:4px}#radar{width:69px;height:69px}
+#map{font-size:10px;gap:2px;padding:0}aside{top:108px;padding:6px}#population{font-size:10px}#event{top:25%;font-size:11px;width:max-content;max-width:80vw}
+.tools button{padding:11px 8px}#readout{padding:6px;bottom:103px}.hint{font-size:10px;margin-top:6px}
+}
+@media(max-height:520px){nav{top:52%}aside{top:57px}#readout{bottom:10px}.stats span{display:none}}
 </style>
-<canvas aria-label="돌의 심장 물리 실험장"></canvas>
+<canvas aria-label="돌의 심장 생태계"></canvas>
 <header><h1><svg viewBox="0 0 32 36"><path d="M15 0 1 8v15l14 12v-6L6 20V11l9-5zm2 0v6l9 5v9l-9 9v6l14-12V8Z"/><path fill="#ff762d" d="m16 10 6 5-6 10-6-10Z"/></svg>STONEHEART</h1>
 <div class="stats"><span><i class="dot"></i><b id="fps">–</b> FPS</span><span>SIM P95 <b id="ms">–</b> ms</span><button id="audio" aria-pressed="true" aria-label="장착 효과음" title="장착 효과음"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button></div></header>
+<aside><button id="map" aria-label="섬 지도와 생태 현황"><canvas width="300" height="300" id="radar"></canvas><span id="region"></span><span id="population"></span></button><div id="census"></div></aside><div id="event" role="status"></div>
 <nav aria-label="골렘 형태">
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><path d="m13 4 3-2 3 2-1 4h-4zM9 11l7-1 7 1-4 8h-6zM7 12l-3 5 1 5m20-10 3 5-1 5M13 21l-3 4v4h-3m12-8 3 4v4h3"/></svg>이족</button>
 <button><svg viewBox="0 0 32 32"><path d="m5 12 6-2 8 1 5-3 5 4-1 4-6-1-4 4-9-1zM5 12 2 8m6 10-2 5 2 3m5-7-2 5m8-5 1 6 3 1m0-9 3 6"/></svg>사족</button>
@@ -58,9 +82,9 @@ header{background:linear-gradient(to bottom,#f1f2ef 10%,#f1f2ef00)}
 </nav>
 <div id="readout"><span id="gait"></span><span id="state">주변 돌 찾기</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
 <footer><div class="tools">
-<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>분해 <kbd>R</kbd></button>
-<button id="hit"><svg viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></svg>충격 <kbd>F</kbd></button>
+<button id="split" title="몸이 완성되면 돌 14개로 새 생명을 만듭니다">분열 <kbd>Space</kbd></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>분해 <kbd>R</kbd></button>
+<button id="hit"><svg viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></svg><span id="cool">파동</span> <kbd>F</kbd></button>
 <button id="ik" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="19" cy="16" r="3"/><path d="m7 14 3-5m4 0 3 4"/></svg>관절 <kbd>I</kbd></button>
-</div><p class="hint">WASD · 방향키 · 드래그로 이동　|　원 안의 돌 자동 흡수</p></footer>
+</div><p class="hint">WASD · 방향키 · 드래그로 이동　|　돌을 모아 몸을 완성하고 분열하세요</p></footer>
 <div id="pad" hidden><span></span></div><div id="status">심장을 깨우는 중…</div>
 <script>/*APP*/</script></html>

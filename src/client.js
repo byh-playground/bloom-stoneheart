@@ -1,9 +1,11 @@
+import { Atlas } from './atlas.js';
 import { Click } from './feedback.js';
 import { View } from './view.js';
 const $ = (s) => document.querySelector(s);
 const forms = [...document.querySelectorAll('nav button')];
 class Client {
     sound = new Click();
+    atlas = new Atlas();
     id = 0;
     keys = new Set();
     frames = 0;
@@ -22,16 +24,33 @@ class Client {
         this.worker.postMessage({ type, id: this.id, ...data });
     }
     choose(form) {
+        if (this.id && this.view.desc?.form === form && this.latest) return;
         this.id++;
         this.count = 0;
         this.prev = this.latest = null;
         forms.forEach((b, i) => b.setAttribute('aria-pressed', String(i === form)));
-        this.send('form', { form });
+        let save;
+        if (this.id === 1)
+            try {
+                save = JSON.parse(localStorage.getItem('stoneheart-island-v1'));
+            } catch {
+                save = null;
+            }
+        this.send('form', { form, save });
         this.move();
     }
     receive(m) {
         if (m.id !== this.id) return;
+        if (m.save) {
+            try {
+                localStorage.setItem('stoneheart-island-v1', JSON.stringify(m.save));
+            } catch {
+                $('#population').title = '자동 저장 불가';
+            }
+            return;
+        }
         if (m.description) {
+            forms.forEach((b, i) => b.setAttribute('aria-pressed', String(i === m.description.form)));
             this.view.load(m.description);
             $('#status').hidden = true;
             return;
@@ -39,6 +58,7 @@ class Client {
         if (this.prev) this.worker.postMessage({ type: 'free', id: this.id, data: this.prev }, [this.prev.buffer]);
         this.prev = this.latest;
         this.latest = m.data;
+        this.atlas.update(m.data);
         this.at = m.at;
         this.ms = m.cost;
         const n = this.view.desc.slots.length,
@@ -63,6 +83,7 @@ class Client {
             $('#count').textContent = count + ' / ' + n;
             $('progress').value = count / n;
             this.n = n;
+            $('#split').classList.toggle('ready', count === n);
             this.count = count;
         }
     }
@@ -108,6 +129,7 @@ class Client {
         };
 
         forms.forEach((b, i) => (b.onclick = () => this.choose(i)));
+        $('#split').onclick = () => this.send('split');
         $('#hit').onclick = () => this.send('hit');
         $('#reset').onclick = () => this.send('reset');
         $('#ik').onclick = () => $('#ik').setAttribute('aria-pressed', String((this.view.bones = !this.view.bones)));
@@ -120,8 +142,11 @@ class Client {
         };
         addEventListener('keydown', (e) => {
             if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
-            const action = { KeyF: 'hit', KeyR: 'reset', KeyI: 'ik' }[e.code];
-            if (action) return $('#' + action).click();
+            const action = { KeyF: 'hit', KeyR: 'reset', KeyI: 'ik', Space: 'split', KeyM: 'map' }[e.code];
+            if (action) {
+                e.preventDefault();
+                return $('#' + action).click();
+            }
             if (/^Digit[1-4]$/.test(e.code)) return this.choose(+e.key - 1);
             if (e.code.startsWith('Arrow')) e.preventDefault();
             this.keys.add(e.code);

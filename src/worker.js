@@ -1,5 +1,5 @@
 import { createDeadlineScheduler } from '../vendor/deadline.js';
-import { Body } from './body.js';
+import { World } from './world.js';
 class Session {
     id = 0;
     pool = [];
@@ -10,12 +10,15 @@ class Session {
         maxBacklogTicks: 2,
         pulse: (_, q) => this.tick(q.due),
     });
+    savedAt = performance.now();
     tick(n) {
         const t = performance.now();
         for (let i = 0; i < n * 2; i++) this.body.tick();
+        if (t - this.savedAt >= 10000) this.save();
         const data = this.pool.pop();
         if (!data) return;
         this.body.write(data);
+
         this.samples[this.sample++ % 120] = performance.now() - t;
         if (this.sample % 30 === 0) {
             const a = this.samples.slice(0, Math.min(this.sample, 120)).sort();
@@ -25,11 +28,16 @@ class Session {
             data.buffer,
         ]);
     }
+    save() {
+        this.savedAt = performance.now();
+        postMessage({ id: this.id, save: this.body.save() });
+    }
     command(m) {
         if (m.type === 'form') {
             this.clock.stop();
             this.id = m.id;
-            this.body = new Body(m.form);
+            if (this.body) this.body.change(m.form);
+            else this.body = World.restore(m.save, m.form);
             this.sample = 0;
             this.cost = 0;
             this.pool = Array.from({ length: 4 }, () => new Float32Array(this.body.length));
@@ -47,12 +55,16 @@ class Session {
                 this.body.reset();
                 break;
             case 'hit':
-                this.body.rig.impulse();
+                this.body.hit();
+                break;
+            case 'split':
+                if (this.body.split()) this.save();
                 break;
             case 'move':
                 this.body.rig.move(m.x, m.z);
                 break;
             case 'pause':
+                this.save();
                 this.clock.stop();
                 break;
             case 'resume':
