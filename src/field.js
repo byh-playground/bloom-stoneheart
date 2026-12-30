@@ -1,3 +1,4 @@
+import { CAP, DENSITY } from './island.js';
 import { Vector3 as V, Quaternion as Q, Euler } from 'three';
 import { H, smooth, clamp } from './rig.js';
 
@@ -21,6 +22,7 @@ export class Mineral {
     from = new V();
     spin = new Q();
     face = new V();
+    ore = 0;
     stage = 0;
     slot = null;
     elapsed = 0;
@@ -133,7 +135,7 @@ export class Field {
     heading = 0;
     beat = 0;
     get capacity() {
-        return this.habitat ? this.slots.length : this.stones.length;
+        return this.habitat ? CAP : this.stones.length;
     }
     constructor(slots, random, habitat) {
         this.habitat = habitat;
@@ -171,9 +173,10 @@ export class Field {
         if (this.habitat) {
             if (this.cooldown > 0) return;
             const p = rig.origin,
-                s = this.habitat.nearest(p, 12);
+                radius = RANGE + (rig.bonus || 0) * 0.48;
+            const s = this.habitat.nearest(p, 12);
             this.heading = s ? Math.atan2(s.p.x - p.x, s.p.z - p.z) : this.habitat.guide(p);
-            if (s && p.distanceToSquared(s.p) - s.p.y * s.p.y <= RANGE * RANGE) {
+            if (s && p.distanceToSquared(s.p) - s.p.y * s.p.y <= radius * radius) {
                 this.habitat.take(s);
                 this.stones.push(s);
                 s.launch(this.slots[this.reserved++], rig);
@@ -203,8 +206,8 @@ export class Field {
         this.beat = Math.max(0, this.beat - H);
         if (this.reserved < this.slots.length) this.seek(rig);
         for (const r of this.stones) {
-            if (r.tick(world, this.count)) {
-                rig.grow(r.slot);
+            if (r.tick(world, this.slots[this.count]?.id)) {
+                rig.grow(r.slot, DENSITY[r.ore]);
                 this.count++;
                 this.beat = 0.135;
             }

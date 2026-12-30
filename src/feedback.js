@@ -65,13 +65,13 @@ export class Click {
         }
         if (this.context.state === 'suspended') this.context.resume().catch(() => {});
     }
-    lock(count) {
+    lock(count, attack = false) {
         const ctx = this.context;
         if (!this.enabled || ctx?.state !== 'running' || ctx.currentTime - this.last < 0.052) return;
         this.last = ctx.currentTime;
         const sound = ctx.createBufferSource();
         sound.buffer = this.clip;
-        sound.playbackRate.value = 0.92 + ((count * 7) % 11) * 0.021;
+        sound.playbackRate.value = attack ? 0.46 : 0.92 + ((count * 7) % 11) * 0.021;
         sound.connect(ctx.destination);
         sound.start();
     }

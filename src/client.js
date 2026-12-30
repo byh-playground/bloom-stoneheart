@@ -1,3 +1,4 @@
+import { HUD, PARTS, ORES, species } from './island.js';
 import { Atlas } from './atlas.js';
 import { Click } from './feedback.js';
 import { View } from './view.js';
@@ -58,10 +59,46 @@ class Client {
         if (this.prev) this.worker.postMessage({ type: 'free', id: this.id, data: this.prev }, [this.prev.buffer]);
         this.prev = this.latest;
         this.latest = m.data;
-        this.atlas.update(m.data);
+        this.atlas.update(m.data, m.note);
+        const d = m.data,
+            charge = d[HUD + 6],
+            tune = d[HUD + 9];
+        if (d[HUD + 11] !== this.beat && d[HUD + 11]) this.sound.lock(0, true);
+        this.beat = d[HUD + 11];
+        if (!$('#kit').hidden)
+            $('#burden').textContent =
+                '질량 ' +
+                d[HUD + 16].toFixed(1) +
+                ' / ' +
+                d[HUD + 17].toFixed(1) +
+                (d[HUD + 16] > d[HUD + 17] ? ' · 과중량으로 이동과 공격 둔화' : ' · 초과 시 이동과 공격 둔화');
+        const info =
+            '공명 ' +
+            d[HUD + 1] +
+            '  ·  ' +
+            (charge >= 0
+                ? '모으기 ' + Math.round(charge * 100) + '%'
+                : d[HUD + 14]
+                  ? '잡는 중'
+                  : d[HUD + 7] === 1
+                    ? '공격 중'
+                    : d[HUD + 7] === 2
+                      ? '회복 중'
+                      : tune >= 0
+                        ? PARTS[Math.floor(tune / 10)] + ' ← ' + ORES[tune % 10]
+                        : d[HUD + 15] < 3
+                          ? '심장 노출'
+                          : '심장 안정');
+        if (info !== this.info) $('#power').textContent = this.info = info;
+        forms.forEach((b, i) => {
+            const progress = d[HUD + 2 + i],
+                label = species[i] + (progress < 100 ? ' ' + progress + '%' : '');
+            if (b.lastChild.textContent !== label) b.lastChild.textContent = label;
+        });
+
         this.at = m.at;
         this.ms = m.cost;
-        const n = this.view.desc.slots.length,
+        const n = m.data[HUD],
             count = m.data[3];
         const label =
             m.data[5] > 0.62
@@ -96,6 +133,13 @@ class Client {
         }
         const t = Math.max(0, Math.min(1, (performance.timeOrigin + now - this.at) * 0.06));
         this.view.render(this.prev || this.latest, this.latest, t, Math.min(60, now - this.last));
+        if (this.cursor && this.finger == null && this.pointer == null) {
+            const current = this.view.pick(this.latest, this.cursor.x, this.cursor.y);
+            if (!current || current.target !== this.view.aim?.target || current.zone !== this.view.aim?.zone) {
+                this.view.aim = null;
+                $('#target').hidden = true;
+            }
+        }
         this.last = now;
         this.frames++;
         if (now - this.start > 650) {
@@ -116,6 +160,11 @@ class Client {
     }
     clear = () => {
         this.pointer = null;
+        this.finger = null;
+        this.view.aim = null;
+        $('#target').hidden = true;
+        this.send('cancel');
+        this.send('drop');
         $('#pad').hidden = true;
         this.keys.clear();
         this.move();
@@ -129,6 +178,16 @@ class Client {
         };
 
         forms.forEach((b, i) => (b.onclick = () => this.choose(i)));
+        $('#gift').onclick = () => this.send('gift', { target: this.view.aim?.target });
+        $('#gear').onclick = () => ($('#kit').hidden = !$('#kit').hidden);
+        $('#apply').onclick = () => {
+            this.send('tune', { zone: +$('#zone').value, ore: +$('#ore').value });
+            $('#kit').hidden = true;
+        };
+        $('#stop').onclick = () => {
+            this.send('untune');
+            $('#kit').hidden = true;
+        };
         $('#split').onclick = () => this.send('split');
         $('#hit').onclick = () => this.send('hit');
         $('#reset').onclick = () => this.send('reset');
@@ -142,7 +201,15 @@ class Client {
         };
         addEventListener('keydown', (e) => {
             if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
-            const action = { KeyF: 'hit', KeyR: 'reset', KeyI: 'ik', Space: 'split', KeyM: 'map' }[e.code];
+            const action = {
+                KeyF: 'hit',
+                KeyR: 'reset',
+                KeyI: 'ik',
+                Space: 'split',
+                KeyM: 'map',
+                KeyE: 'gift',
+                KeyG: 'gear',
+            }[e.code];
             if (action) {
                 e.preventDefault();
                 return $('#' + action).click();
@@ -159,6 +226,19 @@ class Client {
         const c = $('canvas'),
             pad = $('#pad');
         c.onpointerdown = (e) => {
+            const aim = this.view.pick(this.latest, e.clientX, e.clientY);
+            if (e.button === 2) {
+                this.send('grab', aim || {});
+                c.setPointerCapture(e.pointerId);
+                return;
+            }
+            if (aim && this.finger == null) {
+                this.finger = e.pointerId;
+                this.view.aim = aim;
+                this.send('start');
+                c.setPointerCapture(e.pointerId);
+                return;
+            }
             if (this.pointer != null) return;
             this.pointer = e.pointerId;
             this.x = e.clientX;
@@ -170,15 +250,65 @@ class Client {
             pad.firstChild.style.transform = '';
         };
         c.onpointermove = (e) => {
-            if (e.pointerId !== this.pointer) return;
+            if (e.pointerId !== this.pointer) {
+                this.cursor = { x: e.clientX, y: e.clientY };
+                const aim = this.view.pick(this.latest, e.clientX, e.clientY);
+                if (aim || this.finger == null) this.view.aim = aim;
+                const tip = $('#target');
+                tip.hidden = !aim;
+                if (aim) {
+                    tip.textContent =
+                        PARTS[aim.zone] +
+                        ' · ' +
+                        (aim.mood === 3
+                            ? '공격 예고'
+                            : aim.mood === 2
+                              ? '동료'
+                              : aim.mood === 1
+                                ? '적대'
+                                : aim.dist > 3.2
+                                  ? '접근하세요'
+                                  : '길게 눌러 강타');
+                    tip.style.left = Math.min(innerWidth - 155, Math.max(6, e.clientX - 48)) + 'px';
+                    tip.style.top = Math.max(4, e.clientY - 51) + 'px';
+                }
+                return;
+            }
             const x = e.clientX - this.x,
                 z = e.clientY - this.y,
                 m = Math.max(35, Math.hypot(x, z));
             pad.firstChild.style.transform = 'translate(' + (x / m) * 26 + 'px,' + (z / m) * 26 + 'px)';
             this.send('move', { x: x / m, z: z / m });
         };
+        c.onmousedown = (e) => {
+            if (e.button === 0 && e.buttons === 3) this.send('start');
+        };
+        c.onpointerup = (e) => {
+            if (e.pointerId === this.finger) {
+                this.finger = null;
+                this.send('attack', this.view.aim || {});
+                this.view.aim = null;
+                $('#target').hidden = true;
+            }
+        };
+        c.onpointerleave = () => {
+            if (this.finger == null) {
+                this.view.aim = null;
+                $('#target').hidden = true;
+                this.cursor = null;
+            }
+        };
+        c.onpointercancel = () => this.clear();
+        addEventListener('mouseup', (e) => {
+            if (e.button === 2) this.send('drop');
+        });
+        c.oncontextmenu = (e) => e.preventDefault();
         c.onlostpointercapture = (e) => {
-            if (this.pointer === e.pointerId) this.clear();
+            if (this.pointer === e.pointerId) {
+                this.pointer = null;
+                $('#pad').hidden = true;
+                this.move();
+            }
         };
         c.onwheel = (e) => {
             this.view.zoom = Math.max(0.72, Math.min(1.4, this.view.zoom * Math.exp(-e.deltaY * 0.001)));

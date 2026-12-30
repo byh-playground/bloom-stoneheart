@@ -24,9 +24,16 @@ class Session {
             const a = this.samples.slice(0, Math.min(this.sample, 120)).sort();
             this.cost = a[Math.floor(a.length * 0.95)];
         }
-        postMessage({ id: this.id, data, cost: this.cost, at: performance.timeOrigin + performance.now() }, [
-            data.buffer,
-        ]);
+        postMessage(
+            {
+                id: this.id,
+                data,
+                note: this.body.hunt.until > this.body.ticks ? this.body.hunt.event : '',
+                cost: this.cost,
+                at: performance.timeOrigin + performance.now(),
+            },
+            [data.buffer],
+        );
     }
     save() {
         this.savedAt = performance.now();
@@ -48,6 +55,30 @@ class Session {
         }
         if (!this.body || m.id !== this.id) return;
         switch (m.type) {
+            case 'grab':
+                this.body.hunt.grab(m.target);
+                break;
+            case 'drop':
+                this.body.hunt.drop();
+                break;
+            case 'start':
+                this.body.hunt.start();
+                break;
+            case 'cancel':
+                this.body.hunt.cancel();
+                break;
+            case 'attack':
+                this.body.hunt.release(m.target, m.slot);
+                break;
+            case 'gift':
+                this.body.hunt.resonate(m.target);
+                break;
+            case 'tune':
+                this.body.hunt.tune(m.zone, m.ore);
+                break;
+            case 'untune':
+                this.body.hunt.tuning = false;
+                break;
             case 'free':
                 this.pool.push(m.data);
                 break;

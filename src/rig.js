@@ -273,6 +273,7 @@ class Chain {
             end.x += Math.sin(rig.phase + this.phase) * 0.46 * rig.speed * rig.sin;
             end.y += Math.sin(rig.time * 2.9 + this.phase) * 0.035;
         }
+        if (rig.strike?.limb === this) end.lerp(rig.strike.point, rig.strike.weight);
         axis.subVectors(end, root);
         const dist = Math.max(0.001, axis.length());
         axis.multiplyScalar(1 / dist);
@@ -368,11 +369,30 @@ export class Rig {
         this.mode = 'hop';
         this.balance.measure(this);
     }
+    scale = 1;
+    resize(size) {
+        const f = size / this.scale;
+        if (Math.abs(f - 1) < 0.00001) return;
+        this.scale = size;
+        for (const m of this.plan.mounts) if (!m.limb) m.local.multiplyScalar(f);
+        for (const c of this.plan.feet) {
+            c.l1 *= f;
+            c.l2 *= f;
+            c.offset.x *= f;
+            c.offset.z *= f;
+            if (!c.foot) c.offset.y *= f;
+        }
+        for (const c of this.feet) {
+            c.l1 *= f;
+            c.l2 *= f;
+        }
+        for (const e of this.links) e.len *= f;
+    }
     get support() {
         return this.balance.feet;
     }
 
-    grow(slot) {
+    grow(slot, density = 1) {
         this.load++;
         const { a, b } = slot;
         const part = b || a,
@@ -417,7 +437,7 @@ export class Rig {
             }
         }
         const n = part.live;
-        n.payload = (n.payload || 0) + slot.scale[0] * slot.scale[1] * slot.scale[2];
+        n.payload = (n.payload || 0) + density * slot.scale[0] * slot.scale[1] * slot.scale[2];
         n.massWeight = n.baseWeight / (1 + 1.4 * n.payload);
         n.weight = n.massWeight;
     }
@@ -451,7 +471,7 @@ export class Rig {
                 q = n.target,
                 len = n.edge.len;
             const lateral = Math.sin(this.time * 0.95 + this.phase * 0.34 - i * 0.67) * (0.54 + this.speed * 0.13);
-            const z = 0.01 - i * 0.35;
+            const z = (0.01 - i * 0.35) * this.scale;
             const tx = this.origin.x + lateral * this.cos + z * this.sin;
             const tz = this.origin.z - lateral * this.sin + z * this.cos;
             const pull = 0.068 - 0.045 * this.speed;
@@ -499,7 +519,15 @@ export class Rig {
         // Ground impulses alternate between a launch and a short planting pause.
         this.rest = Math.max(0, this.rest - H);
         const wants = this.input.lengthSq() > 0.001 && tone === 1;
-        if (!grounded && !ready && !snake && !bal.leg && wants && this.air === 0 && this.rest === 0) {
+        if (
+            !grounded &&
+            !ready &&
+            !snake &&
+            (!bal.leg || this.feet.length === 1) &&
+            wants &&
+            this.air === 0 &&
+            this.rest === 0
+        ) {
             this.vy = this.load < 6 ? 3.48 : 2.72;
             this.velocity.copy(this.input).multiplyScalar(this.load < 6 ? 1.8 : 2.16);
         }
@@ -525,7 +553,7 @@ export class Rig {
                     : 'walk'
                 : snake
                   ? 'slither'
-                  : ready || bal.leg
+                  : ready || (bal.leg && this.feet.length > 1)
                     ? 'rise'
                     : 'hop';
         if (this.dragging) {
@@ -547,7 +575,7 @@ export class Rig {
         if (tone < 1) this.velocity.multiplyScalar(0.88);
         if (ready || grounded) this.velocity.multiplyScalar(1 - 0.09 * bal.sink);
         this.speed = this.velocity.length() / 2.5;
-        this.origin.addScaledVector(this.velocity, H);
+        this.origin.addScaledVector(this.velocity, H * (this.pace ?? 1));
         if (this.speed > 0.04) {
             const delta = Math.atan2(this.velocity.x, this.velocity.z) - this.angle;
             const rate = this.walking ? 0.028 : 0.052;
@@ -593,6 +621,8 @@ export class Rig {
                 n.target.x += arm * (side * 0.16 * this.cos + 0.24 * this.sin);
                 n.target.z += arm * (-side * 0.16 * this.sin + 0.24 * this.cos);
             }
+            if (this.strike)
+                n.target.addScaledVector(this.strike.direction, this.strike.lean * (n === this.head ? 1 : 0.55));
             if (n === this.core && !this.load) n.target.copy(this.origin).setY(0.25 + this.air);
         }
         // Lower the trunk to keep a planted foot reachable through a turn.

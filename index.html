@@ -69,22 +69,38 @@ h1,.stats{padding:5px 8px}header{top:10px}.stats{gap:7px}nav{top:53px;padding:4p
 .tools button{padding:11px 8px}#readout{padding:6px;bottom:103px}.hint{font-size:10px;margin-top:6px}
 }
 @media(max-height:520px){nav{top:52%}aside{top:57px}#readout{bottom:10px}.stats span{display:none}}
+#power{display:block;color:#a94b1c;font-weight:700;margin-bottom:4px}
+#target,#kit{position:fixed;background:#172a2bee;color:white;padding:10px 13px;border-radius:13px;font-size:12px}
+#target{pointer-events:none}#kit{bottom:135px;left:50%;transform:translateX(-50%);width:min(340px,90vw);line-height:1.7}
+#kit select{padding:6px;background:#fff;border:0;border-radius:6px;margin:5px}
+#kit button{display:inline-flex;margin:6px;padding:7px 12px;background:#eff6eb;color:#19352c}
+.tools button{padding:12px}
+@media(max-width:1070px){.tools button{padding:9px 7px}kbd{display:none}#readout{bottom:115px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;font-size:11px}#readout strong{font-size:13px}progress{display:none}}
+@media(max-width:600px){.tools svg,.hint{display:none}.tools button{padding:12px 6px}nav button{padding:6px;font-size:11px}nav svg{width:18px}#readout{bottom:80px}#kit{bottom:118px}#event{top:24%}}
+@media(max-height:520px){#readout{bottom:68px}#kit{bottom:100px}}
+#guide{display:none;line-height:1.7;font-size:12px;text-align:left;max-width:370px;margin:8px auto}
+.large #guide{display:block}.large #radar{width:min(55vw,32vh,290px)}
+aside.large{max-height:94vh;width:min(94vw,424px);overflow:auto}aside.large #map{margin:auto}
+@media(max-width:400px){nav button{padding:6px 4px}nav svg{width:15px}nav{gap:0}.stats span:first-child{display:none}#readout{font-size:10px}}
 </style>
 <canvas aria-label="돌의 심장 생태계"></canvas>
 <header><h1><svg viewBox="0 0 32 36"><path d="M15 0 1 8v15l14 12v-6L6 20V11l9-5zm2 0v6l9 5v9l-9 9v6l14-12V8Z"/><path fill="#ff762d" d="m16 10 6 5-6 10-6-10Z"/></svg>STONEHEART</h1>
 <div class="stats"><span><i class="dot"></i><b id="fps">–</b> FPS</span><span>SIM P95 <b id="ms">–</b> ms</span><button id="audio" aria-pressed="true" aria-label="장착 효과음" title="장착 효과음"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button></div></header>
-<aside><button id="map" aria-label="섬 지도와 생태 현황"><canvas width="300" height="300" id="radar"></canvas><span id="region"></span><span id="population"></span></button><div id="census"></div></aside><div id="event" role="status"></div>
+<aside><button id="map" aria-label="섬 지도와 생태 현황"><canvas width="300" height="300" id="radar"></canvas><span id="region"></span><span id="population"></span></button><div id="census"></div><section id="guide"><b>심장의 섬 · 생존 수첩</b><br>주황 화살표를 따라 돌을 모으세요. 새 지역은 공명 +15.<br>생물 가까이 머무르거나 돌을 나누면 형태를 배워요.<br>8초 간격으로 두 번 나누면 동료가 복구를 도와요.<br>무릎을 길게 눌러 넘어뜨리고 몸통을 깨면 심장이 드러나요.<br>붉게 빛나면 옆으로 피하거나 파동으로 끊으세요.<br>우클릭으로 붙잡고 왼클릭으로 던져요. 사망 시 공명 70% 유지.</section></aside><div id="event" role="status"></div>
 <nav aria-label="골렘 형태">
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><path d="m13 4 3-2 3 2-1 4h-4zM9 11l7-1 7 1-4 8h-6zM7 12l-3 5 1 5m20-10 3 5-1 5M13 21l-3 4v4h-3m12-8 3 4v4h3"/></svg>이족</button>
 <button><svg viewBox="0 0 32 32"><path d="m5 12 6-2 8 1 5-3 5 4-1 4-6-1-4 4-9-1zM5 12 2 8m6 10-2 5 2 3m5-7-2 5m8-5 1 6 3 1m0-9 3 6"/></svg>사족</button>
 <button><svg viewBox="0 0 32 32"><path d="m11 15 5-5 5 5-2 6h-6zM12 13 9 7l-5 4m7 4-6-2-4 6m10-1-6 1-3 6m11-5-5 4v4m12-15 3-6 5 4m-7 4 6-2 4 6m-10-1 6 1 3 6m-11-5 5 4v4"/></svg>거미</button>
 <button><svg viewBox="0 0 32 32"><path d="m21 4 6 2 1 4-4 2-5-2-4 3 8 4 3 5-5 5H7l-4-3 13-1 3-2-9-4-2-5 5-6z"/></svg>뱀</button>
 </nav>
-<div id="readout"><span id="gait"></span><span id="state">주변 돌 찾기</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
+<div id="readout"><span id="power"></span><span id="gait"></span><span id="state">주변 돌 찾기</span><strong id="count">0 / 0</strong><progress value="0" max="1"></progress></div>
 <footer><div class="tools">
-<button id="split" title="몸이 완성되면 돌 14개로 새 생명을 만듭니다">분열 <kbd>Space</kbd></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>분해 <kbd>R</kbd></button>
+<button id="gift">나눔 <kbd>E</kbd></button><button id="gear">교체 <kbd>G</kbd></button><button id="split" title="몸이 완성되면 돌 14개로 새 생명을 만듭니다">분열 <kbd>Space</kbd></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>분해 <kbd>R</kbd></button>
 <button id="hit"><svg viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></svg><span id="cool">파동</span> <kbd>F</kbd></button>
 <button id="ik" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="19" cy="16" r="3"/><path d="m7 14 3-5m4 0 3 4"/></svg>관절 <kbd>I</kbd></button>
-</div><p class="hint">WASD · 방향키 · 드래그로 이동　|　돌을 모아 몸을 완성하고 분열하세요</p></footer>
-<div id="pad" hidden><span></span></div><div id="status">심장을 깨우는 중…</div>
+</div><p class="hint">이동 WASD · 드래그　|　부위 클릭 · 길게 눌러 강타　|　근처에서 관찰해 형태 습득</p></footer>
+<div id="target" hidden></div><section id="kit" hidden><strong>광물 교체</strong> · 가까운 광물을 순서대로 장착<div id="burden"></div>
+<select aria-label="부위" id="zone"><option value="0">몸통</option><option value="1">머리</option><option value="2">왼팔</option><option value="3">오른팔</option><option value="4">왼다리</option><option value="5">오른다리</option><option value="6">꼬리</option></select>
+<select aria-label="광물" id="ore"><option value="1">철광석 · 무겁고 단단함</option><option value="2">부석 · 빠르고 가벼움</option><option value="0">암석 · 균형</option></select><br>
+들판은 암석, 협곡은 철광석, 분지는 부석이 많아요.<br><button id="apply">교체 시작</button><button id="stop">교체 중지</button></section><div id="pad" hidden><span></span></div><div id="status">심장을 깨우는 중…</div>
 <script>/*APP*/</script></html>

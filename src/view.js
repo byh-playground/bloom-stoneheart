@@ -1,3 +1,4 @@
+import { HUD, CAP, ORE_COLOR } from './island.js';
 import { Terrain } from './terrain.js';
 import { META, INST, WIDTH, MAX } from './island.js';
 const speciesTints = ['#946d46', '#468069', '#625299', '#983840'];
@@ -37,7 +38,7 @@ function shadows() {
         fragmentShader:
             'varying vec2 point;varying float alpha;void main(){float a=max(0.,1.-dot(point,point));gl_FragColor=vec4(.12,.15,.16,alpha*a*a);}',
     });
-    return new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, MAX + 110);
+    return new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, MAX + CAP);
 }
 export class View {
     scene = new T.Scene();
@@ -50,7 +51,7 @@ export class View {
         powerPreference: 'low-power',
     });
     shadow = shadows();
-    stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), MAX + 110);
+    stones = new T.InstancedMesh(geometry(), new T.MeshLambertMaterial({ flatShading: true }), MAX + CAP);
     joints = new T.InstancedMesh(
         new T.SphereGeometry(1, 8, 6),
         new T.MeshBasicMaterial({ color: 0xffffff, depthTest: false }),
@@ -129,12 +130,35 @@ export class View {
         for (let i = 0; i < desc.stones.length; i++) this.stones.setColorAt(i, color.set(palette[desc.stones[i][3]]));
         this.stones.instanceColor.needsUpdate = true;
     }
+    pick(b, x, y) {
+        if (!b) return null;
+        let best = Infinity,
+            chosen = null;
+        for (let k = INST; k < b[META + 8]; k += WIDTH) {
+            const id = b[k + 12];
+            if (!id) continue;
+            v.fromArray(b, k).project(this.cam);
+            const dist = Math.hypot((1 + v.x) * this.width * 0.5 - x, (1 - v.y) * this.height * 0.5 - y);
+            const r = Math.max(17, ((b[k + 7] * this.height) / (this.cam.top - this.cam.bottom)) * 1.3);
+            if (dist > r || dist >= best) continue;
+            best = dist;
+            chosen = {
+                target: id,
+                slot: b[k + 13],
+                zone: b[k + 14],
+                mood: b[k + 15],
+                dist: Math.hypot(b[k] - b[0], b[k + 2] - b[1]),
+            };
+        }
+        return chosen;
+    }
     render(a, b, t, dt) {
         if (this.resizeNext) {
             this.size();
             this.resizeNext = false;
         }
-        const { stones, form, slots, range } = this.desc;
+        const { stones, form, slots } = this.desc;
+        const range = this.desc.range + (this.desc.wild ? b[HUD + 10] * 0.48 : 0);
         const lerp = (i) => a[i] + (b[i] - a[i]) * t;
         const angle = lerp(2),
             age = b[4];
@@ -180,6 +204,8 @@ export class View {
             }
             color.set(palette[ground[3]]);
             if (slot) color.lerp(colorTarget.set(palette[slot[3]]), fit);
+            if (this.desc.wild && b[1650 + i] && slot?.[3] < 6)
+                color.lerp(colorTarget.set(ORE_COLOR[b[1650 + i]]), 0.65);
             if (b[j + 7] === 1) color.lerp(hot, 0.38 * (1 - fit) + 0.12);
             if (hit > 0) {
                 this.fx.burst(p, hit);
@@ -224,9 +250,19 @@ export class View {
                 const fade = 1 - T.MathUtils.smoothstep(dist, 12, 15);
                 const code = b[k + 10],
                     index = code % 10;
-                color.set(palette[index]);
+                color.set(code === 8 || code === 9 ? ORE_COLOR[code - 7] : palette[index]);
                 if (code >= 10 && index < 6) color.lerp(colorTarget.set(speciesTints[Math.floor(code / 10) - 1]), 0.49);
                 if (code < 6) color.lerp(dust, 0.15);
+                if (b[k + 12]) {
+                    const mood = b[k + 15];
+                    if (mood === 4) color.set(0xffefbb);
+                    else if (mood === 3)
+                        color.lerp(colorTarget.set(0xff431d), 0.42 + 0.17 * Math.sin(b[META + 7] * 0.18));
+                    else if (mood === 2) color.lerp(colorTarget.set(0x36e1ac), 0.29);
+                    else if (mood === 1) color.lerp(colorTarget.set(0xd73b30), 0.23);
+                    if (this.aim?.target === b[k + 12] && this.aim.zone === b[k + 14])
+                        color.lerp(colorTarget.set(0xffcc45), 0.55);
+                }
                 this.stones.setColorAt(visible, color);
                 if (same) dummy.quaternion.fromArray(a, k + 3).slerp(q.fromArray(b, k + 3), t);
                 else dummy.quaternion.fromArray(b, k + 3);
