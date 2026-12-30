@@ -1,3 +1,5 @@
+import { Targets } from './targets.js';
+import { SolidBatch } from './batch.js';
 import { HUD, CAP, ORE_COLOR, ROCK_IDS } from './island.js';
 import { Terrain } from './terrain.js';
 import { META, INST, WIDTH, MAX } from './island.js';
@@ -117,11 +119,40 @@ export class View {
         this.scene.add(this.shadow, this.stones, this.heart, light, sky, rim, this.joints, this.lines);
         this.size();
     }
+    // Some rasterizers expand each instance as a separate submission. Collapse
+    // the stream once on sustained slow frames, keeping the same faces and lighting.
+    compactBatches() {
+        if (this.rocksBatch) return;
+        this.rocksBatch = new SolidBatch(this.stones, MAX + CAP, this.stones.material.clone());
+        const mat = this.shadow.material.clone();
+        mat.vertexShader =
+            'attribute vec2 corner;varying vec2 point;varying float alpha;void main(){point=corner;alpha=color.r;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+        this.shadowBatch = new SolidBatch(this.shadow, MAX + CAP, mat);
+        const corners = new Float32Array((MAX + CAP) * 8);
+        const points = this.shadowBatch.points;
+        for (let i = 0; i < corners.length; i += 2) {
+            const j = ((i / 2) % 4) * 3;
+            corners[i] = 2 * points[j];
+            corners[i + 1] = 2 * points[j + 1];
+        }
+        this.shadowBatch.geometry.setAttribute('corner', new T.BufferAttribute(corners, 2));
+        for (const batch of [this.rocksBatch, this.shadowBatch]) {
+            batch.frustumCulled = false;
+            for (const name of ['position', 'color']) batch.geometry.attributes[name].setUsage(T.DynamicDrawUsage);
+        }
+        this.scene.remove(this.stones, this.shadow);
+        this.scene.add(this.rocksBatch, this.shadowBatch);
+    }
     // Lower only the raster cost when slow frames persist. Keep CSS and all meshes unchanged.
     tune(fps) {
         this.slow = fps < 39 ? this.slow + 1 : 0;
         this.fast = fps > 56 ? this.fast + 1 : 0;
-        if (fps >= 15 && this.slow < 2 && this.fast < 9) return;
+        if (this.slow < 2 && this.fast < 9) return;
+        if (fps < 25 && this.slow >= 2 && !this.rocksBatch) {
+            this.compactBatches();
+            this.slow = 0;
+            return;
+        }
         const next =
             fps < 15 || this.slow >= 2
                 ? Math.max(0.29, this.resolution * (fps < 15 ? 0.6 : 0.86))
@@ -142,6 +173,8 @@ export class View {
     }
     load(desc) {
         this.desc = desc;
+        this.aim = null;
+        this.targets = new Targets();
         if (desc.wild && !this.terrain) this.terrain = new Terrain(this.scene);
         this.history = desc.wild ? new StoneHistory(desc.stones.length) : null;
         this.stones.count = desc.wild ? 0 : desc.stones.length;
@@ -150,27 +183,8 @@ export class View {
         this.focus = new T.Vector3();
         this.span = 0;
     }
-    pick(b, x, y) {
-        if (!b) return null;
-        let best = Infinity,
-            chosen = null;
-        for (let k = INST; k < b[META + 8]; k += WIDTH) {
-            const id = b[k + 12];
-            if (!id || b[k + 13] === -2) continue;
-            v.fromArray(b, k).project(this.cam);
-            const dist = Math.hypot((1 + v.x) * this.width * 0.5 - x, (1 - v.y) * this.height * 0.5 - y);
-            const r = Math.max(17, ((b[k + 7] * this.height) / (this.cam.top - this.cam.bottom)) * 1.3);
-            if (dist > r || dist >= best) continue;
-            best = dist;
-            chosen = {
-                target: id,
-                slot: b[k + 13],
-                zone: b[k + 14],
-                mood: b[k + 15],
-                dist: Math.hypot(b[k] - b[0], b[k + 2] - b[1]),
-            };
-        }
-        return chosen;
+    pick(b, x, y, touch = false) {
+        return b ? this.targets.pick(x, y, touch) : null;
     }
     render(a, b, t, dt) {
         if (this.resizeNext) {
@@ -195,6 +209,7 @@ export class View {
             hiY = 1.85 * ct - loZ * st;
         const wildHeight = Math.max(10.6, Math.min(17, 8.4 / this.aspect)) / this.zoom;
         this.history?.index(a);
+        this.targets.begin(b);
         this.fx.begin(b, range, lerp);
         let shadowsCount = 0,
             visible = 0;
@@ -292,6 +307,7 @@ export class View {
                 else dummy.quaternion.fromArray(b, k + 3);
                 dummy.scale.fromArray(b, k + 7).multiplyScalar(fade);
                 dummy.updateMatrix();
+                this.targets.add(b, k, visible);
                 this.stones.setMatrixAt(visible++, dummy.matrix);
                 if (p.y < 1.65) {
                     const r = Math.max(b[k + 7], b[k + 8], b[k + 9]) * fade * 3.7;
@@ -306,8 +322,13 @@ export class View {
         }
         this.stones.count = visible;
         this.shadow.count = shadowsCount;
-        this.stones.instanceMatrix.needsUpdate = this.stones.instanceColor.needsUpdate = true;
-        this.shadow.instanceMatrix.needsUpdate = this.shadow.instanceColor.needsUpdate = true;
+        if (this.rocksBatch) {
+            this.rocksBatch.update(this.stones);
+            this.shadowBatch.update(this.shadow);
+        } else {
+            this.stones.instanceMatrix.needsUpdate = this.stones.instanceColor.needsUpdate = true;
+            this.shadow.instanceMatrix.needsUpdate = this.shadow.instanceColor.needsUpdate = true;
+        }
         this.heart.position.set(lerp(6), lerp(7), lerp(8));
         this.heart.scale.setScalar(
             (0.208 + Math.sin(age * 5) * 0.013) * (1 + Math.max(0, 1 - age) * 0.46 + 0.18 * (b[10] / 0.135) ** 2),
@@ -338,6 +359,7 @@ export class View {
         Object.assign(this.cam, { top: height / 2, bottom: -height / 2, left: -width / 2, right: width / 2 });
         this.cam.updateProjectionMatrix();
         this.renderer.render(this.scene, this.cam);
+        this.targets.project(this.stones, this.cam, this.width, this.height);
     }
     skeleton(lerp, a, b) {
         this.joints.count = b[13];

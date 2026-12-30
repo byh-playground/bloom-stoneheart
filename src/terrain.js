@@ -1,3 +1,4 @@
+import { SolidBatch } from './batch.js';
 import * as T from 'three';
 import { region } from './island.js';
 const tones = [
@@ -79,7 +80,7 @@ export class Terrain {
                 }
                 if (n) {
                     plants.count = n;
-                    this.plants.add(plants);
+                    this.plants.add(new SolidBatch(plants).update(plants));
                 }
             }
         const crystal = new T.InstancedMesh(
@@ -105,7 +106,7 @@ export class Terrain {
             }
         }
         crystal.count = count;
-        scene.add(crystal);
+        scene.add(new SolidBatch(crystal).update(crystal));
         this.wave = new T.Mesh(
             new T.RingGeometry(0.96, 1, 64),
             new T.MeshBasicMaterial({ transparent: true, color: 0xfffaf0, depthWrite: false }),

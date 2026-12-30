@@ -696,26 +696,7 @@ test('바닥 돌이 몸으로 넘어갈 때 이전 프레임의 위치, 회전, 
     assert.ok(prev >= INST);
     assert.equal(a[prev + 11], id);
     a.fill(77, HEADER, HEADER + STRIDE);
-    const mesh = () => new InstancedMesh(undefined, undefined, MAX + CAP);
-    const view = Object.assign(Object.create(View.prototype), {
-        desc: w.description,
-        history: h,
-        stones: mesh(),
-        shadow: mesh(),
-        width: 800,
-        height: 600,
-        aspect: 4 / 3,
-        zoom: 1,
-        span: 0,
-        focus: new Vector3(),
-        cam: new OrthographicCamera(),
-        joints: {},
-        lines: {},
-        heart: new Object3D(),
-        renderer: { render() {} },
-        fx: { begin() {}, burst() {} },
-        terrain: { ripple() {} },
-    });
+    const view = testView(w, h, 800, 600);
     view.render(a, b, 0, 16);
     const e = view.stones.instanceMatrix.array,
         colors = view.stones.instanceColor.array,
@@ -882,3 +863,167 @@ for (const role of ['공격자', '피격자'])
         }
         intact(w);
     });
+
+import { SolidBatch } from './src/batch.js';
+import { Targets } from './src/targets.js';
+import { HUD, MAP } from './src/island.js';
+import { Color, DodecahedronGeometry, PlaneGeometry, Matrix4 } from 'three';
+
+for (const geometry of [new DodecahedronGeometry(1), new PlaneGeometry(1, 1)]) {
+    test(geometry.type + ' · 묶음 렌더링의 모든 삼각형 좌표, 색, 감소한 표시 개수를 검증한다', () => {
+        const mesh = new InstancedMesh(geometry, undefined, 2),
+            o = new Object3D();
+        const batch = new SolidBatch(mesh);
+        for (let i = 0; i < 2; i++) {
+            o.position.set(i * 3, 1, -2);
+            o.rotation.set(0.8, -i, 0.3);
+            o.scale.set(1, 2.3, 0.4);
+            o.updateMatrix();
+            mesh.setMatrixAt(i, o.matrix);
+            mesh.setColorAt(i, new Color(i, 1, 0));
+        }
+        batch.update(mesh);
+        const g = batch.geometry,
+            n = geometry.index?.count ?? geometry.attributes.position.count;
+        assert.equal(g.drawRange.count, n * 2);
+        for (let i = 0; i < 2; i++) {
+            const m = new Matrix4();
+            mesh.getMatrixAt(i, m);
+            for (let j = 0; j < n; j++) {
+                const v = new Vector3()
+                    .fromBufferAttribute(geometry.attributes.position, geometry.index?.getX(j) ?? j)
+                    .applyMatrix4(m);
+                const ix = g.index.getX(i * n + j);
+                assert.ok(v.distanceTo(new Vector3().fromBufferAttribute(g.attributes.position, ix)) < 1e-5);
+                assert.equal(g.attributes.color.getX(ix), i);
+            }
+        }
+        mesh.count = 1;
+        batch.update(mesh);
+        assert.equal(g.drawRange.count, n);
+    });
+}
+function targetScene(items) {
+    const targets = new Targets(),
+        cam = new OrthographicCamera(-4, 4, 3, -3, 0.1, 30);
+    cam.position.z = 10;
+    cam.updateMatrixWorld();
+    const frame = new Float32Array(INST + WIDTH * items.length),
+        mesh = new InstancedMesh(undefined, undefined, items.length);
+    frame[HUD + 19] = 3.3;
+    frame[META + 1] = items.length - 1;
+    targets.begin(frame);
+    items.forEach(([id, slot, x, z], i) => {
+        const k = INST + i * WIDTH;
+        frame.set([id, 0, 0, 0, id], MAP + i * 5);
+        frame.set([id, slot, 2, 3], k + 12);
+        mesh.setMatrixAt(i, new Matrix4().makeScale(0.1, 0.1, 0.1).setPosition(x, 0, z));
+        targets.add(frame, k, i);
+    });
+    targets.project(mesh, cam, 800, 600);
+    frame.fill(-1);
+    return targets;
+}
+test('표시된 돌의 좌표로 고르고 워커 버퍼 재사용 후에도 부위를 유지한다', () => {
+    const t = targetScene([
+        [2, 17, 0, 0],
+        [4, 3, 1, 0],
+    ]);
+    assert.deepEqual(t.pick(400, 300), { target: 2, slot: 17, zone: 2, mood: 3, far: false });
+    assert.equal(t.pick(500, 300).far, true);
+    assert.equal(t.pick(421, 300).slot, 17);
+    assert.equal(t.pick(432, 300), null);
+    assert.equal(t.pick(432, 300, true).slot, 17);
+    assert.equal(t.pick(450, 300, true), null);
+});
+test('겹친 돌은 앞쪽 우선, 직접 클릭이 가장자리 보정보다 우선이다', () => {
+    const t = targetScene([
+        [2, 12, 0, 0],
+        [3, 13, 0.05, 1],
+        [4, 14, 0.2, 2],
+    ]);
+    assert.equal(t.pick(400, 300).slot, 13);
+    assert.equal(t.pick(420, 300).slot, 14);
+});
+test('바닥과 흡수 중인 돌은 선택하지 않고 노출된 심장은 선택한다', () => {
+    const t = targetScene([
+        [0, -1, 0, 0],
+        [2, -2, 0, 1],
+        [3, -1, 1, 1],
+    ]);
+    assert.equal(t.pick(400, 300), null);
+    assert.equal(t.pick(500, 300).slot, -1);
+});
+test('표시된 공격 거리가 실제 기본 공격 진입 경계와 일치한다', () => {
+    const { w, a, b } = duel(),
+        frame = new Float32Array(w.length);
+    w.write(frame);
+    const reach = frame[HUD + 19];
+    assert.ok(reach > 0);
+    b.p.copy(a.p);
+    b.p.x += reach + 0.01;
+    assert.equal(w.hunt.attack(a, b, -1), false);
+    b.p.x -= 0.02;
+    assert.equal(w.hunt.attack(a, b, -1), true);
+});
+
+function testView(w, h, width, height) {
+    const mesh = () => new InstancedMesh(undefined, undefined, MAX + CAP);
+    return Object.assign(Object.create(View.prototype), {
+        desc: w.description,
+        history: h,
+        targets: new Targets(),
+        stones: mesh(),
+        shadow: mesh(),
+        width,
+        height,
+        aspect: width / height,
+        zoom: 1,
+        span: 0,
+        focus: new Vector3(),
+        cam: new OrthographicCamera(-1, 1, 1, -1, 0.1, 90),
+        joints: {},
+        lines: {},
+        heart: new Object3D(),
+        renderer: {
+            render(scene, camera) {
+                camera.updateMatrixWorld();
+            },
+        },
+        fx: { begin() {}, burst() {} },
+        terrain: { ripple() {} },
+    });
+}
+test('이동 중인 사족에 접근해 화면 좌표로 머리를 고르고 강타까지 같은 부위를 유지한다', () => {
+    const w = new World(),
+        view = testView(w, new StoneHistory(w.rocks.length), 1280, 720);
+    let a = new Float32Array(w.length),
+        b = new Float32Array(w.length);
+    const play = (ticks) => {
+        for (let i = 0; i < ticks; i++) {
+            w.tick();
+            if (i % 2 === 1 || i === ticks - 1) {
+                w.write(b);
+                view.render(a, b, 0.5, 16);
+                [a, b] = [b, a];
+            }
+        }
+    };
+    play(320);
+    w.rig.move(-1, 0);
+    w.hunt.evade(true);
+    play(75);
+    w.rig.move(0, 0);
+    play(30);
+    const clicked = view.pick(a, 567, 394);
+    assert.equal(clicked.zone, 1);
+    assert.equal(clicked.far, false);
+    w.hunt.start();
+    play(90);
+    w.hunt.release(clicked.target, clicked.slot);
+    assert.equal(w.player.action.b.id, clicked.target);
+    assert.equal(w.player.action.id, clicked.slot);
+    play(55);
+    assert.ok(w.hunt.xp > 0);
+    assert.match(w.hunt.event, /머리 파손/);
+});
