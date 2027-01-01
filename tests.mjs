@@ -1027,3 +1027,125 @@ test('이동 중인 사족에 접근해 화면 좌표로 머리를 고르고 강
     assert.ok(w.hunt.xp > 0);
     assert.match(w.hunt.event, /머리 파손/);
 });
+
+test('귀향 · 실제 이동과 도약, 강타 입력으로 양쪽 새끼를 구하고 사슬을 끊어 두 결말까지 간다', () => {
+    const w = new World();
+    const travel = (x, z, t) => {
+        w.rig.move(x, z);
+        step(w, t);
+        intact(w);
+    };
+    const smash = (i) => {
+        w.rig.move(0, 0);
+        w.hunt.start();
+        step(w, 90);
+        w.hunt.release(-10 - i, -1);
+        step(w, 110);
+        assert.ok(w.tide.bits & (1 << i), i + '번 닻 · ' + w.hunt.event);
+        intact(w);
+    };
+    travel(-1, -1, 350);
+    travel(-1, 0, 1650);
+    travel(0, 0, 220);
+    assert.equal(w.tide.open, 1);
+    smash(0);
+    const resume = World.restore(w.save(), 0);
+    assert.equal(resume.tide.bits, 1);
+    intact(resume);
+    travel(1, -1, 950);
+    travel(1, 0, 4300);
+    travel(0, 0, 150);
+    assert.equal(w.tide.open, 1);
+    w.hunt.evade(false);
+    step(w, 140);
+    assert.equal(w.tide.open, 3);
+    smash(1);
+    travel(-1, 0, 1450);
+    travel(-1, 1, 980);
+    smash(3);
+    travel(-1, 0, 1080);
+    smash(2);
+    travel(1, -1, 870);
+    travel(0, -1, 180);
+    smash(4);
+    assert.equal(w.tide.bits, 31);
+    const alt = World.restore(w.save(), 0);
+    travel(-1, 1, 1600);
+    travel(0, 1, 750);
+    travel(-1, 1, 500);
+    assert.equal(w.tide.ending, 1);
+    assert.ok(World.restore(w.save(), 0).tide.paused);
+    for (let i = 0; i < 300 && !alt.tide.ending; i++) {
+        const p = alt.player.p;
+        alt.rig.move(
+            Math.sign(14 - p.x) * (Math.abs(14 - p.x) > 0.5),
+            Math.sign(10 - p.z) * (Math.abs(10 - p.z) > 0.5),
+        );
+        step(alt, 30);
+    }
+    assert.equal(alt.tide.ending, 2);
+    intact(alt);
+});
+test('봉인이 남거나 사거리가 멀면 공격이 닻을 깨지 않는다', () => {
+    const w = new World();
+    step(w, 300);
+    w.tide.strike(0, 1);
+    assert.equal(w.tide.bits, 0);
+    w.tide.open = 1;
+    w.hunt.start();
+    step(w, 90);
+    w.hunt.release(-10, -1);
+    step(w, 100);
+    assert.equal(w.tide.bits, 0);
+    assert.equal(w.tide.cracks[0], 0);
+    const legacy = w.save();
+    delete legacy.tide;
+    assert.equal(World.restore(legacy, 0).tide.open, 0);
+});
+test('파동은 유도 후 이탈해야 닻을 깨고 피격하면 돌을 땅으로 돌려보낸다', () => {
+    const w = new World();
+    step(w, 220);
+    const t = w.tide;
+    t.bits = 3;
+    t.open = 3;
+    const p = w.player,
+        n = p.count;
+    t.pulse = { x: p.p.x, z: p.p.z, left: 1 };
+    w.tick();
+    assert.ok(p.count < n);
+    intact(w);
+    assert.equal(t.bits, 3);
+    t.pulse = { x: 5, z: -5, left: 1 };
+    w.tick();
+    assert.equal(t.bits, 11);
+    intact(w);
+});
+for (const [form, name] of names.entries())
+    test(name + ' · 신경망 구동과 실제 타격 끝점의 접근을 검증한다', () => {
+        const w = new World(form),
+            a = w.player;
+        a.field.cooldown = 100;
+        while (a.count < a.base) {
+            const s = w.nearest(a.p, 60, 0);
+            w.take(s);
+            a.seat(s);
+        }
+        step(a, 340);
+        const b = w.tide.posts[0];
+        w.tide.open = 1;
+        b.p.set(0, 0, 2.6);
+        b.rig.core.p.set(0, 1, 2.6);
+        assert.ok(w.hunt.attack(a, b, -1, 1));
+        const strike = a.action.strike;
+        assert.equal(!!strike.limb, form !== 3);
+        let gap = Infinity,
+            blend = 0;
+        for (let i = 0; i < 150; i++) {
+            w.hunt.step(a);
+            gap = Math.min(gap, strike.node.p.distanceTo(b.rig.core.p));
+            blend = Math.max(blend, strike.weight);
+        }
+        assert.ok(gap < 0.65 && blend > 0.8);
+        assert.equal(w.tide.bits, 1);
+        assert.equal(a.rig.strike, null);
+    });

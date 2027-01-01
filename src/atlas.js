@@ -1,4 +1,4 @@
-import { MAP, META, region, names, species } from './island.js';
+import { TALE, MAP, META, region, names, species } from './island.js';
 const colors = ['#894f22', '#105748', '#61309b', '#b42430'];
 export class Atlas {
     canvas = document.querySelector('#radar');
@@ -20,13 +20,14 @@ export class Atlas {
         document.querySelector('#map').onclick = () => document.querySelector('aside').classList.toggle('large');
     }
     update(data, note) {
-        if (data[META + 7] - this.last < 10) return;
+        if (data[META + 7] - this.last < 10 && !data[TALE + 8]) return;
         this.last = data[META + 7];
         const g = this.ctx,
             n = data[META + 1],
             x = data[0],
             z = data[1];
         g.drawImage(this.terrain, 0, 0);
+        this.guide?.update(data, g);
         const total = [0, 0, 0, 0];
         let danger = false;
         for (let i = n; i >= 0; i--) {

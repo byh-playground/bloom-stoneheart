@@ -16,6 +16,12 @@
             "sourceCommit": "3e1345617e3faae6c6b5c3a7216d4415a6745147",
             "path": "modules/simloop/deadline.js",
             "sha256": "4474879cb235281ceb9e7873b2bdec89509f4549cde890706fc4109d6f1337b0"
+        },
+        "motion.js": {
+            "sourceCommit": "fd7b6f99da3c45017589530a9b21b27d687785b7",
+            "path": "modules/motion-matching/index.js",
+            "entry": "createMotionNetwork",
+            "sha256": "e97dce570b4a7693153626ffe70f2075e798a330c0bc9f54a1bfd60372fc93a0"
         }
     }
 }
