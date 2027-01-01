@@ -1,3 +1,4 @@
+import { Strike } from './strike.js';
 import { Vector3 } from 'three';
 import { DENSITY, STRENGTH, HUD, PARTS, species } from './island.js';
 import { H } from './rig.js';
@@ -100,7 +101,7 @@ export class Hunt {
         if (this.charge < 0) return;
         const charge = Math.min(1, (this.w.ticks - this.charge) / 90);
         this.charge = -1;
-        const c = this.w.near.find((c) => c.id === id);
+        const c = id <= -10 ? this.w.tide.posts[-10 - id] : this.w.near.find((c) => c.id === id);
         if (!c) return this.say('공격할 생물의 부위를 누르세요');
         this.attack(this.w.player, c, slot, charge);
     }
@@ -129,17 +130,11 @@ export class Hunt {
             if (player) this.say('사거리 밖 · 더 가까이 다가가세요');
             return false;
         }
-        let limb = null,
-            best = Infinity;
-        const goal = slot ? (slot.b || slot.a).p : b.rig.core.p;
-        for (const l of r.feet) {
-            if ((l.foot && r.form !== 2) || l.bracing) continue;
-            const score = l.tip.p.distanceTo(goal) + (l.load || 0);
-            if (score < best) {
-                limb = l;
-                best = score;
-            }
-        }
+        const goal = b.stones.find((s) => s.slot.id === id && s.stage === 2)?.p || b.rig.core.p;
+        const aim = goal.clone();
+        if (!b.count) aim.y = 0.25;
+        const limb = Strike.choose(r, aim);
+        if (player && goal.distanceTo(a.p) > 0.55) dir.subVectors(goal, a.p).setY(0).normalize();
         const parts = a.stones.filter(
             (s) =>
                 s.stage === 2 &&
@@ -150,7 +145,7 @@ export class Hunt {
         const wind = (player ? 0.14 : 0.48) * inertia;
         const speed = (5.6 + charge * 4.8) / Math.pow(inertia, 0.55);
         const recovery = (0.26 + 0.23 * charge) * inertia;
-        const strike = { limb, point: goal.clone(), direction: dir, weight: 0, lean: 0 };
+        const strike = new Strike(a, limb, goal, dir, charge, reach, parts);
         r.strike = strike;
         a.action = {
             b,
@@ -176,29 +171,36 @@ export class Hunt {
         const { b, wind, recovery, strike, spot, reach } = act;
         act.age += H;
         const u = (act.age - wind) / 0.135;
-        strike.weight = u < 0 ? (0.5 * act.age) / wind : Math.max(0, 1 - Math.abs(u - 1) * 0.55);
-        strike.lean = u < 0 ? (-0.31 * act.age) / wind : 0.65 * Math.max(0, 1 - Math.abs(u - 1));
-        if (u < 0) strike.point.copy(a.rig.core.p).addScaledVector(strike.direction, -0.85);
-        else {
-            const v = b.stones.find((s) => s.slot.id === act.id);
-            strike.point.copy(v?.p || b.rig.core.p);
+        if (act.age < wind) {
+            const q = b.stones.find((s) => s.slot.id === act.id)?.p || b.rig.core.p;
+            strike.goal.lerp(q, 0.28);
+            if (a === this.w.player && !strike.limb) strike.direction.subVectors(strike.goal, a.p).setY(0).normalize();
         }
-        if (u >= 0 && u <= 1) a.p.addScaledVector(strike.direction, H * (1.9 + act.charge * 1.7));
-        if (u >= 1 && !act.hit) {
-            act.hit = true;
-            const contact = b.stones.find((s) => s.slot.id === act.id)?.p || b.rig.core.p;
-            const canReach = !strike.limb || strike.limb.tip.p.distanceTo(contact) < (strike.limb.foot ? 1.45 : 1.15);
+        strike.drive(a, act, u < 0 ? act.age / wind - 1 : u > 1 ? 1 + (act.age - wind - 0.135) / recovery : u);
+        if (!act.hit) {
+            const rock = b.stones.find((s) => s.slot.id === act.id && s.stage === 2);
+            const contact = rock?.p || b.rig.core.p;
+            const radius = rock ? Math.max(...rock.slot.scale.slice(0, 3)) + 0.13 : 0.51;
+            const touching = strike.touches(contact, radius);
             const current = vec.subVectors(b.p, a.p);
             if (
-                canReach &&
-                this.w.creatures.includes(b) &&
+                u >= 0.42 &&
+                touching &&
+                (b.post != null || this.w.creatures.includes(b)) &&
                 current.length() <= reach &&
                 current.dot(strike.direction) >= -0.25 &&
                 spot.distanceTo(b.p) < 1.6 &&
                 (!b.rig.flight || Math.abs(contact.y - act.height) < 1.05)
-            )
-                this.impact(a, act);
-            else if (a === this.w.player) this.say('빗나감 · 회복 중');
+            ) {
+                act.hit = true;
+                if (b.post != null) {
+                    this.w.tide.strike(b.post, act.charge);
+                    a.freeze = 0.042;
+                } else this.impact(a, act);
+            } else if (u >= 1.12) {
+                act.hit = true;
+                if (a === this.w.player) this.say('빗나감 · 회복 중');
+            }
         }
         if (act.age > wind + 0.16 + recovery) a.interrupt();
     }
@@ -228,7 +230,7 @@ export class Hunt {
             if (!b.fought && !b.kin) this.reward(5);
             b.fought = true;
         }
-        const measured = strike.limb ? vec.subVectors(strike.limb.tip.p, strike.limb.tip.last).length() / H : speed;
+        const measured = vec.subVectors(strike.node.p, strike.node.last).length() / H;
         const relative = Math.max(
             1,
             0.86 * speed +
@@ -238,7 +240,15 @@ export class Hunt {
         const energy = 0.5 * mass * relative ** 2 * (1 + (a.rig.bonus || 0) * 0.5);
         const strength = STRENGTH[s?.ore ?? 0] * (1 + (b.rig.bonus || 0) * 0.24);
         a.freeze = b.freeze = 0.042;
-        b.kick.copy(strike.direction).multiplyScalar(Math.min(10, relative * mass * 0.85));
+        const impulse = Math.min(
+            10,
+            (relative * mass * (0.68 + 0.17 * strike.support)) /
+                Math.sqrt(Math.max(0.55, (b.mass ?? b.count) / b.base)),
+        );
+        b.kick.copy(strike.direction).multiplyScalar(impulse);
+        a.kick.addScaledVector(strike.direction, -impulse * (0.09 + 0.15 * (1 - strike.support)));
+        const node = (s?.slot.b || s?.slot.a)?.live || b.rig.core;
+        node.last.addScaledVector(strike.direction, -H * impulse);
         if (exposed && zone === 0) {
             this.kill(a, b);
             return;

@@ -25,3 +25,5 @@ export const HUD = 1900,
     CAP = 144;
 
 export const ROCK_IDS = HUD + 24;
+export const TALE = ROCK_IDS + CAP;
+export const marks = [places[1], places[2], [-5, -5], [5, -5], [0, -13], [-14, 10], [14, 10]];

@@ -1,3 +1,4 @@
+import { Tide } from './tide.js';
 import { Hunt } from './hunt.js';
 import { ROCK_IDS, DENSITY } from './island.js';
 import { Body } from './body.js';
@@ -177,6 +178,7 @@ export class World {
         this.player = this.spawn(form, 0, 0);
         this.player.active = true;
         this.hunt = new Hunt(this);
+        this.tide = new Tide(this);
         this.scatter(0, 0, 14, 1.5);
         for (let i = 0; i < 8; i++) this.scatter(Math.cos(i * 0.7854) * 4.25, Math.sin(i * 0.7854) * 4.25, 10, 1.16);
         for (let i = 0; i < 188; i++) {
@@ -376,6 +378,7 @@ export class World {
                 (!prey || d < sq(p, prey.p))
             )
                 prey = other;
+            if (this.tide.ending === 2 && form !== 3 && other === this.player && d > 12 && d < 225) friend = other;
             if (form === 1 && other.rig.form === 1 && d < 150 && d > 16) friend = other;
         }
         let x, z;
@@ -387,6 +390,7 @@ export class World {
                 threat = null;
             }
         }
+        if (this.tide.ending === 1 && prey && Math.hypot(prey.p.x + 14, prey.p.z - 10) < 10) prey = null;
         if (prey === this.player && this.ticks < this.hunt.safeUntil) prey = null;
         if (threat) {
             x = p.x - threat.p.x;
@@ -499,6 +503,7 @@ export class World {
             if (this.creatures.includes(c)) this.hunt.step(c);
             c.p.clampLength(0, RADIUS);
         }
+        this.tide.tick();
     }
     save() {
         // Older readers still see unseated stones on the ground. Reclaim their IDs
@@ -511,6 +516,7 @@ export class World {
             }
         return {
             version: 1,
+            tide: this.tide.save(),
             evolution: { xp: this.hunt.xp, study: this.hunt.study, fallen: this.hunt.fallen },
             ground,
             seed: this.seed,
@@ -620,6 +626,7 @@ export class World {
             }
             w.player = w.creatures[0];
             w.hunt = new Hunt(w);
+            w.tide = new Tide(w, data.tide);
             if (data.evolution)
                 Object.assign(w.hunt, {
                     xp: data.evolution.xp,
@@ -638,6 +645,7 @@ export class World {
             p = player.p;
         player.write(out);
         this.hunt.write(out);
+        this.tide.write(out);
         out[META] = player.stones.length;
         for (let index = 0; index < player.stones.length; index++) out[ROCK_IDS + index] = player.stones[index].id;
         out[META + 1] = this.creatures.length - 1;

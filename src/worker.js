@@ -16,12 +16,14 @@ class Session {
         // Keep a slow renderer from skipping an entire jump, dodge or magnet flight.
         // Discard excess wall time instead of replaying it as a catch-up burst.
         const steps = Math.min(n * 2, 12 - (this.body.ticks - this.shown));
+        if (this.body.tide.paused && this.ended) return;
         if (!this.pool.length || steps <= 0) return;
-        for (let i = 0; i < steps; i++) this.body.tick();
-        if (t - this.savedAt >= 10000) this.save();
+        for (let i = 0; i < steps && !this.body.tide.paused; i++) this.body.tick();
+        if (this.body.tide.dirty || t - this.savedAt >= 10000) this.save();
         const data = this.pool.pop();
 
         this.body.write(data);
+        this.ended = this.body.tide.paused;
 
         this.samples[this.sample++ % 120] = performance.now() - t;
         if (this.sample % 30 === 0) {
@@ -41,6 +43,7 @@ class Session {
     }
     save() {
         this.savedAt = performance.now();
+        this.body.tide.dirty = false;
         postMessage({ id: this.id, save: this.body.save() });
     }
     command(m) {
@@ -62,6 +65,12 @@ class Session {
         }
         if (!this.body || m.id !== this.id) return;
         switch (m.type) {
+            case 'continue':
+                if (this.body.tide.paused) {
+                    this.body.tide.after = true;
+                    this.save();
+                }
+                break;
             case 'locked':
                 this.body.hunt.say('가까이서 관찰하면 형태를 배워요');
                 break;

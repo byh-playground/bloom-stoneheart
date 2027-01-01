@@ -1,3 +1,4 @@
+import { Reef } from './reef.js';
 import { Targets } from './targets.js';
 import { SolidBatch } from './batch.js';
 import { HUD, CAP, ORE_COLOR, ROCK_IDS } from './island.js';
@@ -62,6 +63,7 @@ export class StoneHistory {
 }
 export class View {
     scene = new T.Scene();
+    reef = new Reef(this.scene);
     fx = new Feedback(this.scene);
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
     renderer = new T.WebGLRenderer({
@@ -184,7 +186,9 @@ export class View {
         this.span = 0;
     }
     pick(b, x, y, touch = false) {
-        return b ? this.targets.pick(x, y, touch) : null;
+        return b
+            ? (this.reef?.pick(b, x, y, this.cam, this.width, this.height, touch) ?? this.targets.pick(x, y, touch))
+            : null;
     }
     render(a, b, t, dt) {
         if (this.resizeNext) {
@@ -358,6 +362,7 @@ export class View {
         this.cam.lookAt(v);
         Object.assign(this.cam, { top: height / 2, bottom: -height / 2, left: -width / 2, right: width / 2 });
         this.cam.updateProjectionMatrix();
+        if (this.desc.wild) this.reef?.update(b);
         this.renderer.render(this.scene, this.cam);
         this.targets.project(this.stones, this.cam, this.width, this.height);
     }

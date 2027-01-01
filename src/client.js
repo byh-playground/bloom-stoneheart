@@ -1,3 +1,4 @@
+import { Guide } from './guide.js';
 import { META, HUD, PARTS, species } from './island.js';
 import { Atlas } from './atlas.js';
 import { Click } from './feedback.js';
@@ -26,6 +27,7 @@ class Client {
         this.worker.onmessage = (e) => this.receive(e.data);
         this.worker.onerror = () => ($('#status').textContent = '물리 워커를 시작할 수 없습니다.');
         this.controls();
+        this.atlas.guide = new Guide(this);
         this.choose(0);
         requestAnimationFrame(this.draw);
     }
@@ -200,7 +202,7 @@ class Client {
             return;
         }
         const text =
-            PARTS[aim.zone] +
+            (aim.zone === 7 ? '닻' : PARTS[aim.zone]) +
             ' · ' +
             (aim.far
                 ? '접근하세요'

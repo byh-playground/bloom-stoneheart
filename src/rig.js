@@ -739,9 +739,14 @@ export class Rig {
         }
         for (const c of this.feet) c.solve(this);
         if (this.tail.length) this.slither();
+        if (this.strike && !this.strike.limb) {
+            const s = this.strike;
+            s.node.target.lerp(s.point, s.weight * 0.86);
+        }
         for (const n of this.nodes) n.integrate(tone);
         for (const c of this.feet) {
             const locked =
+                this.strike?.limb !== c &&
                 !this.flight &&
                 (this.standing || this.balance.gait || this.dragging) &&
                 (c.foot || c.bracing) &&
