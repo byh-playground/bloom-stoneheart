@@ -1149,3 +1149,24 @@ for (const [form, name] of names.entries())
         assert.equal(w.tide.bits, 1);
         assert.equal(a.rig.strike, null);
     });
+import { Reef } from './src/reef.js';
+import { TALE } from './src/island.js';
+import { Scene } from 'three';
+test('고래, 닻과 파동이 두 묶음에 들어가며 빈 장면에 이전 메시가 남지 않는다', () => {
+    const scene = new Scene(),
+        reef = new Reef(scene),
+        d = new Float32Array(2200);
+    d[TALE] = 3;
+    d[TALE + 2] = 28;
+    d[TALE + 5] = 110;
+    reef.update(d);
+    assert.equal(scene.children.length, 2);
+    for (const m of [reef.mesh, reef.rings]) {
+        assert.ok(m.count && m.count <= m.instanceMatrix.count);
+        assert.equal(m.stream.geometry.drawRange.count, m.count * m.stream.stride);
+    }
+    d[0] = 45;
+    d[TALE + 5] = 0;
+    reef.update(d);
+    assert.ok(scene.children.every((m) => !m.visible));
+});

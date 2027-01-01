@@ -1,3 +1,4 @@
+import { SolidBatch } from './batch.js';
 import * as T from 'three';
 import { TALE, marks, META } from './island.js';
 const obj = new T.Object3D(),
@@ -9,7 +10,7 @@ export class Reef {
     constructor(scene) {
         this.mesh = new T.InstancedMesh(
             new T.DodecahedronGeometry(1),
-            new T.MeshStandardMaterial({ flatShading: true }),
+            new T.MeshLambertMaterial({ flatShading: true }),
             128,
         );
         this.mesh.frustumCulled = false;
@@ -19,7 +20,12 @@ export class Reef {
             12,
         );
         this.rings.frustumCulled = false;
-        scene.add(this.mesh, this.rings);
+        for (const src of [this.mesh, this.rings]) {
+            src.stream = new SolidBatch(src);
+            src.stream.frustumCulled = false;
+            for (const a of Object.values(src.stream.geometry.attributes)) a.setUsage(T.DynamicDrawUsage);
+            scene.add(src.stream);
+        }
     }
     put(x, y, z, w, h, l, c, a = 0, b = 0, m = this.mesh) {
         obj.position.set(x, y, z);
@@ -121,8 +127,8 @@ export class Reef {
             this.ring(a, b, Math.max(0.05, age > 0 ? age / 48 : 3.5 + age / 13), 0xff8137, 0.075);
         }
         for (const m of [this.mesh, this.rings]) {
-            m.instanceMatrix.needsUpdate = true;
-            if (m.instanceColor) m.instanceColor.needsUpdate = true;
+            m.stream.visible = m.count > 0;
+            if (m.count) m.stream.update(m);
         }
     }
     pick(d, x, y, cam, w, h, touch) {
